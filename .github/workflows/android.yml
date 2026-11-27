@@ -1,0 +1,129 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: "Upload the APK to a DRAFT release (never published automatically)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Release keystore
+        env:
+          KS_B64: ${{ secrets.NEXATUBE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "NEXATUBE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signing: release key"
+          else
+            echo "::warning::No release keystore secret - APK is signed with the debug key"
+          fi
+
+      - name: Unit tests (offline helpers)
+        run: gradle :app:testReleaseUnitTest --tests "com.nexa.tube.OfflineTest" --stacktrace
+
+      - name: Live API tests (YouTube, Music, SponsorBlock, RYD, lyrics)
+        id: live
+        continue-on-error: true
+        env:
+          NEXATUBE_LIVE: "1"
+        run: gradle :app:testReleaseUnitTest --tests "com.nexa.tube.LiveApiTest" -i | grep -E "^(player|search|suggestions|next|channel|music|radio|RYD|SponsorBlock|lyrics|bestVideo|range)|Test.*(PASSED|FAILED|SKIPPED)|tests completed|FAILED" || true; test -z "$(grep -l '<failure' app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null)"
+
+      - name: Build release APK
+        env:
+          NEXATUBE_KEYSTORE_PASSWORD: ${{ secrets.NEXATUBE_KEYSTORE_PASSWORD }}
+          NEXATUBE_KEY_ALIAS: ${{ secrets.NEXATUBE_KEY_ALIAS }}
+          NEXATUBE_KEY_PASSWORD: ${{ secrets.NEXATUBE_KEY_PASSWORD }}
+        run: |
+          gradle :app:assembleRelease --stacktrace
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/NexaTube-1.0.0.apk
+          ls -la out
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs out/NexaTube-1.0.0.apk | head -5 || true
+          "$ANDROID_HOME"/build-tools/*/aapt dump badging out/NexaTube-1.0.0.apk | head -3 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaTube-apk
+          path: out/NexaTube-1.0.0.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: app/build/reports/tests/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator smoke test (install, open, play, tabs, screenshots)
+        id: smoke
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 .github/scripts/smoke.py out/NexaTube-1.0.0.apk shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screenshots
+          path: shots/
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "live api tests: ${{ steps.live.outcome }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "emulator smoke: ${{ steps.smoke.outcome }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat shots/result.txt 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload to DRAFT release (never published here)
+        if: github.event_name == 'workflow_dispatch' && inputs.draft_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=v1.0.0
+          NOTES="NexaTube 1.0.0 for Android 8.0+ (draft, not published). Developer: Md. Rakib Hossain."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            test "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" || { echo "Release $TAG is already public - not touching it"; exit 1; }
+            gh release upload "$TAG" out/NexaTube-1.0.0.apk --clobber
+          else
+            gh release create "$TAG" out/NexaTube-1.0.0.apk --draft --title "NexaTube 1.0.0" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json isDraft,url,assets -q '{draft: .isDraft, url: .url, assets: [.assets[].name]}'
