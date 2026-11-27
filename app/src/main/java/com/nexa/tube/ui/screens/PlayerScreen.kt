@@ -1,0 +1,554 @@
+package com.nexa.tube.ui.screens
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import android.view.LayoutInflater
+import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.nexa.tube.NexaApp
+import com.nexa.tube.data.*
+import com.nexa.tube.player.PlayerController
+import com.nexa.tube.player.StreamPicker
+import com.nexa.tube.ui.Nav
+import com.nexa.tube.ui.Screen
+import com.nexa.tube.ui.components.*
+import com.nexa.tube.util.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Live position/duration/playing state of the shared player, refreshed ~4x a second. */
+data class Progress(val pos: Long, val dur: Long, val buffered: Long, val playing: Boolean, val speed: Float, val buffering: Boolean)
+
+@Composable
+fun rememberProgress(): State<Progress> {
+    val p = PlayerController.player
+    val st = remember { mutableStateOf(Progress(0, 0, 0, false, 1f, false)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            st.value = Progress(p.currentPosition, p.duration.coerceAtLeast(0), p.bufferedPosition, p.isPlaying, p.playbackParameters.speed, p.playbackState == Player.STATE_BUFFERING)
+            delay(250)
+        }
+    }
+    return st
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false) {
+    AndroidView(
+        modifier = modifier.background(Color.Black),
+        factory = { c ->
+            PlayerView(c).apply {
+                useController = false
+                setShutterBackgroundColor(android.graphics.Color.BLACK)
+                setKeepContentOnPlayerReset(true)
+                player = PlayerController.player
+            }
+        },
+        update = { v ->
+            v.resizeMode = if (zoom) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+            if (v.player !== PlayerController.player) v.player = PlayerController.player
+        },
+        onRelease = { it.player = null },
+    )
+}
+
+/** Mini player bar shown above the bottom navigation. */
+@Composable
+fun MiniPlayer(modifier: Modifier = Modifier) {
+    val now by PlayerController.now.collectAsState()
+    val n = now ?: return
+    val prog by rememberProgress()
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    Column(
+        modifier.padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(g.bar)
+            .clickable { Nav.playerExpanded.value = true },
+    ) {
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(88.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+                if (!n.audioOnly && !n.loading && n.error == null) VideoSurface(Modifier.fillMaxSize())
+                else Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 10.dp)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                Text(n.deArrowTitle ?: n.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                Text(if (n.loading) tr("লোড হচ্ছে…", "Loading…") else n.error?.let { tr("চালানো যায়নি", "Couldn't play") } ?: n.item.channel,
+                    maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { PlayerController.togglePlay() }) {
+                Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"))
+            }
+            IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next")) }
+            IconButton(onClick = { PlayerController.stop() }) { Icon(Icons.Rounded.Close, tr("বন্ধ", "Close")) }
+        }
+        if (prog.dur > 0) LinearProgressIndicator(progress = { prog.pos.toFloat() / prog.dur }, modifier = Modifier.fillMaxWidth().height(2.dp))
+    }
+}
+
+// ---------------------------------------------------------------- full player
+
+@Composable
+fun PlayerScreen(fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onPip: () -> Unit) {
+    val now by PlayerController.now.collectAsState()
+    val n = now ?: run { Nav.playerExpanded.value = false; return }
+    val isMusicMode = n.audioOnly
+    if (fullscreen && !isMusicMode) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) { VideoArea(n, true, onFullscreen, onPip, Modifier.fillMaxSize()) }
+        return
+    }
+    GlassBackground {
+        if (isMusicMode) MusicPlayerBody(n) else VideoPlayerBody(n, onFullscreen, onPip)
+    }
+}
+
+@Composable
+private fun VideoPlayerBody(n: NowPlaying, onFullscreen: (Boolean) -> Unit, onPip: () -> Unit) {
+    var extras by remember(n.item.id) { mutableStateOf<WatchExtras?>(null) }
+    LaunchedEffect(n.item.id) { extras = runCatching { InnerTube.next(n.item.id) }.getOrNull() }
+    val queue by PlayerController.queue.collectAsState()
+    val idx by PlayerController.index.collectAsState()
+    var tab by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        VideoArea(n, false, onFullscreen, onPip, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { VideoInfo(n, extras) }
+            item {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pill(tr("পরবর্তী", "Up next"), tab == 0, { tab = 0 }, Icons.Rounded.Recommend)
+                    Pill(tr("কিউ", "Queue") + " · " + num(queue.size), tab == 1, { tab = 1 }, Icons.Rounded.QueueMusic)
+                    if (n.info?.chapters?.isNotEmpty() == true) Pill(tr("অধ্যায়", "Chapters"), tab == 2, { tab = 2 }, Icons.Rounded.List)
+                }
+            }
+            when (tab) {
+                0 -> {
+                    val rel = extras?.related.orEmpty().filter { it.id !in NexaApp.library.state.value.hiddenIds && !it.isShort }
+                    if (extras == null) item { Loading() }
+                    items(rel, key = { "rel" + it.id }) { v -> VideoRow(v, onClick = { PlayerController.play(v) }, onMenu = { Nav.menuFor.value = v }) }
+                }
+                1 -> itemsIndexed(queue, key = { i, v -> "q$i" + v.id }) { i, v ->
+                    VideoRow(v, onClick = { PlayerController.playAt(i) }, onMenu = null, highlight = i == idx, trailing = {
+                        if (i != idx) IconButton(onClick = { PlayerController.removeFromQueue(i) }) { Icon(Icons.Rounded.RemoveCircleOutline, tr("সরান", "Remove")) }
+                    })
+                }
+                else -> items(n.info?.chapters.orEmpty(), key = { "c" + it.startSec }) { c ->
+                    Row(Modifier.fillMaxWidth().clickable { PlayerController.seekTo(c.startSec * 1000L) }.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                        Text(num(formatDuration(c.startSec.toLong())), color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(72.dp))
+                        Text(c.title, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
+    val ctx = LocalContext.current
+    val lib by NexaApp.library.state.collectAsState()
+    var descOpen by remember { mutableStateOf(false) }
+    val info = n.info
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Text(n.deArrowTitle ?: n.item.title, style = MaterialTheme.typography.titleMedium, maxLines = if (descOpen) 6 else 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        val meta = listOfNotNull(
+            info?.viewCount?.takeIf { it > 0 }?.let { num(compactNumber(it)) + tr(" বার দেখা", " views") },
+            extras?.publishedText?.let { num(it) },
+        ).joinToString(" · ")
+        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        // channel row
+        val cid = n.item.channelId ?: info?.channelId
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Thumb(extras?.channelAvatar, Modifier.size(40.dp), corner = 20.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, n.item.channel)) } }) {
+                Text(n.item.channel, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                extras?.subscribersText?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (cid != null && !NexaApp.settings.value.kidsMode) {
+                val subbed = lib.subscriptions.any { it.id == cid }
+                if (subbed) OutlinedButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar)) }) { Text(tr("সাবস্ক্রাইব করা", "Subscribed")) }
+                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar, extras?.subscribersText)) }) { Text(tr("সাবস্ক্রাইব", "Subscribe")) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        // actions
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val d = n.dislikes
+            ActionChip(Icons.Rounded.ThumbUp, d?.likes?.let { num(compactNumber(it)) } ?: tr("লাইক", "Like")) {}
+            if (NexaApp.settings.value.showDislikes) ActionChip(Icons.Rounded.ThumbDown, d?.dislikes?.let { num(compactNumber(it)) } ?: "—") {}
+            val fav = lib.favorites.any { it.id == n.item.id }
+            ActionChip(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr("প্রিয়", "Favourite")) { NexaApp.library.toggleFavorite(n.item) }
+            ActionChip(Icons.Rounded.Download, tr("ডাউনলোড", "Download")) { Nav.menuFor.value = n.item }
+            ActionChip(Icons.Rounded.PlaylistAdd, tr("সেভ", "Save")) { Nav.playlistPickerFor.value = n.item }
+            ActionChip(Icons.Rounded.Share, tr("শেয়ার", "Share")) { shareVideo(ctx, n.item) }
+        }
+        if (!info?.description.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { descOpen = !descOpen }) {
+                Text(info!!.description, style = MaterialTheme.typography.bodySmall, maxLines = if (descOpen) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+                Text(if (descOpen) tr("কম দেখান", "Show less") else tr("আরও দেখুন", "Show more"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, label, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- video area + controls
+
+@SuppressLint("SourceLockedOrientationActivity")
+@Composable
+private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean) -> Unit, onPip: () -> Unit, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prog by rememberProgress()
+    var controls by remember { mutableStateOf(true) }
+    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var sheet by remember { mutableStateOf<String?>(null) }
+    var gestureHint by remember { mutableStateOf<String?>(null) }
+    var seekFlash by remember { mutableStateOf<String?>(null) }
+    val skipped by PlayerController.skipped.collectAsState()
+    val settings by NexaApp.settings.state.collectAsState()
+
+    LaunchedEffect(lastTouch, controls, prog.playing) { if (controls && prog.playing) { delay(3500); if (System.currentTimeMillis() - lastTouch >= 3400) controls = false } }
+    LaunchedEffect(skipped) { if (skipped != null) { delay(2500); PlayerController.clearSkipped() } }
+    LaunchedEffect(gestureHint) { if (gestureHint != null) { delay(900); gestureHint = null } }
+    LaunchedEffect(seekFlash) { if (seekFlash != null) { delay(700); seekFlash = null } }
+
+    Box(modifier.background(Color.Black)) {
+        when {
+            n.error != null -> Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White)
+                Text(tr("ভিডিওটি চালানো যায়নি", "This video couldn't be played"), color = Color.White)
+                Text(n.error, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
+                TextButton(onClick = { PlayerController.reloadCurrent() }) { Text(tr("আবার চেষ্টা", "Retry")) }
+            }
+            n.audioOnly -> Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 0.dp)
+            else -> VideoSurface(Modifier.fillMaxSize())
+        }
+        // captions
+        if (n.captions.isNotEmpty()) {
+            val cue = n.captions.lastOrNull { it.timeMs <= prog.pos }?.text.orEmpty()
+            if (cue.isNotBlank()) Text(
+                cue, color = Color.White, fontSize = if (fullscreen) 18.sp else 14.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (controls) 56.dp else 18.dp, start = 24.dp, end = 24.dp)
+                    .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+        // gesture layer: tap = show/hide, double tap left/right = -10/+10 s, vertical drag = brightness (left) / volume (right)
+        Box(Modifier.fillMaxSize()
+            .pointerInput(settings.gestures) {
+                detectTapGestures(
+                    onTap = { controls = !controls; lastTouch = System.currentTimeMillis() },
+                    onDoubleTap = { o ->
+                        if (o.x < size.width / 2) { PlayerController.seekBy(-10_000); seekFlash = "−10" } else { PlayerController.seekBy(10_000); seekFlash = "+10" }
+                    },
+                )
+            }
+            .pointerInput(settings.gestures) {
+                if (!settings.gestures) return@pointerInput
+                var left = true
+                detectVerticalDragGestures(onDragStart = { o: Offset -> left = o.x < size.width / 2 }) { _, dy ->
+                    val delta = -dy / size.height
+                    if (left) gestureHint = adjustBrightness(ctx, delta) else gestureHint = adjustVolume(ctx, delta)
+                }
+            })
+        if (prog.buffering || n.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        seekFlash?.let { Text(num(it) + tr(" সে.", " s"), color = Color.White, fontSize = 22.sp, modifier = Modifier.align(Alignment.Center).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).padding(14.dp)) }
+        gestureHint?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 12.dp, vertical = 6.dp)) }
+        skipped?.let {
+            Text(tr("বাদ দেওয়া হলো: ", "Skipped: ") + sbCategoryName(it), color = Color.White, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 60.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 6.dp))
+        }
+
+        AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
+                Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { if (fullscreen) onFullscreen(false) else Nav.playerExpanded.value = false }) {
+                        Icon(if (fullscreen) Icons.Rounded.ArrowBack else Icons.Rounded.KeyboardArrowDown, tr("ছোট করুন", "Minimise"), tint = Color.White)
+                    }
+                    Text(if (fullscreen) (n.deArrowTitle ?: n.item.title) else "", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { PlayerController.reloadCurrent(audio = true) }) { Icon(Icons.Rounded.Headphones, tr("শুধু অডিও", "Audio only"), tint = Color.White) }
+                    if (n.info?.captions?.isNotEmpty() == true) IconButton(onClick = { sheet = "cc" }) {
+                        Icon(if (n.captionLang != null) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled, tr("সাবটাইটেল", "Subtitles"), tint = Color.White)
+                    }
+                    IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, tr("ছোট জানালা", "Picture-in-picture"), tint = Color.White) }
+                    IconButton(onClick = { sheet = "settings" }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = Color.White) }
+                }
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    IconButton(onClick = { PlayerController.previous() }) { Icon(Icons.Rounded.SkipPrevious, tr("আগেরটি", "Previous"), tint = Color.White, modifier = Modifier.size(34.dp)) }
+                    IconButton(onClick = { PlayerController.togglePlay(); lastTouch = System.currentTimeMillis() }, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
+                        Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), tint = Color.White, modifier = Modifier.size(44.dp))
+                    }
+                    IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next"), tint = Color.White, modifier = Modifier.size(34.dp)) }
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    val chapter = n.info?.chapters?.lastOrNull { it.startSec * 1000L <= prog.pos }
+                    if (chapter != null) Text(chapter.title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    SeekBar(prog, n.segments, n.info?.chapters.orEmpty()) { lastTouch = System.currentTimeMillis() }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(num(formatDuration(prog.pos / 1000)) + " / " + num(formatDuration(prog.dur / 1000)), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        if (prog.speed != 1f) Text("  " + num(prog.speed.toString()) + "x", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        if (n.height > 0) Text("  " + num(n.height) + "p", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { onFullscreen(!fullscreen) }) {
+                            Icon(if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, tr("পূর্ণ স্ক্রিন", "Fullscreen"), tint = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    when (sheet) {
+        "settings" -> PlayerSettingsSheet(n) { sheet = null }
+        "cc" -> CaptionSheet(n) { sheet = null }
+    }
+}
+
+@Composable
+private fun SeekBar(prog: Progress, segments: List<Segment>, chapters: List<Chapter>, onTouch: () -> Unit) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val dur = prog.dur.coerceAtLeast(1)
+    val value = dragging ?: (prog.pos.toFloat() / dur)
+    val segColor = Color(0xFF00D26A)
+    Box(Modifier.fillMaxWidth().height(28.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(4.dp).align(Alignment.Center).padding(horizontal = 10.dp)) {
+            for (s in segments) {
+                val a = s.startMs.toFloat() / dur * size.width; val b = s.endMs.toFloat() / dur * size.width
+                drawRect(segColor, topLeft = Offset(a, 0f), size = androidx.compose.ui.geometry.Size((b - a).coerceAtLeast(2f), size.height))
+            }
+            for (c in chapters.drop(1)) {
+                val x = c.startSec * 1000f / dur * size.width
+                drawRect(Color.Black, topLeft = Offset(x - 1f, 0f), size = androidx.compose.ui.geometry.Size(2f, size.height))
+            }
+        }
+        Slider(
+            value = value.coerceIn(0f, 1f),
+            onValueChange = { dragging = it; onTouch() },
+            onValueChangeFinished = { dragging?.let { PlayerController.seekTo((it * dur).toLong()) }; dragging = null },
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
+        )
+    }
+}
+
+private fun adjustVolume(ctx: Context, delta: Float): String {
+    val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+    val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val stepAcc = (delta * max * 1.6f)
+    val next = (cur + if (stepAcc > 0.3f) 1 else if (stepAcc < -0.3f) -1 else 0).coerceIn(0, max)
+    if (next != cur) am.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+    return tr("শব্দ ", "Volume ") + num(next * 100 / max) + "%"
+}
+
+private fun adjustBrightness(ctx: Context, delta: Float): String {
+    val act = ctx as? Activity ?: return ""
+    val lp = act.window.attributes
+    val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
+    lp.screenBrightness = (cur + delta * 1.2f).coerceIn(0.02f, 1f)
+    act.window.attributes = lp
+    return tr("আলো ", "Brightness ") + num((lp.screenBrightness * 100).toInt()) + "%"
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSettingsSheet(n: NowPlaying, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var page by remember { mutableStateOf("main") }
+    val sleepAt by PlayerController.sleepAt.collectAsState()
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.padding(bottom = 28.dp)) {
+            when (page) {
+                "main" -> {
+                    SettingRow(Icons.Rounded.Speed, tr("গতি", "Speed"), num(PlayerController.player.playbackParameters.speed.toString()) + "x", onClick = { page = "speed" })
+                    if (!n.audioOnly) SettingRow(Icons.Rounded.HighQuality, tr("মান (কোয়ালিটি)", "Quality"), if (n.height > 0) num(n.height) + "p" else tr("অটো", "Auto"), onClick = { page = "quality" })
+                    SettingRow(Icons.Rounded.Headphones, if (n.audioOnly) tr("ভিডিও দেখান", "Show video") else tr("শুধু অডিও", "Audio only"), onClick = { PlayerController.reloadCurrent(audio = !n.audioOnly); onClose() })
+                    SettingRow(Icons.Rounded.Bedtime, tr("স্লিপ টাইমার", "Sleep timer"), sleepAt?.let { tr("চালু", "On") } ?: tr("বন্ধ", "Off"), onClick = { page = "sleep" })
+                    SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), onClick = { onClose(); Nav.playerExpanded.value = false; Nav.go(Screen.Equalizer) })
+                }
+                "speed" -> {
+                    val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+                    speeds.forEach { sp ->
+                        SettingRow(Icons.Rounded.Speed, num(sp.toString()) + "x" + if (sp == 1f) tr(" (স্বাভাবিক)", " (normal)") else "", onClick = { PlayerController.setSpeed(sp); onClose() })
+                    }
+                }
+                "quality" -> {
+                    val hs = n.info?.let { StreamPicker.availableHeights(it) }.orEmpty().filter { it in 144..2160 }
+                    hs.forEach { h -> SettingRow(Icons.Rounded.HighQuality, num(h) + "p", if (h == n.height) tr("চলছে", "Current") else null, onClick = { PlayerController.reloadCurrent(audio = false, height = h); onClose() }) }
+                    if (StreamPicker.isMetered(ctx)) Text(tr("মোবাইল ডেটায় আছেন — ডেটা সেভার চালু থাকলে স্বয়ংক্রিয়ভাবে কম মান বাছাই হয়।", "You're on mobile data — with Data saver on, a lower quality is picked automatically."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                }
+                "sleep" -> {
+                    listOf(0, 15, 30, 45, 60, 90).forEach { m ->
+                        SettingRow(Icons.Rounded.Bedtime, if (m == 0) tr("বন্ধ", "Off") else num(m) + tr(" মিনিট", " min"), onClick = { PlayerController.sleepTimer(m); onClose() })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CaptionSheet(n: NowPlaying, onClose: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.padding(bottom = 28.dp)) {
+            SettingRow(Icons.Rounded.ClosedCaptionDisabled, tr("বন্ধ", "Off"), onClick = { PlayerController.selectCaption(null); onClose() })
+            n.info?.captions.orEmpty().forEach { c ->
+                SettingRow(Icons.Rounded.ClosedCaption, c.name + if (c.auto) tr(" (স্বয়ংক্রিয়)", " (auto)") else "", if (c.lang == n.captionLang) tr("চলছে", "Current") else null,
+                    onClick = { PlayerController.selectCaption(c.lang); onClose() })
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- music player
+
+@Composable
+private fun MusicPlayerBody(n: NowPlaying) {
+    val prog by rememberProgress()
+    val queue by PlayerController.queue.collectAsState()
+    val idx by PlayerController.index.collectAsState()
+    val lib by NexaApp.library.state.collectAsState()
+    var tab by remember { mutableIntStateOf(0) } // 0 cover, 1 lyrics, 2 queue
+    LaunchedEffect(tab, n.item.id) { if (tab == 1) PlayerController.loadLyrics() }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { Nav.playerExpanded.value = false }) { Icon(Icons.Rounded.KeyboardArrowDown, tr("ছোট করুন", "Minimise")) }
+            Text(tr("এখন বাজছে", "Now playing"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            IconButton(onClick = { Nav.menuFor.value = n.item }) { Icon(Icons.Rounded.MoreVert, tr("আরও", "More")) }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Pill(tr("গান", "Song"), tab == 0, { tab = 0 })
+            Pill(tr("লিরিক্স", "Lyrics"), tab == 1, { tab = 1 })
+            Pill(tr("কিউ", "Queue"), tab == 2, { tab = 2 })
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                0 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Thumb(n.item.thumbnail, Modifier.fillMaxWidth(0.92f).aspectRatio(1f), corner = 28.dp)
+                }
+                1 -> LyricsView(n, prog.pos)
+                else -> LazyColumn(Modifier.fillMaxSize()) {
+                    itemsIndexed(queue, key = { i, v -> "mq$i" + v.id }) { i, v ->
+                        VideoRow(v, onClick = { PlayerController.playAt(i) }, onMenu = null, square = true, highlight = i == idx, trailing = {
+                            Row {
+                                if (i > 0 && i != idx) IconButton(onClick = { PlayerController.moveInQueue(i, i - 1) }) { Icon(Icons.Rounded.KeyboardArrowUp, tr("উপরে", "Up")) }
+                                if (i != idx) IconButton(onClick = { PlayerController.removeFromQueue(i) }) { Icon(Icons.Rounded.Close, tr("সরান", "Remove")) }
+                            }
+                        })
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(n.item.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(n.item.channel.removeSuffix(" - Topic"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            val fav = lib.favorites.any { it.id == n.item.id }
+            IconButton(onClick = { NexaApp.library.toggleFavorite(n.item) }) { Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr("প্রিয়", "Favourite"), tint = if (fav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
+        }
+        SeekBarSimple(prog)
+        Row(Modifier.fillMaxWidth()) {
+            Text(num(formatDuration(prog.pos / 1000)), style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.weight(1f))
+            Text(num(formatDuration(prog.dur / 1000)), style = MaterialTheme.typography.labelSmall)
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { if (!n.item.isMusic) PlayerController.reloadCurrent(audio = false) }) { Icon(Icons.Rounded.SmartDisplay, tr("ভিডিও", "Video"), tint = if (n.item.isMusic) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.onSurface) }
+            IconButton(onClick = { PlayerController.previous() }) { Icon(Icons.Rounded.SkipPrevious, tr("আগেরটি", "Previous"), Modifier.size(36.dp)) }
+            FilledIconButton(onClick = { PlayerController.togglePlay() }, modifier = Modifier.size(70.dp)) {
+                if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 3.dp)
+                else Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), Modifier.size(40.dp))
+            }
+            IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next"), Modifier.size(36.dp)) }
+            IconButton(onClick = { Nav.playerExpanded.value = false; Nav.go(Screen.Equalizer) }) { Icon(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer")) }
+        }
+        n.error?.let { Text(tr("চালানো যায়নি: ", "Couldn't play: ") + it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SeekBarSimple(prog: Progress) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val dur = prog.dur.coerceAtLeast(1)
+    Slider(
+        value = (dragging ?: (prog.pos.toFloat() / dur)).coerceIn(0f, 1f),
+        onValueChange = { dragging = it },
+        onValueChangeFinished = { dragging?.let { PlayerController.seekTo((it * dur).toLong()) }; dragging = null },
+    )
+}
+
+@Composable
+private fun LyricsView(n: NowPlaying, pos: Long) {
+    val l = n.lyrics
+    when {
+        l == null -> Loading()
+        l.synced.isEmpty() && l.plain == null -> EmptyState(Icons.Rounded.MusicNote, tr("লিরিক্স পাওয়া যায়নি", "No lyrics found"))
+        l.synced.isEmpty() -> LazyColumn(Modifier.fillMaxSize()) { item { Text(l.plain!!, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(8.dp)) } }
+        else -> {
+            val state = rememberLazyListState()
+            val cur = l.synced.indexOfLast { it.timeMs <= pos + 300 }.coerceAtLeast(0)
+            LaunchedEffect(cur) { runCatching { state.animateScrollToItem((cur - 3).coerceAtLeast(0)) } }
+            LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 40.dp)) {
+                itemsIndexed(l.synced) { i, line ->
+                    Text(
+                        line.text.ifBlank { "♪" },
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = if (i == cur) FontWeight.Bold else FontWeight.Medium, fontSize = 22.sp),
+                        color = if (i == cur) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth().clickable { PlayerController.seekTo(line.timeMs) }.padding(vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}

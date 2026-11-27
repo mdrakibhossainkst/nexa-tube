@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive icon background: deep charcoal, makes the red/white mark pop. -->
+    <color name="ic_launcher_background">#15171E</color>
+    <color name="splash_bg">#15171E</color>
+</resources>
