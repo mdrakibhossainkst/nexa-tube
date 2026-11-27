@@ -263,12 +263,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
 
     Box(modifier.background(Color.Black)) {
         when {
-            n.error != null -> Column(Modifier.align(Alignment.Center).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White)
-                Text(tr("ভিডিওটি চালানো যায়নি", "This video couldn't be played"), color = Color.White)
-                Text(n.error, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
-                TextButton(onClick = { PlayerController.reloadCurrent() }) { Text(tr("আবার চেষ্টা", "Retry")) }
-            }
+            n.error != null -> Spacer(Modifier.fillMaxSize())
             n.audioOnly -> Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 0.dp)
             else -> VideoSurface(Modifier.fillMaxSize())
         }
@@ -307,6 +302,16 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 60.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 10.dp, vertical = 6.dp))
         }
 
+        // error message sits above the gesture layer so "Retry" stays tappable
+        n.error?.let { err ->
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White)
+                Text(tr("ভিডিওটি চালানো যায়নি", "This video couldn't be played"), color = Color.White)
+                Text(err, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
+                TextButton(onClick = { PlayerController.reloadCurrent() }) { Text(tr("আবার চেষ্টা", "Retry")) }
+            }
+        }
+
         AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -321,7 +326,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                     IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, tr("ছোট জানালা", "Picture-in-picture"), tint = Color.White) }
                     IconButton(onClick = { sheet = "settings" }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = Color.White) }
                 }
-                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                if (n.error == null) Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                     IconButton(onClick = { PlayerController.previous() }) { Icon(Icons.Rounded.SkipPrevious, tr("আগেরটি", "Previous"), tint = Color.White, modifier = Modifier.size(34.dp)) }
                     IconButton(onClick = { PlayerController.togglePlay(); lastTouch = System.currentTimeMillis() }, modifier = Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
                         Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), tint = Color.White, modifier = Modifier.size(44.dp))
