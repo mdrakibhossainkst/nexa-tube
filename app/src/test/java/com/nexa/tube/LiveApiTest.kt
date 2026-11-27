@@ -40,6 +40,19 @@ class LiveApiTest {
             assertTrue("stream http ${r.code}", r.code == 206 || r.code == 200)
             assertTrue((r.body?.bytes()?.size ?: 0) > 0)
         }
+        println("player client UA: ${info.userAgent.substringBefore('/')}")
+    }
+
+    /** Diagnostic only: datacenter IPs (CI) are often bot-checked; real phones are not. */
+    @Test fun deepRangeDiagnostic() = runBlocking {
+        for (vid in listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk")) {
+            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("deep $vid: player failed: ${it.message}"); continue }
+            val f = info.formats.firstOrNull { it.audioOnly && it.contentLength > 0 } ?: continue
+            val mid = f.contentLength / 2
+            val req = Request.Builder().url(f.url).header("User-Agent", info.userAgent).header("Range", "bytes=$mid-${mid + 65535}").build()
+            val code = runCatching { InnerTube.http.newCall(req).execute().use { it.code } }.getOrDefault(-1)
+            println("deep $vid via ${info.userAgent.substringBefore('/')}: mid-file range -> $code")
+        }
     }
 
     @Test fun search() = runBlocking {

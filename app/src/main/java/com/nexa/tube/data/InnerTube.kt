@@ -71,21 +71,70 @@ object InnerTube {
     }
 
     // ---------------------------------------------------------------- player
-    suspend fun player(videoId: String): StreamInfo {
-        val c = client("ANDROID_VR", VR_VERSION).apply {
-            put("deviceMake", "Oculus"); put("deviceModel", "Quest 3")
-            put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
+    /** One player client: its context JSON and the User-Agent its stream URLs must be fetched with. */
+    private class PlayerClient(val name: String, val ua: String, val ctx: () -> JSONObject)
+
+    private const val IOS_VERSION = "20.10.4"
+    const val IOS_UA = "com.google.ios.youtube/$IOS_VERSION (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+    private const val ANDROID_VERSION = "20.10.38"
+    const val ANDROID_UA = "com.google.android.youtube/$ANDROID_VERSION (Linux; U; Android 11) gzip"
+
+    /** Tried in order: when YouTube refuses one (e.g. "confirm you're not a bot"), the next is used. */
+    private val playerClients = listOf(
+        PlayerClient("ANDROID_VR", VR_UA) {
+            client("ANDROID_VR", VR_VERSION).apply {
+                put("deviceMake", "Oculus"); put("deviceModel", "Quest 3")
+                put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
+            }
+        },
+        PlayerClient("IOS", IOS_UA) {
+            client("IOS", IOS_VERSION).apply {
+                put("deviceMake", "Apple"); put("deviceModel", "iPhone16,2")
+                put("osName", "iPhone"); put("osVersion", "18.3.2.22D82")
+            }
+        },
+        PlayerClient("ANDROID", ANDROID_UA) {
+            client("ANDROID", ANDROID_VERSION).apply {
+                put("androidSdkVersion", 30); put("osName", "Android"); put("osVersion", "11")
+            }
+        },
+    )
+    val playerClientCount get() = playerClients.size
+
+    /**
+     * Resolves playable streams. [startClient] lets the player skip clients whose
+     * URLs already failed mid-stream (it retries with the next client).
+     */
+    suspend fun player(videoId: String, startClient: Int = 0): StreamInfo {
+        var firstError: String? = null
+        for (pc in playerClients.drop(startClient.coerceIn(0, playerClients.size - 1))) {
+            val body = JSONObject()
+                .put("context", JSONObject().put("client", pc.ctx()))
+                .put("videoId", videoId)
+                .put("contentCheckOk", true)
+                .put("racyCheckOk", true)
+            val j = try { post("https://www.youtube.com", "player", body, pc.ua) } catch (e: java.io.IOException) {
+                if (firstError == null) firstError = e.message; continue
+            }
+            val status = j.obj("playabilityStatus")
+            val st = status?.str("status")
+            if (st != "OK") {
+                val reason = status?.str("reason") ?: st ?: "UNPLAYABLE"
+                if (firstError == null) firstError = reason
+                // Private / removed / age-gated-for-everyone videos fail the same way on every client.
+                if (st == "ERROR" || st == "LIVE_STREAM_OFFLINE") break
+                continue
+            }
+            val hasDirect = (j.obj("streamingData")?.optJSONArray("adaptiveFormats").objects() +
+                j.obj("streamingData")?.optJSONArray("formats").objects()).any { it.has("url") } ||
+                j.obj("streamingData")?.has("hlsManifestUrl") == true
+            if (!hasDirect) { if (firstError == null) firstError = "No direct streams"; continue }
+            return parsePlayer(j, videoId, pc.ua)
         }
-        val body = JSONObject()
-            .put("context", JSONObject().put("client", c))
-            .put("videoId", videoId)
-            .put("contentCheckOk", true)
-            .put("racyCheckOk", true)
-        val j = post("https://www.youtube.com", "player", body, VR_UA)
-        val status = j.obj("playabilityStatus")
-        if (status?.str("status") != "OK") {
-            throw StreamException(status?.str("reason") ?: status?.str("status") ?: "UNPLAYABLE")
-        }
+        throw StreamException(firstError ?: "UNPLAYABLE")
+    }
+
+    private fun parsePlayer(j: JSONObject, videoId: String, ua: String): StreamInfo {
         val vd = j.optJSONObject("videoDetails") ?: JSONObject()
         val sd = j.optJSONObject("streamingData") ?: JSONObject()
         val formats = mutableListOf<StreamFormat>()
@@ -125,7 +174,7 @@ object InnerTube {
             captions = caps,
             isLive = vd.optBoolean("isLive") || (vd.optBoolean("isLiveContent") && sd.has("hlsManifestUrl")),
             hlsUrl = sd.str("hlsManifestUrl"),
-            userAgent = VR_UA,
+            userAgent = ua,
         )
     }
 

@@ -119,32 +119,44 @@ object Downloads {
         val tmpDir = File(ctx.cacheDir, "dl").apply { mkdirs() }
         val parts = mutableListOf<File>()
         try {
-            val info = InnerTube.player(t.videoId)
-            val safe = t.title.replace(Regex("""[\\/:*?"<>|\n\r\t]"""), " ").replace(Regex("\\s+"), " ").trim().take(90).ifEmpty { t.videoId }
-            if (t.audioOnly) {
-                val a = StreamPicker.bestM4a(info) ?: StreamPicker.bestAudio(info) ?: error("No audio stream")
-                val f = File(tmpDir, "${t.key}.m4a"); parts += f
-                fetch(info, a.url, a.contentLength, f, t.key, 0f, 1f)
-                val uri = publish(f, "$safe.m4a", "audio/mp4", audio = true, t)
-                upd(t.key) { it.copy(state = DlState.DONE, progress = 1f, uri = uri.toString()) }
-            } else {
-                val v = StreamPicker.bestVideo(info, t.height, mp4Only = true)
-                val a = StreamPicker.bestM4a(info)
-                val out = File(tmpDir, "${t.key}.mp4"); parts += out
-                if (v == null || a == null || v.height <= 360) {
-                    val m = StreamPicker.muxed(info) ?: error("No video stream")
-                    fetch(info, m.url, m.contentLength, out, t.key, 0f, 1f)
-                } else {
-                    val vf = File(tmpDir, "${t.key}.v.mp4"); val af = File(tmpDir, "${t.key}.a.m4a"); parts += vf; parts += af
-                    val total = (v.contentLength + a.contentLength).coerceAtLeast(1)
-                    val vShare = v.contentLength.toFloat() / total
-                    fetch(info, v.url, v.contentLength, vf, t.key, 0f, vShare)
-                    fetch(info, a.url, a.contentLength, af, t.key, vShare, 1f)
-                    upd(t.key) { it.copy(state = DlState.MUXING) }
-                    mux(vf, af, out)
+            // If one client's stream URLs are refused (HTTP 403), start over with the next client.
+            var client = 0
+            while (true) {
+                try {
+                    val info = InnerTube.player(t.videoId, client)
+                    val safe = t.title.replace(Regex("""[\\/:*?"<>|\n\r\t]"""), " ").replace(Regex("\\s+"), " ").trim().take(90).ifEmpty { t.videoId }
+                    if (t.audioOnly) {
+                        val a = StreamPicker.bestM4a(info) ?: StreamPicker.bestAudio(info) ?: error("No audio stream")
+                        val f = File(tmpDir, "${t.key}.m4a"); parts += f
+                        fetch(info, a.url, a.contentLength, f, t.key, 0f, 1f)
+                        val uri = publish(f, "$safe.m4a", "audio/mp4", audio = true, t)
+                        upd(t.key) { it.copy(state = DlState.DONE, progress = 1f, uri = uri.toString()) }
+                    } else {
+                        val v = StreamPicker.bestVideo(info, t.height, mp4Only = true)
+                        val a = StreamPicker.bestM4a(info)
+                        val out = File(tmpDir, "${t.key}.mp4"); parts += out
+                        if (v == null || a == null || v.height <= 360) {
+                            val m = StreamPicker.muxed(info) ?: error("No video stream")
+                            fetch(info, m.url, m.contentLength, out, t.key, 0f, 1f)
+                        } else {
+                            val vf = File(tmpDir, "${t.key}.v.mp4"); val af = File(tmpDir, "${t.key}.a.m4a"); parts += vf; parts += af
+                            val total = (v.contentLength + a.contentLength).coerceAtLeast(1)
+                            val vShare = v.contentLength.toFloat() / total
+                            fetch(info, v.url, v.contentLength, vf, t.key, 0f, vShare)
+                            fetch(info, a.url, a.contentLength, af, t.key, vShare, 1f)
+                            upd(t.key) { it.copy(state = DlState.MUXING) }
+                            mux(vf, af, out)
+                        }
+                        val uri = publish(out, "$safe.mp4", "video/mp4", audio = false, t)
+                        upd(t.key) { it.copy(state = DlState.DONE, progress = 1f, uri = uri.toString()) }
+                    }
+                    break
+                } catch (e: java.io.IOException) {
+                    if (e.message?.contains("HTTP 403") == true && client + 1 < InnerTube.playerClientCount) {
+                        parts.forEach { it.delete() }; parts.clear()
+                        client++
+                    } else throw e
                 }
-                val uri = publish(out, "$safe.mp4", "video/mp4", audio = false, t)
-                upd(t.key) { it.copy(state = DlState.DONE, progress = 1f, uri = uri.toString()) }
             }
         } catch (e: CancellationException) {
             upd(t.key) { it.copy(state = DlState.CANCELED) }

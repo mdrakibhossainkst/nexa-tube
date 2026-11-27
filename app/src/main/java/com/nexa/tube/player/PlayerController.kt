@@ -96,9 +96,12 @@ object PlayerController {
             override fun onPlayerError(error: PlaybackException) {
                 val cur = _now.value ?: return
                 // Stream URLs expire after some hours: refresh once and continue from the same spot.
-                if (error.errorCode in listOf(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED) && cur.info != null) {
+                // If YouTube refuses one client's URLs mid-stream (HTTP 403), the next client is tried.
+                if (error.errorCode in listOf(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED) &&
+                    cur.info != null && streamRetries < InnerTube.playerClientCount) {
+                    streamRetries++
                     val pos = player.currentPosition
-                    load(cur.item, startMs = pos, forceAudio = cur.audioOnly, forceHeight = cur.height)
+                    load(cur.item, startMs = pos, forceAudio = cur.audioOnly, forceHeight = cur.height, client = streamRetries - 1, isRetry = true)
                 } else {
                     _now.value = cur.copy(loading = false, error = error.errorCodeName)
                 }
@@ -202,7 +205,10 @@ object PlayerController {
         load(cur.item, startMs = player.currentPosition, forceAudio = audio ?: cur.audioOnly, forceHeight = height)
     }
 
-    private fun load(item: VideoItem, startMs: Long = -1, forceAudio: Boolean? = null, forceHeight: Int? = null) {
+    private var streamRetries = 0
+
+    private fun load(item: VideoItem, startMs: Long = -1, forceAudio: Boolean? = null, forceHeight: Int? = null, client: Int = 0, isRetry: Boolean = false) {
+        if (!isRetry) streamRetries = 0
         loadJob?.cancel()
         ensureService()
         val s = NexaApp.settings.value
@@ -211,7 +217,7 @@ object PlayerController {
         player.stop()
         loadJob = scope.launch {
             try {
-                val info = withContext(Dispatchers.IO) { InnerTube.player(item.id) }
+                val info = withContext(Dispatchers.IO) { InnerTube.player(item.id, client) }
                 val full = item.copy(
                     title = item.title.ifEmpty { info.title },
                     channel = item.channel.ifEmpty { info.author },
