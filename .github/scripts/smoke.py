@@ -56,7 +56,9 @@ for mode in ("DARK", "LIGHT"):
         tap_text(tab); time.sleep(10 if tab != "Library" else 4); shot(f"{m}-{name}")
     tap_text("Settings"); time.sleep(4); shot(f"{m}-06-settings")
     sh("shell", "input", "swipe", "540", "1900", "540", "600", "400"); time.sleep(2); shot(f"{m}-06b-settings")
-    for _ in range(3): sh("shell", "input", "swipe", "540", "1900", "540", "500", "400"); time.sleep(1)
+    for _ in range(6):
+        if re.search(r'text="About"', ui()): break
+        sh("shell", "input", "swipe", "540", "1900", "540", "700", "400"); time.sleep(1)
     tap_text("About"); time.sleep(4); shot(f"{m}-07-about")
     back(2)
     start(nexaTab="home"); time.sleep(2)

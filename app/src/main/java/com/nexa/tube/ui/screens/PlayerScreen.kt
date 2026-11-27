@@ -310,7 +310,8 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                 Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White)
                 Text(tr("ভিডিওটি চালানো যায়নি", "This video couldn't be played"), color = Color.White)
                 Text(err, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
-                TextButton(onClick = { PlayerController.reloadCurrent() }) { Text(tr("আবার চেষ্টা", "Retry")) }
+                OutlinedButton(onClick = { PlayerController.reloadCurrent() }, border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text(tr("আবার চেষ্টা", "Retry")) }
             }
         }
 
