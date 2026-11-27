@@ -50,7 +50,7 @@ import kotlinx.coroutines.flow.first
 
 class MainActivity : FragmentActivity() {
     private var inPip by mutableStateOf(false)
-    private var fullscreen by mutableStateOf(false)
+    private var fsOn by mutableStateOf(false)
     private var locked by mutableStateOf(false)
     private var lastBackground = 0L
 
@@ -67,7 +67,7 @@ class MainActivity : FragmentActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (fullscreen) { setFullscreen(false); return }
+                if (fsOn) { setFullscreen(false); return }
                 if (!Nav.back()) { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
             }
         })
@@ -79,7 +79,7 @@ class MainActivity : FragmentActivity() {
                     when {
                         locked -> LockScreen(this@MainActivity) { locked = false }
                         inPip -> PipContent()
-                        else -> Root(fullscreen, ::setFullscreen, ::enterPip)
+                        else -> Root(fsOn, ::setFullscreen, ::enterPip)
                     }
                 }
             }
@@ -114,7 +114,7 @@ class MainActivity : FragmentActivity() {
     }
 
     fun setFullscreen(on: Boolean) {
-        fullscreen = on
+        fsOn = on
         requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val c = WindowCompat.getInsetsController(window, window.decorView)
         if (on) { c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(WindowInsetsCompat.Type.systemBars()) }
