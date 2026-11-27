@@ -46,7 +46,9 @@ class LiveApiTest {
     /** Diagnostic only: datacenter IPs (CI) are often bot-checked; real phones are not. */
     @Test fun deepRangeDiagnostic() = runBlocking {
         for (vid in listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk")) {
-            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("deep $vid: player failed: ${it.message}"); continue }
+            val res = runCatching { InnerTube.player(vid) }
+            if (res.isFailure) { println("deep $vid: player failed: ${res.exceptionOrNull()?.message}"); continue }
+            val info = res.getOrThrow()
             val f = info.formats.firstOrNull { it.audioOnly && it.contentLength > 0 } ?: continue
             val mid = f.contentLength / 2
             val req = Request.Builder().url(f.url).header("User-Agent", info.userAgent).header("Range", "bytes=$mid-${mid + 65535}").build()
