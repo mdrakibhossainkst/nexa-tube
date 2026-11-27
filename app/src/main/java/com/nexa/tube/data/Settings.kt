@@ -13,7 +13,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class Palette { CORAL, OCEAN, FOREST, LAVENDER, SUNSET }
 
 data class Settings(
-    val language: String = "bn",            // "bn" | "en"
+    val language: String = "en",            // "en" (default) | "bn"
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val palette: Palette = Palette.CORAL,
     val region: String = "BD",
@@ -58,6 +58,8 @@ class SettingsStore(context: Context) {
         val d = Settings()
         var id = p.getString("installId", null)
         if (id.isNullOrEmpty()) { id = UUID.randomUUID().toString(); p.edit().putString("installId", id).apply() }
+        // v1.0.1: English became the default for everyone (owner's order); Bengali stays optional in Settings.
+        if (!p.getBoolean("lang_en_default_v2", false)) p.edit().putString("language", "en").putBoolean("lang_en_default_v2", true).apply()
         return Settings(
             language = p.getString("language", d.language)!!,
             themeMode = runCatching { ThemeMode.valueOf(p.getString("themeMode", d.themeMode.name)!!) }.getOrDefault(d.themeMode),

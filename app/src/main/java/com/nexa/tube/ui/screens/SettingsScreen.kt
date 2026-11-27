@@ -113,7 +113,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.Palette, tr("রঙের থিম", "Colour theme"), paletteName(s.palette), onClick = { dialog = "palette" })
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Palette.values().forEach { p ->
-                        val c = accentOf(p).primary
+                        val c = if (com.nexa.tube.ui.theme.LocalGlass.current.isDark) accentOf(p).dark else accentOf(p).light
                         Surface(onClick = { upd { it.copy(palette = p) } }, shape = androidx.compose.foundation.shape.CircleShape, color = c, modifier = Modifier.size(if (p == s.palette) 38.dp else 32.dp),
                             border = if (p == s.palette) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null) {}
                     }

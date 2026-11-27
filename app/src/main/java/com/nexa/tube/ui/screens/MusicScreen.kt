@@ -1,6 +1,10 @@
 package com.nexa.tube.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -67,8 +71,28 @@ fun MusicScreen(contentPadding: PaddingValues) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item {
-            GlassCard(Modifier.padding(14.dp).fillMaxWidth(), onClick = { com.nexa.tube.ui.screens.SearchCache.music = true; Nav.go(Screen.Search) }) {
-                Row { Icon(Icons.Rounded.Search, null); Spacer(Modifier.width(10.dp)); Text(tr("গান, শিল্পী বা অ্যালবাম খুঁজুন", "Search songs, artists or albums"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            TabHeader(tr("মিউজিক", "Music")) {
+                IconButton(onClick = { com.nexa.tube.ui.screens.SearchCache.music = true; Nav.go(Screen.Search) }) {
+                    Icon(Icons.Rounded.Search, tr("গান খুঁজুন", "Search music"), tint = MaterialTheme.colorScheme.onBackground)
+                }
+                IconButton(onClick = { Nav.go(Screen.Equalizer) }) { Icon(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), tint = MaterialTheme.colorScheme.onBackground) }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val cs = MaterialTheme.colorScheme
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.primary).clickable {
+                    val q = quick.orEmpty().ifEmpty { lib.favorites.filter { it.isMusic } }
+                    if (q.isNotEmpty()) { PlayerController.playList(q.shuffled(), 0, audio = true); Nav.playerExpanded.value = true }
+                }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Shuffle, null, tint = cs.onPrimary); Spacer(Modifier.width(10.dp))
+                    Text(tr("শাফল চালান", "Shuffle play"), color = cs.onPrimary, style = MaterialTheme.typography.titleSmall)
+                }
+                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).clickable { Nav.go(Screen.Favorites) }
+                    .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Favorite, null, tint = cs.onSurface); Spacer(Modifier.width(10.dp))
+                    Text(tr("পছন্দের গান", "Liked music"), color = cs.onSurface, style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
         val favMusic = lib.favorites.filter { it.isMusic }
@@ -105,10 +129,10 @@ fun MusicScreen(contentPadding: PaddingValues) {
 private fun SongCard(title: String, subtitle: String, thumb: String?, busy: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         androidx.compose.foundation.layout.Box {
-            Thumb(thumb, Modifier.size(150.dp), corner = 18.dp)
+            Thumb(thumb, Modifier.size(150.dp), corner = 10.dp)
             if (busy) CircularProgressIndicator(Modifier.align(androidx.compose.ui.Alignment.Center))
         }
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
         Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.nexa.tube.NexaApp
+import com.nexa.tube.data.InnerTube
 import com.nexa.tube.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -257,6 +258,11 @@ object PlayerController {
         val f = httpFactory(info)
         fun mi(url: String) = MediaItem.Builder().setUri(url).setMediaId(info.id).setMediaMetadata(meta).build()
         if (info.isLive && info.hlsUrl != null) {
+            return HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)) to 0
+        }
+        // The iOS client's direct URLs stop after ~1 MB without an iOS attestation token,
+        // but its HLS manifest plays through, so prefer HLS whenever that client gave one.
+        if (info.userAgent == InnerTube.IOS_UA && info.hlsUrl != null) {
             return HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)) to 0
         }
         val prog = ProgressiveMediaSource.Factory(f)

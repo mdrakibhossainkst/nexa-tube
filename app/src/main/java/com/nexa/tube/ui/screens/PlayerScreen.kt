@@ -101,7 +101,7 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     val prog by rememberProgress()
     val g = com.nexa.tube.ui.theme.LocalGlass.current
     Column(
-        modifier.padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(g.bar)
+        modifier.padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable { Nav.playerExpanded.value = true },
     ) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,57 +186,58 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
     val lib by NexaApp.library.state.collectAsState()
     var descOpen by remember { mutableStateOf(false) }
     val info = n.info
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(n.deArrowTitle ?: n.item.title, style = MaterialTheme.typography.titleMedium, maxLines = if (descOpen) 6 else 2, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        val meta = listOfNotNull(
-            info?.viewCount?.takeIf { it > 0 }?.let { num(compactNumber(it)) + tr(" বার দেখা", " views") },
-            extras?.publishedText?.let { num(it) },
-        ).joinToString(" · ")
-        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.padding(top = 12.dp, bottom = 6.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).clickable { descOpen = !descOpen }) {
+            Text(n.deArrowTitle ?: n.item.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp),
+                color = cs.onBackground, maxLines = if (descOpen) 6 else 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(6.dp))
+            val meta = listOfNotNull(
+                info?.viewCount?.takeIf { it > 0 }?.let { num(compactNumber(it)) + tr(" বার দেখা", " views") },
+                extras?.publishedText?.let { num(it) },
+            ).joinToString(" • ")
+            Text(meta + (if (descOpen) "" else tr("  …আরও", "  ...more")), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = cs.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(14.dp))
         // channel row
         val cid = n.item.channelId ?: info?.channelId
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Thumb(extras?.channelAvatar, Modifier.size(40.dp), corner = 20.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, n.item.channel)) } }) {
-                Text(n.item.channel, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                extras?.subscribersText?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(extras?.channelAvatar, n.item.channel, 40.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, n.item.channel)) } }) {
+                Text(n.item.channel, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                extras?.subscribersText?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1) }
             }
             if (cid != null && !NexaApp.settings.value.kidsMode) {
                 val subbed = lib.subscriptions.any { it.id == cid }
-                if (subbed) OutlinedButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar)) }) { Text(tr("সাবস্ক্রাইব করা", "Subscribed")) }
-                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar, extras?.subscribersText)) }) { Text(tr("সাবস্ক্রাইব", "Subscribe")) }
+                if (subbed) FilledTonalButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar)) },
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface)) {
+                    Icon(Icons.Rounded.NotificationsNone, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("সাবস্ক্রাইব করা", "Subscribed"))
+                }
+                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar, extras?.subscribersText)) },
+                    colors = ButtonDefaults.buttonColors(containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface)) { Text(tr("সাবস্ক্রাইব", "Subscribe")) }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        // actions
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Spacer(Modifier.height(14.dp))
+        // actions: horizontally scrolling pills like Flow / YouTube
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val d = n.dislikes
-            ActionChip(Icons.Rounded.ThumbUp, d?.likes?.let { num(compactNumber(it)) } ?: tr("লাইক", "Like")) {}
-            if (NexaApp.settings.value.showDislikes) ActionChip(Icons.Rounded.ThumbDown, d?.dislikes?.let { num(compactNumber(it)) } ?: "—") {}
             val fav = lib.favorites.any { it.id == n.item.id }
-            ActionChip(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr("প্রিয়", "Favourite")) { NexaApp.library.toggleFavorite(n.item) }
-            ActionChip(Icons.Rounded.Download, tr("ডাউনলোড", "Download")) { Nav.menuFor.value = n.item }
-            ActionChip(Icons.Rounded.PlaylistAdd, tr("সেভ", "Save")) { Nav.playlistPickerFor.value = n.item }
-            ActionChip(Icons.Rounded.Share, tr("শেয়ার", "Share")) { shareVideo(ctx, n.item) }
+            item { ActionPill(if (fav) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, d?.likes?.let { num(compactNumber(it)) } ?: tr("লাইক", "Like"), active = fav) { NexaApp.library.toggleFavorite(n.item) } }
+            if (NexaApp.settings.value.showDislikes) item { ActionPill(Icons.Rounded.ThumbDownOffAlt, d?.dislikes?.let { num(compactNumber(it)) } ?: "—") {} }
+            item { ActionPill(Icons.Rounded.Download, tr("ডাউনলোড", "Download")) { Nav.menuFor.value = n.item } }
+            item { ActionPill(Icons.Rounded.PlaylistAdd, tr("সেভ", "Save")) { Nav.playlistPickerFor.value = n.item } }
+            item { ActionPill(Icons.Rounded.Share, tr("শেয়ার", "Share")) { shareVideo(ctx, n.item) } }
+            item { ActionPill(Icons.Rounded.Headphones, tr("শুধু অডিও", "Audio only"), active = n.audioOnly) { PlayerController.reloadCurrent(audio = !n.audioOnly) } }
         }
         if (!info?.description.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
-            GlassCard(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { descOpen = !descOpen }) {
-                Text(info!!.description, style = MaterialTheme.typography.bodySmall, maxLines = if (descOpen) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
-                Text(if (descOpen) tr("কম দেখান", "Show less") else tr("আরও দেখুন", "Show more"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+            GlassCard(Modifier.padding(horizontal = 12.dp).fillMaxWidth(), corner = 12.dp, padding = PaddingValues(12.dp), onClick = { descOpen = !descOpen }) {
+                Text(tr("বিবরণ", "Description"), style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+                Spacer(Modifier.height(4.dp))
+                Text(info!!.description, style = MaterialTheme.typography.bodySmall, color = cs.onSurface, maxLines = if (descOpen) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+                Text(if (descOpen) tr("কম দেখান", "Show less") else tr("আরও দেখুন", "Show more"), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun ActionChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, label, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
@@ -467,7 +468,7 @@ private fun MusicPlayerBody(n: NowPlaying) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { Nav.playerExpanded.value = false }) { Icon(Icons.Rounded.KeyboardArrowDown, tr("ছোট করুন", "Minimise")) }
-            Text(tr("এখন বাজছে", "Now playing"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Text(tr("এখন বাজছে", "NOW PLAYING"), style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             IconButton(onClick = { Nav.menuFor.value = n.item }) { Icon(Icons.Rounded.MoreVert, tr("আরও", "More")) }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -478,7 +479,7 @@ private fun MusicPlayerBody(n: NowPlaying) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 0 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Thumb(n.item.thumbnail, Modifier.fillMaxWidth(0.92f).aspectRatio(1f), corner = 28.dp)
+                    Thumb(n.item.thumbnail, Modifier.fillMaxWidth(0.92f).aspectRatio(1f), corner = 16.dp)
                 }
                 1 -> LyricsView(n, prog.pos)
                 else -> LazyColumn(Modifier.fillMaxSize()) {
@@ -496,7 +497,7 @@ private fun MusicPlayerBody(n: NowPlaying) {
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(n.item.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(n.item.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(n.item.channel.removeSuffix(" - Topic"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             val fav = lib.favorites.any { it.id == n.item.id }
@@ -504,16 +505,17 @@ private fun MusicPlayerBody(n: NowPlaying) {
         }
         SeekBarSimple(prog)
         Row(Modifier.fillMaxWidth()) {
-            Text(num(formatDuration(prog.pos / 1000)), style = MaterialTheme.typography.labelSmall)
+            Text(num(formatDuration(prog.pos / 1000)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text(num(formatDuration(prog.dur / 1000)), style = MaterialTheme.typography.labelSmall)
+            Text(num(formatDuration(prog.dur / 1000)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (!n.item.isMusic) PlayerController.reloadCurrent(audio = false) }) { Icon(Icons.Rounded.SmartDisplay, tr("ভিডিও", "Video"), tint = if (n.item.isMusic) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.onSurface) }
             IconButton(onClick = { PlayerController.previous() }) { Icon(Icons.Rounded.SkipPrevious, tr("আগেরটি", "Previous"), Modifier.size(36.dp)) }
-            FilledIconButton(onClick = { PlayerController.togglePlay() }, modifier = Modifier.size(70.dp)) {
+            Box(Modifier.width(104.dp).height(68.dp).clip(RoundedCornerShape(34.dp)).background(MaterialTheme.colorScheme.primary).clickable { PlayerController.togglePlay() },
+                contentAlignment = Alignment.Center) {
                 if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 3.dp)
-                else Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), Modifier.size(40.dp))
+                else Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
             IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next"), Modifier.size(36.dp)) }
             IconButton(onClick = { Nav.playerExpanded.value = false; Nav.go(Screen.Equalizer) }) { Icon(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer")) }

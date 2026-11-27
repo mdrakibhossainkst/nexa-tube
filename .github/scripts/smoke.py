@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Emulator smoke test for NexaTube: install, launch, walk the tabs, play a video,
-grab screenshots and fail on any app crash. Usage: smoke.py <apk> <outdir>"""
+"""Emulator smoke test for NexaTube: install, launch, walk every main screen in DARK and
+LIGHT mode, play a video, grab screenshots and fail on any app crash. Usage: smoke.py <apk> <outdir>"""
 import os, re, subprocess, sys, time
 
 apk, out = sys.argv[1], sys.argv[2]
@@ -8,9 +8,8 @@ os.makedirs(out, exist_ok=True)
 PKG = "com.nexa.tube"
 log = []
 
-def sh(*a, check=False):
-    r = subprocess.run(["adb", *a], capture_output=True)
-    return r.stdout
+def sh(*a):
+    return subprocess.run(["adb", *a], capture_output=True).stdout
 
 def note(msg):
     print(msg, flush=True); log.append(msg)
@@ -36,40 +35,44 @@ def tap_text(*labels):
 def alive():
     return sh("shell", "pidof", PKG).strip() != b""
 
+def start(**extras):
+    args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
+    for k, v in extras.items(): args += ["--es", k, v]
+    sh(*args)
+
+def back(n=1):
+    for _ in range(n): sh("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
+
 sh("logcat", "-c")
 r = subprocess.run(["adb", "install", "-r", "-g", apk], capture_output=True, text=True)
 note("install: " + (r.stdout.strip().splitlines() or ["?"])[-1] + r.stderr.strip())
-sh("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
-time.sleep(25)
-shot("01-home")
-note("home alive: %s" % alive())
-for i, labels in enumerate([("শর্টস", "Shorts"), ("মিউজিক", "Music"), ("লাইব্রেরি", "Library"), ("হোম", "Home")]):
-    tap_text(*labels); time.sleep(12); shot(f"0{i+2}-{labels[1].lower()}")
-tap_text("সেটিংস", "Settings"); time.sleep(4); shot("06-settings")
-sh("shell", "input", "swipe", "540", "1900", "540", "500", "400"); time.sleep(2)
-sh("shell", "input", "swipe", "540", "1900", "540", "500", "400"); time.sleep(2)
-sh("shell", "input", "swipe", "540", "1900", "540", "500", "400"); time.sleep(2)
-tap_text("অ্যাপ সম্পর্কে", "About"); time.sleep(4); shot("07-about")
-sh("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
-sh("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
-# play a video through a shared YouTube link (same path the user takes from the YouTube share sheet)
-sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
-time.sleep(30)
-shot("08-player")
-ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
-state = re.findall(r"state=PlaybackState \{state=(\w+)", ms)
-note("media session states: %s" % state)
-sh("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(3)
-shot("09-miniplayer")
-sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(6)
-shot("10-after-home-pip-or-background")
-ms2 = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
-note("media session after HOME: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms2))
-sh("shell", "am", "start", "-n", f"{PKG}/.MainActivity"); time.sleep(4)
-# search
-tap_text("খুঁজুন", "Search"); time.sleep(2)
-sh("shell", "input", "text", "bangla%sgaan"); sh("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(12)
-shot("11-search")
+start(); time.sleep(25)
+
+for mode in ("DARK", "LIGHT"):
+    m = mode.lower()
+    start(nexaTheme=mode, nexaTab="home"); time.sleep(14)
+    shot(f"{m}-01-home")
+    for tab, name in (("Shorts", "02-shorts"), ("Music", "03-music"), ("Subs", "04-subs"), ("Library", "05-library")):
+        tap_text(tab); time.sleep(10 if tab != "Library" else 4); shot(f"{m}-{name}")
+    tap_text("Settings"); time.sleep(4); shot(f"{m}-06-settings")
+    sh("shell", "input", "swipe", "540", "1900", "540", "600", "400"); time.sleep(2); shot(f"{m}-06b-settings")
+    for _ in range(3): sh("shell", "input", "swipe", "540", "1900", "540", "500", "400"); time.sleep(1)
+    tap_text("About"); time.sleep(4); shot(f"{m}-07-about")
+    back(2)
+    start(nexaTab="home"); time.sleep(2)
+    tap_text("Search"); time.sleep(2)
+    sh("shell", "input", "text", "lofi%smusic"); sh("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(10)
+    shot(f"{m}-08-search")
+    back(2)
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
+    time.sleep(25); shot(f"{m}-09-player")
+    sh("shell", "input", "swipe", "540", "1800", "540", "1100", "300"); time.sleep(2); shot(f"{m}-09b-player-related")
+    ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
+    note(f"{m} media session states: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms))
+    back(); time.sleep(2); shot(f"{m}-10-miniplayer")
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://music.youtube.com/watch?v=kJQP7kiw5Fk", PKG)
+    time.sleep(20); shot(f"{m}-11-music-player")
+    back(); time.sleep(1)
 
 logcat = sh("logcat", "-d").decode("utf-8", "ignore")
 open(os.path.join(out, "logcat.txt"), "w").write(logcat)

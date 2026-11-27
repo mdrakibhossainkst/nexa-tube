@@ -18,6 +18,7 @@ data class VideoItem(
     val isLive: Boolean = false,
     val isMusic: Boolean = false,
     val album: String? = null,
+    val channelAvatar: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("title", title); put("channel", channel)
@@ -29,6 +30,7 @@ data class VideoItem(
         publishedText?.let { put("publishedText", it) }
         put("isShort", isShort); put("isLive", isLive); put("isMusic", isMusic)
         album?.let { put("album", it) }
+        channelAvatar?.let { put("channelAvatar", it) }
     }
 
     companion object {
@@ -48,6 +50,7 @@ data class VideoItem(
                 isLive = o.optBoolean("isLive"),
                 isMusic = o.optBoolean("isMusic"),
                 album = o.optString("album").takeIf { it.isNotEmpty() },
+                channelAvatar = o.optString("channelAvatar").takeIf { it.isNotEmpty() },
             )
         }
     }

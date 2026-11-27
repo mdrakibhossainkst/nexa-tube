@@ -95,7 +95,7 @@ fun AboutScreen(contentPadding: PaddingValues) {
                             Icon(Icons.Rounded.Language, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(5.dp))
                             Text(WEBSITE_LABEL, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        val pink = Color(0xFFFF4D7D)
+                        val pink = if (com.nexa.tube.ui.theme.LocalGlass.current.isDark) Color(0xFFFF7A9C) else Color(0xFFC2185B)
                         Row(Modifier.clip(CircleShape).background(pink.copy(alpha = 0.12f)).border(1.dp, pink.copy(alpha = 0.35f), CircleShape).clickable { support = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Favorite, null, Modifier.size(13.dp), tint = pink); Spacer(Modifier.width(5.dp))
                             Text(tr("সহায়তা", "Support"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = pink)
@@ -135,7 +135,7 @@ fun SupportSheet(onClose: () -> Unit) {
     val ctx = LocalContext.current
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val pink = Color(0xFFFF4D7D)
+            val pink = if (com.nexa.tube.ui.theme.LocalGlass.current.isDark) Color(0xFFFF7A9C) else Color(0xFFC2185B)
             Box(Modifier.size(56.dp).clip(CircleShape).background(pink.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Favorite, null, tint = pink, modifier = Modifier.size(26.dp)) }
             Text(tr("NexaTube ভালো লাগছে?", "Enjoying NexaTube?"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
             Text(tr("NexaTube সম্পূর্ণ ফ্রি, কোনো বিজ্ঞাপন নেই। এটি আপনার কাজে এলে যেকোনো পরিমাণ দিয়ে $DEVELOPER_NAME-এর কাজে সহায়তা করতে পারেন — এতে নতুন আপডেট আসতে থাকবে।",
@@ -148,8 +148,8 @@ fun SupportSheet(onClose: () -> Unit) {
                         Image(painterResource(m.logo), m.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(m.name + "  ·  " + tr("পার্সোনাল · সেন্ড মানি", "Personal · Send Money"), fontSize = 12.sp, color = m.color, fontWeight = FontWeight.Medium)
-                        Text(groupNumber(m.number), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
+                        Text(m.name + "  ·  " + tr("পার্সোনাল · সেন্ড মানি", "Personal · Send Money"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                        Text(groupNumber(m.number), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
                     }
                     FilledTonalButton(onClick = { copyText(ctx, m.name, m.number); done = true; com.nexa.tube.ui.Nav.toast(tr("${m.name} নম্বর কপি হয়েছে", "${m.name} number copied")) }) {
                         Icon(if (done) Icons.Rounded.Check else Icons.Rounded.ContentCopy, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))

@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -74,6 +75,13 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent)
         setContent {
             val s by NexaApp.settings.state.collectAsState()
+            val dark = com.nexa.tube.ui.theme.isAppDark(s.themeMode)
+            androidx.compose.runtime.SideEffect {
+                // Status / navigation bar icons follow the app's own theme, not only the phone's.
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark
+                }
+            }
             NexaTheme(s.themeMode, s.palette) {
                 key(s.language) {
                     when {
@@ -93,6 +101,13 @@ class MainActivity : FragmentActivity() {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
+        // Used by the CI emulator test to take the same screenshots in light and dark mode.
+        i.getStringExtra("nexaTheme")?.let { t ->
+            runCatching { com.nexa.tube.data.ThemeMode.valueOf(t) }.getOrNull()?.let { m -> NexaApp.settings.update { it.copy(themeMode = m) } }
+        }
+        i.getStringExtra("nexaTab")?.let { t ->
+            when (t) { "subs" -> Nav.go(Screen.Subscriptions); "library" -> Nav.go(Screen.Library); "music" -> Nav.go(Screen.Music); "home" -> Nav.go(Screen.Home) }
+        }
         if (i.getBooleanExtra("openPlayer", false) && PlayerController.now.value != null) Nav.playerExpanded.value = true
         if (i.getBooleanExtra("openDownloads", false)) Nav.go(Screen.Downloads)
         val text = when (i.action) {
@@ -181,12 +196,14 @@ private data class Tab(val screen: Screen, val icon: ImageVector, val label: () 
 
 @Composable
 private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip: () -> Unit) {
+    val kidsOn = NexaApp.settings.state.collectAsState().value.kidsMode
     val tabs = listOf(
         Tab(Screen.Home, Icons.Rounded.Home) { tr("হোম", "Home") },
         Tab(Screen.Shorts, Icons.Rounded.Bolt) { tr("শর্টস", "Shorts") },
         Tab(Screen.Music, Icons.Rounded.LibraryMusic) { tr("মিউজিক", "Music") },
+        Tab(Screen.Subscriptions, Icons.Rounded.Subscriptions) { tr("সাবস্ক্রিপশন", "Subs") },
         Tab(Screen.Library, Icons.Rounded.VideoLibrary) { tr("লাইব্রেরি", "Library") },
-    )
+    ).filter { !(it.screen == Screen.Subscriptions && kidsOn) }
     val current = Nav.current
     val expanded by Nav.playerExpanded
     val now by PlayerController.now.collectAsState()
@@ -195,7 +212,7 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
     LaunchedEffect(toast) { toast?.let { snack.showSnackbar(it); Nav.toast.value = null } }
     val g = LocalGlass.current
     val isShorts = current is Screen.Shorts
-    val showTopBar = current is Screen.Home || current is Screen.Music || current is Screen.Library
+    val showTopBar = current is Screen.Home || current is Screen.Subscriptions
 
     Box(Modifier.fillMaxSize()) {
         GlassBackground {
@@ -208,22 +225,31 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                     ) {
                         androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.size(30.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("NexaTube", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { SearchCache.music = current is Screen.Music; Nav.go(Screen.Search) }) { Icon(Icons.Rounded.Search, tr("খুঁজুন", "Search")) }
-                        IconButton(onClick = { Nav.go(Screen.Downloads) }) { Icon(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads")) }
-                        IconButton(onClick = { Nav.go(Screen.Settings) }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings")) }
+                        Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.5).sp),
+                            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { SearchCache.music = false; Nav.go(Screen.Search) }) { Icon(Icons.Rounded.Search, tr("খুঁজুন", "Search"), tint = MaterialTheme.colorScheme.onBackground) }
+                        IconButton(onClick = { Nav.go(Screen.Downloads) }) { Icon(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads"), tint = MaterialTheme.colorScheme.onBackground) }
+                        IconButton(onClick = { Nav.go(Screen.Settings) }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = MaterialTheme.colorScheme.onBackground) }
                     }
                 },
                 bottomBar = {
                     Column {
                         if (now != null && !isShorts) MiniPlayer()
-                        NavigationBar(containerColor = if (isShorts) Color.Black else g.bar, tonalElevation = 0.dp) {
+                        val cs = MaterialTheme.colorScheme
+                        if (!isShorts) HorizontalDivider(thickness = 0.5.dp, color = cs.outlineVariant)
+                        NavigationBar(containerColor = if (isShorts) Color.Black else cs.background, tonalElevation = 0.dp) {
                             tabs.forEach { t ->
                                 val sel = Nav.stack.isEmpty() && Nav.tab.value == t.screen
                                 NavigationBarItem(
                                     selected = sel, onClick = { Nav.go(t.screen) },
-                                    icon = { Icon(t.icon, null) }, label = { Text(t.label()) },
-                                    colors = if (isShorts) NavigationBarItemDefaults.colors(unselectedIconColor = Color.White.copy(alpha = 0.7f), unselectedTextColor = Color.White.copy(alpha = 0.7f)) else NavigationBarItemDefaults.colors(),
+                                    icon = { Icon(t.icon, null) }, label = { Text(t.label(), maxLines = 1, fontSize = 12.sp) },
+                                    colors = if (isShorts) NavigationBarItemDefaults.colors(
+                                        selectedIconColor = Color.Black, selectedTextColor = Color.White, indicatorColor = Color.White,
+                                        unselectedIconColor = Color.White.copy(alpha = 0.75f), unselectedTextColor = Color.White.copy(alpha = 0.75f),
+                                    ) else NavigationBarItemDefaults.colors(
+                                        selectedIconColor = cs.onSecondaryContainer, selectedTextColor = cs.onBackground, indicatorColor = cs.secondaryContainer,
+                                        unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant,
+                                    ),
                                 )
                             }
                         }

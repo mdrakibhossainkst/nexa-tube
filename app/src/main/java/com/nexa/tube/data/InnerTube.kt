@@ -44,7 +44,7 @@ object InnerTube {
         put("clientName", name); put("clientVersion", version); put("hl", hl); put("gl", gl)
     }
 
-    private suspend fun post(base: String, endpoint: String, body: JSONObject, ua: String, origin: String? = null): JSONObject =
+    private suspend fun post(base: String, endpoint: String, body: JSONObject, ua: String, origin: String? = null, visitor: String? = null): JSONObject =
         withContext(Dispatchers.IO) {
             val req = Request.Builder()
                 .url("$base/youtubei/v1/$endpoint?prettyPrint=false")
@@ -52,6 +52,7 @@ object InnerTube {
                 .header("User-Agent", ua)
                 .header("Content-Type", "application/json")
                 .apply { if (origin != null) { header("Origin", origin); header("Referer", "$origin/") } }
+                .apply { if (visitor != null) header("X-Goog-Visitor-Id", visitor) }
                 .build()
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string().orEmpty()
@@ -105,15 +106,29 @@ object InnerTube {
      * Resolves playable streams. [startClient] lets the player skip clients whose
      * URLs already failed mid-stream (it retries with the next client).
      */
+    /** Anonymous visitor id (like a fresh browser cookie). Sent with player requests, as real apps do. */
+    @Volatile private var visitorData: String? = null
+    @Volatile private var visitorAt = 0L
+
+    private suspend fun visitor(): String? {
+        val now = System.currentTimeMillis()
+        visitorData?.let { if (now - visitorAt < 6 * 3600_000L) return it }
+        return runCatching {
+            web("visitor_id") {}.obj("responseContext")?.str("visitorData")
+        }.getOrNull()?.also { visitorData = it; visitorAt = now }
+    }
+
     suspend fun player(videoId: String, startClient: Int = 0): StreamInfo {
         var firstError: String? = null
+        val vd = visitor()
         for (pc in playerClients.drop(startClient.coerceIn(0, playerClients.size - 1))) {
+            val ctx = pc.ctx().apply { if (vd != null) put("visitorData", vd) }
             val body = JSONObject()
-                .put("context", JSONObject().put("client", pc.ctx()))
+                .put("context", JSONObject().put("client", ctx))
                 .put("videoId", videoId)
                 .put("contentCheckOk", true)
                 .put("racyCheckOk", true)
-            val j = try { post("https://www.youtube.com", "player", body, pc.ua) } catch (e: java.io.IOException) {
+            val j = try { post("https://www.youtube.com", "player", body, pc.ua, visitor = vd) } catch (e: java.io.IOException) {
                 if (firstError == null) firstError = e.message; continue
             }
             val status = j.obj("playabilityStatus")
@@ -343,6 +358,8 @@ object InnerTube {
             viewsText = v.optJSONObject("shortViewCountText").text() ?: v.optJSONObject("viewCountText").text(),
             publishedText = v.optJSONObject("publishedTimeText").text(),
             isLive = live || len == null && v.optJSONObject("viewCountText").text()?.contains("watching") == true,
+            channelAvatar = bestThumb(findFirstObj(v.optJSONObject("channelThumbnailSupportedRenderers"), "thumbnail")?.optJSONArray("thumbnails"))
+                ?: bestThumb(v.obj("channelThumbnail")?.optJSONArray("thumbnails")),
         )
     }
 
@@ -364,6 +381,7 @@ object InnerTube {
             durationSec = parseDuration(badge?.takeIf { it.contains(':') }),
             viewsText = second.getOrNull(0), publishedText = second.getOrNull(1),
             isLive = badge?.equals("LIVE", true) == true,
+            channelAvatar = findFirstObj(meta.optJSONObject("image"), "avatarViewModel")?.obj("image")?.optJSONArray("sources")?.let { bestThumb(it) },
         )
     }
 

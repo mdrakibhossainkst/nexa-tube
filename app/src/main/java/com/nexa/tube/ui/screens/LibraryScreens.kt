@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,36 +46,71 @@ private fun playFrom(list: List<VideoItem>, i: Int) {
     Nav.playerExpanded.value = true
 }
 
+/** Big screen header like Flow's tab pages: bold title on the left, icons on the right. */
+@Composable
+fun TabHeader(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 4.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f), maxLines = 1)
+        actions()
+    }
+}
+
+@Composable
+private fun SmallHeading(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 4.dp))
+}
+
 @Composable
 fun LibraryScreen(contentPadding: PaddingValues) {
     val lib by NexaApp.library.state.collectAsState()
     val tasks by Downloads.tasks.collectAsState()
     var newName by remember { mutableStateOf<String?>(null) }
+    val cs = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        item { Text(tr("লাইব্রেরি", "Library"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) }
         item {
-            SettingsGroup(tr("আপনার জিনিস (শুধু এই ফোনে)", "Your stuff (on this phone only)")) {
-                SettingRow(Icons.Rounded.History, tr("দেখার ইতিহাস", "History"), num(lib.history.size), onClick = { Nav.go(Screen.History) })
-                SettingRow(Icons.Rounded.Favorite, tr("প্রিয়", "Favourites"), num(lib.favorites.size), onClick = { Nav.go(Screen.Favorites) })
-                if (!NexaApp.settings.value.kidsMode) SettingRow(Icons.Rounded.Subscriptions, tr("সাবস্ক্রিপশন", "Subscriptions"), num(lib.subscriptions.size), onClick = { Nav.go(Screen.Subscriptions) })
-                SettingRow(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads"), num(tasks.count { it.state == DlState.DONE }), onClick = { Nav.go(Screen.Downloads) })
+            TabHeader(tr("লাইব্রেরি", "Library")) {
+                IconButton(onClick = { SearchCache.music = false; Nav.go(Screen.Search) }) { Icon(Icons.Rounded.Search, tr("খুঁজুন", "Search"), tint = cs.onBackground) }
+                IconButton(onClick = { Nav.go(Screen.Settings) }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = cs.onBackground) }
             }
         }
-        item {
-            SettingsGroup(tr("প্লেলিস্ট", "Playlists")) {
-                lib.playlists.forEach { p ->
-                    SettingRow(Icons.Rounded.QueueMusic, p.name, tr("${num(p.items.size)}টি ভিডিও", "${p.items.size} videos"), onClick = { Nav.go(Screen.Playlist(p.id)) })
+        val recent = lib.history.take(10)
+        if (recent.isNotEmpty()) {
+            item {
+                Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.History) }.padding(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("সম্প্রতি দেখা", "Recently watched"), style = MaterialTheme.typography.titleMedium, color = cs.onBackground, modifier = Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
                 }
-                SettingRow(Icons.Rounded.Add, tr("নতুন প্লেলিস্ট", "New playlist"), onClick = { newName = "" })
+            }
+            item {
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(recent, key = { "lr" + it.item.id }) { h ->
+                        Column(Modifier.width(168.dp)) {
+                            VideoCardMini(h.item, if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else 0f) {
+                                PlayerController.play(h.item, audio = if (h.item.isMusic) true else null); Nav.playerExpanded.value = true
+                            }
+                        }
+                    }
+                }
             }
         }
-        item {
-            SettingsGroup(tr("অ্যাপ", "App")) {
-                SettingRow(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), onClick = { Nav.go(Screen.Settings) })
-                SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), onClick = { Nav.go(Screen.Equalizer) })
-                SettingRow(Icons.Rounded.Info, tr("অ্যাপ সম্পর্কে", "About"), onClick = { Nav.go(Screen.About) })
-            }
+        item { SmallHeading(tr("আপনার কনটেন্ট", "Your content")) }
+        item { SettingRow(Icons.Rounded.History, tr("দেখার ইতিহাস", "History"), tr("${num(lib.history.size)}টি ভিডিও", "${lib.history.size} videos"), onClick = { Nav.go(Screen.History) }) }
+        item { SettingRow(Icons.Rounded.Favorite, tr("প্রিয়", "Liked videos & music"), tr("${num(lib.favorites.size)}টি", "${lib.favorites.size} items"), onClick = { Nav.go(Screen.Favorites) }) }
+        item { SettingRow(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads"), tr("${num(tasks.count { it.state == DlState.DONE })}টি ফাইল", "${tasks.count { it.state == DlState.DONE }} files"), onClick = { Nav.go(Screen.Downloads) }) }
+        if (!NexaApp.settings.value.kidsMode) item {
+            SettingRow(Icons.Rounded.Subscriptions, tr("সাবস্ক্রিপশন", "Subscriptions"), tr("${num(lib.subscriptions.size)}টি চ্যানেল", "${lib.subscriptions.size} channels"), onClick = { Nav.go(Screen.Subscriptions) })
         }
+        item { SmallHeading(tr("প্লেলিস্ট", "Playlists")) }
+        items(lib.playlists, key = { "pl" + it.id }) { p ->
+            SettingRow(Icons.Rounded.QueueMusic, p.name, tr("${num(p.items.size)}টি ভিডিও", "${p.items.size} videos"), onClick = { Nav.go(Screen.Playlist(p.id)) })
+        }
+        item { SettingRow(Icons.Rounded.Add, tr("নতুন প্লেলিস্ট", "New playlist"), onClick = { newName = "" }) }
+        item { SmallHeading(tr("সেটিংস ও তথ্য", "Settings & data")) }
+        item { SettingRow(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tr("থিম, ভাষা, প্লেব্যাক, অ্যাপ লক, কিডস মোড", "Theme, playback, app lock, kids mode"), onClick = { Nav.go(Screen.Settings) }) }
+        item { SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), tr("শব্দ নিজের মতো করে নিন", "Shape the sound"), onClick = { Nav.go(Screen.Equalizer) }) }
+        item { SettingRow(Icons.Rounded.Info, tr("অ্যাপ সম্পর্কে", "About"), tr("ডেভেলপার, ডোনেট, ভার্সন", "Developer, donate, version"), onClick = { Nav.go(Screen.About) }) }
+        item { Spacer(Modifier.height(12.dp)) }
     }
     newName?.let { name ->
         AlertDialog(
@@ -168,21 +204,63 @@ fun PlaylistScreen(id: String, contentPadding: PaddingValues) {
     )
 }
 
+object SubsCache { var feed: List<VideoItem>? = null }
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubscriptionsScreen(contentPadding: PaddingValues) {
     val lib by NexaApp.library.state.collectAsState()
-    Column(Modifier.fillMaxSize()) {
-        TopBar(tr("সাবস্ক্রিপশন", "Subscriptions"), contentPadding)
-        if (lib.subscriptions.isEmpty()) EmptyState(Icons.Rounded.Subscriptions, tr("কোনো সাবস্ক্রিপশন নেই", "No subscriptions yet"))
-        LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-            items(lib.subscriptions, key = { "sub" + it.id }) { c ->
-                Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.Channel(c.id, c.name)) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Thumb(c.avatar, Modifier.size(46.dp), corner = 23.dp)
+    val scope = rememberCoroutineScope()
+    var feed by remember { mutableStateOf(SubsCache.feed) }
+    var refreshing by remember { mutableStateOf(false) }
+    var manage by remember { mutableStateOf(false) }
+    val cs = MaterialTheme.colorScheme
+    fun load() = scope.launch {
+        refreshing = true
+        feed = runCatching { NexaApp.recommender.subscriptionFeed() }.getOrDefault(emptyList()); SubsCache.feed = feed
+        refreshing = false
+    }
+    LaunchedEffect(lib.subscriptions.size) { if (feed == null || feed!!.isEmpty() && lib.subscriptions.isNotEmpty()) load() }
+    if (lib.subscriptions.isEmpty()) {
+        Column(Modifier.fillMaxSize().padding(contentPadding)) {
+            EmptyState(Icons.Rounded.Subscriptions, tr("কোনো সাবস্ক্রিপশন নেই", "No subscriptions yet"),
+                tr("চ্যানেলের পাতায় 'সাবস্ক্রাইব' চাপুন — সব আপনার ফোনেই থাকে, কোনো অ্যাকাউন্ট লাগে না।", "Tap 'Subscribe' on a channel page — it stays on your phone, no account needed."))
+        }
+        return
+    }
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load() }, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("দ্রুত যান", "Quick access"), style = MaterialTheme.typography.titleMedium, color = cs.onBackground, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { manage = !manage }) { Text(if (manage) tr("শেষ", "Done") else tr("সব", "All"), color = cs.primary) }
+                }
+            }
+            if (manage) items(lib.subscriptions, key = { "sub" + it.id }) { c ->
+                Row(Modifier.fillMaxWidth().clickable { Nav.go(Screen.Channel(c.id, c.name)) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(c.avatar, c.name, 46.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(c.name, style = MaterialTheme.typography.bodyLarge)
-                        c.subscribers?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        Text(c.name, style = MaterialTheme.typography.bodyLarge, color = cs.onBackground)
+                        c.subscribers?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
                     }
-                    TextButton(onClick = { NexaApp.library.toggleSubscription(c) }) { Text(tr("বাদ দিন", "Unsubscribe")) }
+                    FilledTonalButton(onClick = { NexaApp.library.toggleSubscription(c) }) { Text(tr("বাদ দিন", "Unsubscribe")) }
+                }
+            } else item {
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(lib.subscriptions, key = { "qa" + it.id }) { c ->
+                        Column(Modifier.width(68.dp).clickable { Nav.go(Screen.Channel(c.id, c.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Avatar(c.avatar, c.name, 60.dp)
+                            Text(c.name, style = MaterialTheme.typography.labelMedium, color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp), color = cs.outlineVariant) }
+            when {
+                feed == null -> item { Loading() }
+                feed!!.isEmpty() -> item { EmptyState(Icons.Rounded.VideoLibrary, tr("নতুন ভিডিও পাওয়া যায়নি", "No new videos")) }
+                else -> items(feed!!.filter { it.id !in lib.hiddenIds }, key = { "sf" + it.id }) { v ->
+                    VideoCard(v, onClick = { PlayerController.play(v); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v })
                 }
             }
         }
