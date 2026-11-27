@@ -46,6 +46,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.nexa.tube.NexaApp
 import com.nexa.tube.data.*
+import com.nexa.tube.player.NowPlaying
 import com.nexa.tube.player.PlayerController
 import com.nexa.tube.player.StreamPicker
 import com.nexa.tube.ui.Nav
