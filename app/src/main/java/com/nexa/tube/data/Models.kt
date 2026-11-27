@@ -129,6 +129,9 @@ data class WatchExtras(
     val channelAvatar: String?,
     val subscribersText: String?,
     val publishedText: String?,
+    val title: String? = null,
+    val channelName: String? = null,
+    val channelId: String? = null,
 )
 
 data class Page<T>(val items: List<T>, val continuation: String?)

@@ -226,6 +226,9 @@ object InnerTube {
             channelAvatar = bestThumb(owner?.obj("thumbnail")?.optJSONArray("thumbnails")),
             subscribersText = owner?.optJSONObject("subscriberCountText").text(),
             publishedText = primary?.optJSONObject("relativeDateText").text() ?: primary?.optJSONObject("dateText").text(),
+            title = primary?.optJSONObject("title").text(),
+            channelName = owner?.optJSONObject("title").text(),
+            channelId = findFirstObj(owner, "browseEndpoint")?.str("browseId"),
         )
     }
 

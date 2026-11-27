@@ -240,6 +240,15 @@ object PlayerController {
                 throw e
             } catch (e: Exception) {
                 _now.value = NowPlaying(item = item, loading = false, error = e.message ?: "Error", audioOnly = audio)
+                // A shared link carries only the id: still show the real title / channel even when playback failed.
+                if (item.title.isBlank()) {
+                    val ex = runCatching { InnerTube.next(item.id) }.getOrNull()
+                    if (ex?.title != null && _now.value?.item?.id == item.id) {
+                        val named = item.copy(title = ex.title, channel = ex.channelName ?: item.channel, channelId = ex.channelId ?: item.channelId,
+                            thumbnail = item.thumbnail.ifEmpty { "https://i.ytimg.com/vi/${item.id}/hqdefault.jpg" })
+                        _now.value = _now.value?.copy(item = named)
+                    }
+                }
             }
         }
     }

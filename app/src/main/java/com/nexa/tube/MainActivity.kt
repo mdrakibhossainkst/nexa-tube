@@ -105,6 +105,7 @@ class MainActivity : FragmentActivity() {
         i.getStringExtra("nexaTheme")?.let { t ->
             runCatching { com.nexa.tube.data.ThemeMode.valueOf(t) }.getOrNull()?.let { m -> NexaApp.settings.update { it.copy(themeMode = m) } }
         }
+        i.getStringExtra("nexaLang")?.let { l -> if (l == "bn" || l == "en") NexaApp.settings.update { it.copy(language = l) } }
         i.getStringExtra("nexaTab")?.let { t ->
             when (t) { "subs" -> Nav.go(Screen.Subscriptions); "library" -> Nav.go(Screen.Library); "music" -> Nav.go(Screen.Music); "home" -> Nav.go(Screen.Home) }
         }

@@ -74,6 +74,18 @@ for mode in ("DARK", "LIGHT"):
     time.sleep(20); shot(f"{m}-11-music-player")
     back(); time.sleep(1)
 
+# Optional Bengali UI: same screens once in each theme, to check the Bengali text renders cleanly.
+for mode in ("DARK", "LIGHT"):
+    m = mode.lower()
+    start(nexaTheme=mode, nexaLang="bn", nexaTab="home"); time.sleep(10); shot(f"bn-{m}-01-home")
+    tap_text("মিউজিক"); time.sleep(6); shot(f"bn-{m}-03-music")
+    tap_text("লাইব্রেরি"); time.sleep(3); shot(f"bn-{m}-05-library")
+    tap_text("সেটিংস"); time.sleep(3); shot(f"bn-{m}-06-settings")
+    back(1)
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
+    time.sleep(15); shot(f"bn-{m}-09-player"); back(1)
+start(nexaLang="en", nexaTheme="SYSTEM", nexaTab="home"); time.sleep(3)
+
 logcat = sh("logcat", "-d").decode("utf-8", "ignore")
 open(os.path.join(out, "logcat.txt"), "w").write(logcat)
 crashes = [l for l in logcat.splitlines() if "FATAL EXCEPTION" in l or ("AndroidRuntime" in l and PKG in l)]

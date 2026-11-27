@@ -189,7 +189,7 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 12.dp, bottom = 6.dp)) {
         Column(Modifier.padding(horizontal = 16.dp).clickable { descOpen = !descOpen }) {
-            Text(n.deArrowTitle ?: n.item.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp),
+            Text(n.deArrowTitle ?: n.item.title.ifBlank { extras?.title.orEmpty() }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp),
                 color = cs.onBackground, maxLines = if (descOpen) 6 else 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             val meta = listOfNotNull(
@@ -200,20 +200,21 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
         }
         Spacer(Modifier.height(14.dp))
         // channel row
-        val cid = n.item.channelId ?: info?.channelId
+        val cid = n.item.channelId ?: info?.channelId ?: extras?.channelId
+        val chName = n.item.channel.ifBlank { extras?.channelName.orEmpty() }
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(extras?.channelAvatar, n.item.channel, 40.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, n.item.channel)) } }) {
-                Text(n.item.channel, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Avatar(extras?.channelAvatar, chName, 40.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, chName)) } }) {
+                Text(chName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 extras?.subscribersText?.let { Text(num(it), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1) }
             }
             if (cid != null && !NexaApp.settings.value.kidsMode) {
                 val subbed = lib.subscriptions.any { it.id == cid }
-                if (subbed) FilledTonalButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar)) },
+                if (subbed) FilledTonalButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar)) },
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface)) {
                     Icon(Icons.Rounded.NotificationsNone, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("সাবস্ক্রাইব করা", "Subscribed"))
                 }
-                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, n.item.channel, extras?.channelAvatar, extras?.subscribersText)) },
+                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar, extras?.subscribersText)) },
                     colors = ButtonDefaults.buttonColors(containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface)) { Text(tr("সাবস্ক্রাইব", "Subscribe")) }
             }
         }
