@@ -44,6 +44,10 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         session = MediaSession.Builder(this, queued).setSessionActivity(open).build()
+        // Our own logo in the status bar while playing.
+        setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).build().apply {
+            setSmallIcon(com.nexa.tube.R.drawable.ic_stat_nexatube)
+        })
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

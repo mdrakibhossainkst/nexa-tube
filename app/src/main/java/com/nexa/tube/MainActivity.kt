@@ -246,7 +246,7 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.size(30.dp))
+                        androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.height(30.dp).width(38.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, letterSpacing = (-0.4).sp),
                             color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
