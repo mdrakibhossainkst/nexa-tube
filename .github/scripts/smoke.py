@@ -173,6 +173,9 @@ for mode in ("DARK", "LIGHT"):
     shot(f"{m}-01-home")
     for tab, name in (("Shorts", "02-shorts"), ("Music", "03-music"), ("Subs", "04-subs"), ("Library", "05-library")):
         tap_text(tab); time.sleep(10 if tab != "Library" else 4); shot(f"{m}-{name}")
+        if tab == "Library":
+            for _ in range(4): sh("shell", "input", "swipe", "540", "1700", "540", "500", "200"); time.sleep(0.7)
+            time.sleep(1.5); shot(f"{m}-05c-library-end")
     tap_text("Settings"); time.sleep(4); shot(f"{m}-06-settings")
     sh("shell", "input", "swipe", "540", "1900", "540", "600", "400"); time.sleep(2); shot(f"{m}-06b-settings")
     for _ in range(6):

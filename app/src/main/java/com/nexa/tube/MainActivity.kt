@@ -293,7 +293,10 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                 }
             },
             snackbarHost = { SnackbarHost(snack) { d -> GlassSnackbar(d.visuals.message) } },
-        ) { pad ->
+        ) { scaffoldPad ->
+            // Scaffold's bottom inset already covers the floating tab bar + mini player + gesture bar;
+            // the extra 16 dp keeps the last row of every list clear of the glass, never touching it.
+            val pad = PaddingValues(top = scaffoldPad.calculateTopPadding(), bottom = scaffoldPad.calculateBottomPadding() + 16.dp)
             // The page records itself for the glass blur (top bar, tab bar, search, mini player float over it).
             Box(Modifier.fillMaxSize().haze(hazeState)) {
                 GlassBackground {
