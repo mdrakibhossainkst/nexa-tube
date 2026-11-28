@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/github/v/release/mdrakibhossainkst/nexa-tube?style=flat-square&label=Latest&color=FF2D2D&labelColor=09090E" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-FF2D2D?style=flat-square&labelColor=09090E" alt="Android 8.0 or newer">
+  <img src="https://img.shields.io/badge/Platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-FF2D2D?style=flat-square&labelColor=09090E" alt="Android, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/Ads-None-FF2D2D?style=flat-square&labelColor=09090E" alt="No ads">
   <img src="https://img.shields.io/badge/Login-Not%20needed-FF2D2D?style=flat-square&labelColor=09090E" alt="No login">
   <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF2D2D?style=flat-square&labelColor=09090E" alt="Website"></a>
@@ -23,22 +23,20 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/home-dark.webp" width="250" alt="Home feed under the frosted Liquid Glass top bar, dark theme">
+  <img src="assets/readme/screens/v103/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: Home feed with the side navigation, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/player-dark.webp" width="250" alt="Video player with the glass channel card and round action buttons">
-  &nbsp;
-  <img src="assets/readme/screens/mini-player.webp" width="250" alt="Floating corner mini player, like the YouTube app, while browsing">
+  <img src="assets/readme/screens/v103/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
 </p>
-<p align="center"><sub>Home &nbsp;·&nbsp; Player &nbsp;·&nbsp; Mini player</sub></p>
+<p align="center"><sub>Desktop &nbsp;·&nbsp; Phone</sub></p>
 
 <br>
 
-**NexaTube** is a clean, fast YouTube and YouTube Music app for Android. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your phone.
+**NexaTube** is a clean, fast YouTube and YouTube Music app for Android, Windows, Mac and Linux. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your device.
 
 <table>
   <tr>
     <td width="25%" valign="top"><img src="assets/readme/icons/play.svg" width="40" alt=""><br><b>No ads</b><br><sub>Videos and music start straight away.</sub></td>
-    <td width="25%" valign="top"><img src="assets/readme/icons/shield.svg" width="40" alt=""><br><b>No login</b><br><sub>No Google account. Your library stays on your phone.</sub></td>
+    <td width="25%" valign="top"><img src="assets/readme/icons/shield.svg" width="40" alt=""><br><b>No login</b><br><sub>No Google account. Your library stays on your device.</sub></td>
     <td width="25%" valign="top"><img src="assets/readme/icons/mini.svg" width="40" alt=""><br><b>Keeps playing</b><br><sub>Mini player, background play, locked screen.</sub></td>
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
@@ -48,7 +46,7 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>1&nbsp;&nbsp;Install</b><br><sub>Download the APK from the website or the latest release and open it.</sub></td>
+    <td width="33%" valign="top"><b>1&nbsp;&nbsp;Install</b><br><sub>Get it from the website — it picks the right file for your phone or computer.</sub></td>
     <td width="33%" valign="top"><b>2&nbsp;&nbsp;Bring your channels</b><br><sub>Tap <b>Import from YouTube</b> once, or subscribe to channels inside the app.</sub></td>
     <td width="33%" valign="top"><b>3&nbsp;&nbsp;Watch and listen</b><br><sub>No ads, no sign-in. Swipe down for the mini player and keep browsing.</sub></td>
   </tr>
@@ -56,25 +54,39 @@
 
 ## Screenshots
 
-The new Liquid Glass look on every screen, in dark and light — real background blur on Android 12 and newer.
+The same layout on every screen, in dark and light — on your computer and on your phone.
 
 <p align="center">
-  <img src="assets/readme/screens/subs-light.webp" width="250" alt="Subscriptions in the light theme, with Import from YouTube">
+  <img src="assets/readme/screens/v103/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/music-dark.webp" width="250" alt="Music tab with Daily Mix and quick picks">
-  &nbsp;
-  <img src="assets/readme/screens/settings-dark.webp" width="250" alt="Settings in the dark theme, grouped sections">
+  <img src="assets/readme/screens/v103/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
 </p>
-<p align="center"><sub>Light theme &nbsp;·&nbsp; Music &nbsp;·&nbsp; Settings</sub></p>
+<p align="center"><sub>Light theme</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/library-light.webp" width="250" alt="Library with Import from YouTube, history, downloads and playlists">
+  <img src="assets/readme/screens/v103/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/notification.webp" width="250" alt="Media notification with picture, play/pause, next and previous">
-  &nbsp;
-  <img src="assets/readme/screens/about-dark.webp" width="250" alt="About screen">
+  <img src="assets/readme/screens/v103/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
 </p>
-<p align="center"><sub>Library &nbsp;·&nbsp; Media notification &nbsp;·&nbsp; About</sub></p>
+<p align="center"><sub>Settings</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v103/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
+  &nbsp;
+  <img src="assets/readme/screens/v103/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
+</p>
+<p align="center"><sub>Settings · light</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v103/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
+  &nbsp;
+  <img src="assets/readme/screens/v103/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
+  &nbsp;
+  <img src="assets/readme/screens/v103/dark-02-shorts.webp" width="197" alt="Shorts tab with the full-screen swipe player">
+  &nbsp;
+  <img src="assets/readme/screens/v103/light-05-library.webp" width="197" alt="Library with Import from YouTube, history, downloads and playlists">
+</p>
+<p align="center"><sub>Player &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Shorts &nbsp;·&nbsp; Library</sub></p>
 
 ## Features
 
@@ -161,7 +173,7 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <ul>
         <li>App lock with PIN or fingerprint</li>
         <li>Kids mode with a daily time limit</li>
-        <li>No tracking — recommendations are worked out on the phone</li>
+        <li>No tracking — recommendations are worked out on your device</li>
       </ul>
     </td>
   </tr>
@@ -170,7 +182,7 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <img src="assets/readme/icons/update.svg" width="36" alt=""><br>
       <b>Updates itself</b>
       <ul>
-        <li>A pop-up inside the app when a new version is out</li>
+        <li>A pop-up every time you open the app while a newer version is out</li>
         <li>Check and update from Library or Settings · What's New after each update</li>
       </ul>
     </td>
@@ -180,7 +192,8 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <ul>
         <li>Dark and light themes, five accent colours</li>
         <li>English interface with a Bengali option</li>
-        <li>Its own fonts — Outfit for English, Noto Sans Bengali for Bengali — so it looks the same on every phone</li>
+        <li>On Android phones and on Windows, Mac and Linux computers</li>
+        <li>Its own fonts — Outfit for English, Noto Sans Bengali for Bengali — so it looks the same everywhere</li>
       </ul>
     </td>
   </tr>
@@ -189,21 +202,57 @@ The new Liquid Glass look on every screen, in dark and light — real background
 ## Download
 
 <p align="center">
-  <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20for%20Android-FF2D2D?style=for-the-badge&logo=android&logoColor=white&labelColor=09090E" alt="Download the APK for Android"></a>
+  <a href="https://nexatube.pages.dev/download/android"><img src="https://img.shields.io/badge/Android-APK-FF2D2D?style=for-the-badge&logo=android&logoColor=white&labelColor=09090E" alt="Download for Android"></a>
   &nbsp;
-  <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF7A1A?style=for-the-badge&labelColor=09090E" alt="Website"></a>
+  <a href="https://nexatube.pages.dev/download/windows"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-FF2D2D?style=for-the-badge&logo=windows&logoColor=white&labelColor=09090E" alt="Download for Windows"></a>
+  &nbsp;
+  <a href="https://nexatube.pages.dev/download/mac-arm64"><img src="https://img.shields.io/badge/Mac-Apple%20Silicon-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac with Apple Silicon"></a>
+  &nbsp;
+  <a href="https://nexatube.pages.dev/download/mac-intel"><img src="https://img.shields.io/badge/Mac-Intel-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac with Intel"></a>
+  &nbsp;
+  <a href="https://nexatube.pages.dev/download/linux-appimage"><img src="https://img.shields.io/badge/Linux-AppImage-FF2D2D?style=for-the-badge&logo=linux&logoColor=white&labelColor=09090E" alt="Download for Linux"></a>
 </p>
 
-<p align="center"><sub>Android 8.0 or newer · one APK for every phone · free</sub></p>
+<p align="center"><sub>Every link always gives the newest version · also on the <a href="https://nexatube.pages.dev/">website</a> and the <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">latest release</a></sub></p>
+
+| Platform | File | Needs |
+|---|---|---|
+| Android | `.apk` | Android 8.0 or newer, phones and tablets |
+| Windows | `-setup.exe` (or `.msi`) | Windows 10 or 11, 64-bit |
+| Mac · Apple Silicon | `mac-arm64.dmg` | Any M-series Mac (M1 and newer) |
+| Mac · Intel | `mac-intel.dmg` | Macs with an Intel processor |
+| Linux | `.AppImage`, `.deb` or `.rpm` | 64-bit Linux |
+
+No iPhone version.
 
 ## Get started
 
-1. Open <a href="https://nexatube.pages.dev/">nexatube.pages.dev</a> on your phone and tap <b>Download for Android</b> (or take the APK from the <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">latest release</a>).
+**Android**
+
+1. Open <a href="https://nexatube.pages.dev/">nexatube.pages.dev</a> on your phone and tap <b>Download for Android</b>.
 2. Open the downloaded file. If Android asks, allow <b>Install unknown apps</b> for your browser once.
 3. If Play Protect shows a warning, tap <b>More details › Install anyway</b>.
-4. Open NexaTube. Tap <b>Import from YouTube</b> on Home to bring your subscriptions — or just start watching.
+4. Open NexaTube. Tap <b>Import from YouTube</b> to bring your subscriptions — or just start watching.
 
-Updating later? Install the new APK over the old one — your library stays.
+**Windows**
+
+1. Download the <code>-setup.exe</code> and open it.
+2. If Windows shows “Windows protected your PC”, click <b>More info › Run anyway</b> (NexaTube isn’t signed with a paid certificate).
+3. Finish the installer and start NexaTube from the Start menu.
+
+**Mac**
+
+1. Pick <b>Apple Silicon</b> (M1, M2, M3, M4 and newer) or <b>Intel</b>. Not sure? Apple menu › <b>About This Mac</b>.
+2. Open the <code>.dmg</code> and drag NexaTube into <b>Applications</b>.
+3. First launch: if macOS can’t check the app, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.
+
+**Linux**
+
+- AppImage: <code>chmod +x NexaTube-*.AppImage</code> and run it.
+- Ubuntu / Debian: <code>sudo apt install ./NexaTube-*.deb</code>
+- Fedora / openSUSE: <code>sudo dnf install ./NexaTube-*.rpm</code>
+
+Updating later? NexaTube tells you inside the app when a new version is out. Or install the new file over the old one — your library stays.
 
 ## FAQ
 
@@ -219,12 +268,12 @@ Updating later? Install the new APK over the old one — your library stays.
 
 <details>
 <summary><b>Where do downloads go?</b></summary>
-<br>Videos go to your Gallery (Movies/NexaTube). Audio goes to Music/NexaTube as MP3 (or M4A if you pick it).
+<br>On Android, videos go to your Gallery (Movies/NexaTube) and audio to Music/NexaTube as MP3 (or M4A if you pick it). On a computer, videos go to <b>Videos/NexaTube</b> and audio to <b>Music/NexaTube</b>.
 </details>
 
 <details>
 <summary><b>Why isn't it on the Play Store?</b></summary>
-<br>Ad-free YouTube apps are not allowed there. Install the APK from the website or the releases page — every release is signed with the same key.
+<br>Ad-free YouTube apps are not allowed there. Install it from the website or the releases page — every Android release is signed with the same key.
 </details>
 
 <details>
@@ -248,9 +297,9 @@ NexaTube is free, with no ads — and it always will be. If it helps you, a smal
 
 ## Privacy
 
-- No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your phone.
+- No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your device.
 - Import from YouTube runs entirely on the phone; the Google sign-in stays only on the phone (so new subscriptions sync) until you tap Sign out of Google.
-- The app sends one anonymous daily count (app version, Android version, language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
+- The app sends one anonymous daily count (app version, system version — Android, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
 
