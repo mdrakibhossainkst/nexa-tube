@@ -389,7 +389,40 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
     LaunchedEffect(gestureHint) { if (gestureHint != null) { delay(900); gestureHint = null } }
     LaunchedEffect(seekFlash) { if (seekFlash != null) { delay(700); seekFlash = null } }
 
-    Box(modifier.background(Color.Black)) {
+    Box(modifier.background(Color.Black)
+            .pointerInput(settings.gestures, fullscreen) {
+            // Like the original YouTube app. Normal player: swipe DOWN = in-app mini player,
+            // swipe UP = fullscreen. Fullscreen: a downward swipe ANYWHERE (centre or edges) exits
+            // fullscreen back to the normal player and never touches volume/brightness. Only a drag
+            // that starts UPWARD on the outer edges adjusts brightness (left) / volume (right).
+            var zone = 0 // 0 = middle, 1 = left edge, 2 = right edge
+            var mode = -1 // -1 undecided, 0 = swipe, 1 = adjust
+            var total = 0f
+            val threshold = 56.dp.toPx()
+            val decide = 14.dp.toPx()
+            detectVerticalDragGestures(
+                onDragStart = { o: Offset ->
+                    total = 0f; mode = -1
+                    zone = if (fullscreen && settings.gestures && o.x < size.width * 0.28f) 1
+                        else if (fullscreen && settings.gestures && o.x > size.width * 0.72f) 2 else 0
+                },
+                onDragEnd = {
+                    if (mode != 1) {
+                        if (total > threshold) { if (fullscreen) onFullscreen(false) else Nav.playerExpanded.value = false }
+                        else if (total < -threshold && !fullscreen) onFullscreen(true)
+                    }
+                    total = 0f; mode = -1
+                },
+                onDragCancel = { total = 0f; mode = -1 },
+            ) { _, dy ->
+                total += dy
+                if (mode == -1 && kotlin.math.abs(total) > decide) mode = if (total < 0 && zone != 0) 1 else 0
+                if (mode == 1) {
+                    val delta = -dy / size.height
+                    gestureHint = if (zone == 1) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
+                }
+            }
+        }) {
         when {
             n.error != null -> Spacer(Modifier.fillMaxSize())
             n.audioOnly -> Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 0.dp)
@@ -413,39 +446,6 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                         if (o.x < size.width / 2) { PlayerController.seekBy(-10_000); seekFlash = "−10" } else { PlayerController.seekBy(10_000); seekFlash = "+10" }
                     },
                 )
-            }
-            .pointerInput(settings.gestures, fullscreen) {
-                // Like the original YouTube app. Normal player: swipe DOWN = in-app mini player,
-                // swipe UP = fullscreen. Fullscreen: a downward swipe ANYWHERE (centre or edges) exits
-                // fullscreen back to the normal player and never touches volume/brightness. Only a drag
-                // that starts UPWARD on the outer edges adjusts brightness (left) / volume (right).
-                var zone = 0 // 0 = middle, 1 = left edge, 2 = right edge
-                var mode = -1 // -1 undecided, 0 = swipe, 1 = adjust
-                var total = 0f
-                val threshold = 56.dp.toPx()
-                val decide = 14.dp.toPx()
-                detectVerticalDragGestures(
-                    onDragStart = { o: Offset ->
-                        total = 0f; mode = -1
-                        zone = if (fullscreen && settings.gestures && o.x < size.width * 0.28f) 1
-                            else if (fullscreen && settings.gestures && o.x > size.width * 0.72f) 2 else 0
-                    },
-                    onDragEnd = {
-                        if (mode != 1) {
-                            if (total > threshold) { if (fullscreen) onFullscreen(false) else Nav.playerExpanded.value = false }
-                            else if (total < -threshold && !fullscreen) onFullscreen(true)
-                        }
-                        total = 0f; mode = -1
-                    },
-                    onDragCancel = { total = 0f; mode = -1 },
-                ) { _, dy ->
-                    total += dy
-                    if (mode == -1 && kotlin.math.abs(total) > decide) mode = if (total < 0 && zone != 0) 1 else 0
-                    if (mode == 1) {
-                        val delta = -dy / size.height
-                        gestureHint = if (zone == 1) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
-                    }
-                }
             })
         if (prog.buffering || n.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         seekFlash?.let { Text(num(it) + tr(" সে.", " s"), color = Color.White, fontSize = 22.sp, modifier = Modifier.align(Alignment.Center).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)).padding(14.dp)) }
