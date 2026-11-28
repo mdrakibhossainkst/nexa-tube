@@ -1,0 +1,212 @@
+import { useEffect, useState } from "react";
+import { Icon } from "../components/Icon";
+import { Dialog, openMenu, toast } from "../components/common";
+import { tr, num } from "../lib/i18n";
+import { library, settings, useStore } from "../lib/store";
+import { locale } from "../lib/innertube";
+import { appInfo, AppInfo, call, on, openExternal, openPath } from "../lib/bridge";
+import { latestRelease, newer, Release } from "../lib/services";
+import logo from "../assets/nexatube_logo.png";
+import devPhoto from "../assets/developer_photo.png";
+import bkash from "../assets/donate_bkash.png";
+import nagad from "../assets/donate_nagad.png";
+import rocket from "../assets/donate_rocket.png";
+
+export const WEBSITE_URL = "https://nexatube.pages.dev/";
+export const ISSUES_URL = "https://github.com/mdrakibhossainkst/nexa-tube/issues";
+export const DEVELOPER_NAME = "Md. Rakib Hossain";
+const DONATE = [
+  { name: "bKash", number: "01920363264", color: "#E2136E", logo: bkash },
+  { name: "Nagad", number: "01920363264", color: "#EC1C24", logo: nagad },
+  { name: "Rocket", number: "016192685013", color: "#8C3494", logo: rocket },
+];
+const group = (d: string) => d.length === 11 ? d.slice(0, 5) + "-" + d.slice(5) : d.length === 12 ? `${d.slice(0, 4)}-${d.slice(4, 8)}-${d.slice(8)}` : d;
+
+function useInfo() { const [i, setI] = useState<AppInfo | null>(null); useEffect(() => { appInfo().then(setI); }, []); return i; }
+
+function Row({ icon, title, sub, onClick, right }: { icon: string; title: string; sub?: string; onClick?: (e: React.MouseEvent) => void; right?: React.ReactNode }) {
+  return <button className="setting" onClick={onClick}><Icon name={icon} /><div className="grow"><div className="t">{title}</div>{sub && <div className="s">{sub}</div>}</div>{right}</button>;
+}
+const Switch = ({ on }: { on: boolean }) => <span className={`switch${on ? " on" : ""}`} />;
+
+// ------------------------------------------------------------------ update state (shared with the popup)
+export const updateState = { checking: false, latest: null as Release | null, error: null as string | null, progress: -1 };
+const updSubs = new Set<() => void>();
+const updEmit = () => updSubs.forEach((f) => f());
+function useUpdate() { const [, f] = useState(0); useEffect(() => { const s = () => f((n) => n + 1); updSubs.add(s); return () => { updSubs.delete(s); }; }, []); return updateState; }
+
+export async function checkUpdate(): Promise<Release | null> {
+  updateState.checking = true; updateState.error = null; updEmit();
+  try { updateState.latest = await latestRelease(); } catch (e: any) { updateState.error = e?.message ?? "Error"; }
+  updateState.checking = false; updEmit();
+  return updateState.latest;
+}
+
+export async function installUpdate(r: Release) {
+  const info = await appInfo();
+  if (!r.assetUrl) { openExternal(WEBSITE_URL); return; }
+  if (info.os === "linux" && info.installKind !== "appimage") { openExternal(r.assetUrl); return; } // deb/rpm: the system installer opens it
+  updateState.progress = 0; updEmit();
+  const un = await on<number>("update-progress", (p) => { updateState.progress = p; updEmit(); });
+  try {
+    const path = await call<string>("update_download", { url: r.assetUrl, fileName: r.assetName });
+    updateState.progress = 1; updEmit();
+    await openPath(path);
+    if (info.os === "windows") setTimeout(() => call("quit"), 1500); // the installer replaces the app
+    else toast(tr("ইনস্টলার খোলা হয়েছে — নতুন ভার্সন ইনস্টল করুন", "Installer opened — install the new version"));
+  } catch (e: any) { toast(tr("আপডেট ডাউনলোড ব্যর্থ: ", "Update download failed: ") + (e?.message ?? "")); updateState.progress = -1; updEmit(); }
+  un();
+}
+
+/** Shown on EVERY app start while a newer version exists (1.0.3: no "once only"). */
+export function UpdatePopup() {
+  const u = useUpdate(); const info = useInfo();
+  const [closed, setClosed] = useState(false);
+  if (closed || !u.latest || !info || !newer(u.latest.version, info.version)) return null;
+  return (
+    <Dialog onClose={() => setClosed(true)}>
+      <h2>{tr("নতুন আপডেট এসেছে", "A new update is available")}</h2>
+      <p>{tr(`NexaTube ${num(u.latest.version)} এখন পাওয়া যাচ্ছে (আপনার আছে ${num(info.version)})।`, `NexaTube ${u.latest.version} is available (you have ${info.version}).`)}</p>
+      {u.latest.notes && <p className="selectable" style={{ whiteSpace: "pre-wrap", maxHeight: 220, overflowY: "auto", background: "var(--surface-hi)", borderRadius: 14, padding: 12 }}>{u.latest.notes.replace(/[#*`]/g, "").trim()}</p>}
+      {u.progress >= 0 && <div className="progress" style={{ marginTop: 10 }}><div style={{ width: `${u.progress * 100}%` }} /></div>}
+      <div className="btns">
+        <button className="btn" onClick={() => setClosed(true)}>{tr("পরে", "Later")}</button>
+        <button className="btn primary" disabled={u.progress >= 0 && u.progress < 1} onClick={() => installUpdate(u.latest!)}><Icon name="update" />{tr("এখনই আপডেট করুন", "Update now")}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+const WHATS_NEW: [string, string][] = [
+  ["নতুন: Windows, Mac (Apple Silicon ও Intel) এবং Linux-এর জন্য NexaTube", "New: NexaTube for Windows, Mac (Apple Silicon and Intel) and Linux"],
+  ["একই Liquid Glass ডিজাইন, ডার্ক ও লাইট মোড", "The same Liquid Glass design, dark and light mode"],
+  ["বিজ্ঞাপন ছাড়া ভিডিও, শর্টস ও মিউজিক; ছোট ভাসমান প্লেয়ার", "Videos, Shorts and Music without ads; small floating player"],
+  ["ভিডিও (MP4), MP3 ও M4A ডাউনলোড", "Download videos (MP4), MP3 and M4A"],
+  ["YouTube থেকে সাবস্ক্রিপশন ইমপোর্ট", "Import your YouTube subscriptions"],
+  ["নতুন ভার্সন এলে প্রতিবার অ্যাপ খুললেই আপডেট দেখাবে", "When a new version is out, the update shows every time you open the app"],
+];
+export function WhatsNew() {
+  const s = useStore(settings); const info = useInfo();
+  if (!info || info.installKind === "dev" || s.seenWhatsNew === info.version) return null;
+  const close = () => settings.set((x) => ({ ...x, seenWhatsNew: info.version }));
+  return (
+    <Dialog onClose={close}>
+      <h2>{tr(`নতুন কী আছে — ${num(info.version)}`, `What's new — ${info.version}`)}</h2>
+      <ul>{WHATS_NEW.map(([bn, en]) => <li key={en}>{tr(bn, en)}</li>)}</ul>
+      <div className="btns"><button className="btn primary" onClick={close}>{tr("ঠিক আছে", "OK")}</button></div>
+    </Dialog>
+  );
+}
+
+// ------------------------------------------------------------------ Settings
+export function SettingsScreen() {
+  const s = useStore(settings); useStore(library); const info = useInfo(); const u = useUpdate();
+  const set = (p: Partial<typeof s>) => settings.set((x) => ({ ...x, ...p }));
+  const upToDate = u.latest && info && !newer(u.latest.version, info.version);
+  return (
+    <div className="scroll"><div className="settings">
+      <div className="group-title">{tr("চেহারা", "Appearance")}</div>
+      <div className="group glass">
+        <Row icon="theme" title={tr("থিম", "Theme")} right={<div className="seg" onClick={(e) => e.stopPropagation()}>
+          {(["dark", "light", "system"] as const).map((m) => <button key={m} className={s.theme === m ? "on" : ""} onClick={() => set({ theme: m })}>{m === "dark" ? tr("ডার্ক", "Dark") : m === "light" ? tr("লাইট", "Light") : tr("সিস্টেম", "System")}</button>)}
+        </div>} />
+        <Row icon="language" title={tr("ভাষা", "Language")} sub={s.language === "bn" ? "বাংলা" : "English"} onClick={(e) => openMenu(e, [
+          { label: "English", on: s.language === "en", action: () => { set({ language: "en" }); locale.hl = "en"; } },
+          { label: "বাংলা", on: s.language === "bn", action: () => { set({ language: "bn" }); locale.hl = "bn"; } }])} />
+        <Row icon="region" title={tr("অঞ্চল", "Region")} sub={s.region} onClick={(e) => openMenu(e, [["BD", "Bangladesh"], ["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"], ["SA", "Saudi Arabia"], ["AE", "UAE"], ["MY", "Malaysia"], ["PK", "Pakistan"]]
+          .map(([c, n]) => ({ label: n, on: s.region === c, action: () => { set({ region: c }); locale.gl = c; } })))} />
+      </div>
+      <div className="group-title">{tr("প্লেব্যাক", "Playback")}</div>
+      <div className="group glass">
+        <Row icon="hd" title={tr("ভিডিও কোয়ালিটি", "Video quality")} sub={`${num(s.quality)}p`} onClick={(e) => openMenu(e, [2160, 1440, 1080, 720, 480, 360, 240].map((h) => ({ label: `${num(h)}p`, on: s.quality === h, action: () => set({ quality: h }) })))} />
+        <Row icon="autoplay" title={tr("অটোপ্লে", "Autoplay")} sub={tr("ভিডিও শেষ হলে পরেরটা চালাবে", "Play the next video when one ends")} onClick={() => set({ autoplay: !s.autoplay })} right={<Switch on={s.autoplay} />} />
+      </div>
+      <div className="group-title">{tr("ডাউনলোড", "Downloads")}</div>
+      <div className="group glass">
+        <Row icon="folder" title={tr("ভিডিও ফোল্ডার", "Videos folder")} sub={info?.videosDir} onClick={() => info && call("ensure_dir", { path: info.videosDir }).then(() => openPath(info.videosDir))} />
+        <Row icon="folder" title={tr("মিউজিক ফোল্ডার (MP3/M4A)", "Music folder (MP3/M4A)")} sub={info?.musicDir} onClick={() => info && call("ensure_dir", { path: info.musicDir }).then(() => openPath(info.musicDir))} />
+      </div>
+      <div className="group-title">{tr("প্রাইভেসি", "Privacy")}</div>
+      <div className="group glass">
+        <Row icon="chart" title={tr("বেনামি ব্যবহার গণনা", "Anonymous usage count")} sub={tr("দিনে একবার: র‍্যান্ডম আইডি, ভার্সন, সিস্টেম, ভাষা। কোনো নাম বা ইতিহাস নয়।", "Once a day: random id, version, system, language. No name, no history.")} onClick={() => set({ usageStats: !s.usageStats })} right={<Switch on={s.usageStats} />} />
+        <Row icon="history" title={tr("দেখার ইতিহাস মুছুন", "Clear watch history")} onClick={() => { library.set((l) => ({ ...l, history: [] })); toast(tr("ইতিহাস মুছে ফেলা হয়েছে", "History cleared")); }} />
+        <Row icon="search" title={tr("সার্চ ইতিহাস মুছুন", "Clear search history")} onClick={() => { library.set((l) => ({ ...l, searchHistory: [] })); toast(tr("মুছে ফেলা হয়েছে", "Cleared")); }} />
+      </div>
+      <div className="group-title">{tr("আপডেট", "Updates")}</div>
+      <div className="group glass">
+        <Row icon="update" title={tr("বর্তমান ভার্সন", "Current version") + ` ${num(info?.version ?? "")}`}
+          sub={u.checking ? tr("খোঁজা হচ্ছে…", "Checking…") : u.error ? tr("দেখা যায়নি: ", "Could not check: ") + u.error : upToDate ? tr("আপনার কাছে সর্বশেষ ভার্সন আছে", "You have the latest version") : u.latest ? tr(`নতুন ভার্সন ${num(u.latest.version)} পাওয়া যাচ্ছে`, `New version ${u.latest.version} available`) : ""}
+          right={u.latest && info && newer(u.latest.version, info.version)
+            ? <span className="btn primary" onClick={(e) => { e.stopPropagation(); installUpdate(u.latest!); }}>{tr("আপডেট", "Update")}</span>
+            : <span className="btn" onClick={(e) => { e.stopPropagation(); checkUpdate(); }}>{tr("চেক করুন", "Check")}</span>} />
+      </div>
+    </div></div>
+  );
+}
+
+// ------------------------------------------------------------------ About
+export function AboutScreen() {
+  const info = useInfo(); useStore(settings);
+  const [support, setSupport] = useState(false);
+  const [licence, setLicence] = useState(false);
+  return (
+    <div className="scroll"><div className="settings">
+      <div className="hero glass">
+        <img className="logo" src={logo} alt="NexaTube" />
+        <p className="vsub" style={{ margin: "10px 0 14px" }}>{tr("বিজ্ঞাপন ছাড়া ইউটিউব ও ইউটিউব মিউজিক", "YouTube and YouTube Music without ads")}</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+          <span className="pill">v{num(info?.version ?? "")}</span>
+          <button className="pill" onClick={() => openExternal(WEBSITE_URL)}>{tr("ওয়েবসাইট", "Website")} <Icon name="open" size={13} /></button>
+          <button className="pill" style={{ color: "var(--pink)", borderColor: "var(--pink)" }} onClick={() => setSupport(true)}><Icon name="heart" size={13} /> {tr("সহায়তা", "Support")}</button>
+        </div>
+        <div style={{ height: 1, background: "var(--line)", margin: "24px 0" }} />
+        <img className="dev-photo" src={devPhoto} alt={DEVELOPER_NAME} />
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.2, color: "var(--muted)", marginTop: 12 }}>{tr("ডেভেলপার", "DEVELOPER")}</div>
+        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 2 }}>{DEVELOPER_NAME}</div>
+      </div>
+      <div className="group-title">{tr("লিংক", "Links")}</div>
+      <div className="group glass">
+        <Row icon="language" title={tr("ওয়েবসাইট", "Website")} sub="nexatube.pages.dev" onClick={() => openExternal(WEBSITE_URL)} right={<Icon name="open" size={18} />} />
+        <Row icon="heart" title={tr("ডেভেলপারকে সহায়তা করুন", "Support the developer")} sub={tr("বিকাশ · নগদ · রকেট", "bKash · Nagad · Rocket")} onClick={() => setSupport(true)} />
+        <Row icon="bug" title={tr("সমস্যা জানান", "Report an issue")} sub={tr("কী ভুল হয়েছে আমাদের জানান", "Tell us what went wrong")} onClick={() => openExternal(ISSUES_URL)} right={<Icon name="open" size={18} />} />
+        <Row icon="info" title={tr("ওপেন-সোর্স লাইসেন্স", "Open-source licences")} onClick={() => setLicence(true)} />
+      </div>
+      <p className="vsub" style={{ textAlign: "center", padding: 20 }}>{tr("NexaTube কোনো অ্যাকাউন্ট চায় না, বিজ্ঞাপন দেখায় না, আপনার ইতিহাস কোথাও পাঠায় না। এটি Google বা YouTube-এর তৈরি বা অনুমোদিত নয়।",
+        "NexaTube needs no account, shows no ads and never uploads your history. It is not made or endorsed by Google or YouTube.")}</p>
+      {support && <SupportDialog onClose={() => setSupport(false)} />}
+      {licence && <Dialog onClose={() => setLicence(false)}>
+        <h2>{tr("ওপেন-সোর্স লাইসেন্স", "Open-source licences")}</h2>
+        <ul>
+          <li>Tauri, tokio, reqwest, hyper, serde — MIT / Apache-2.0</li>
+          <li>React — MIT · dash.js — BSD-3-Clause · hls.js — Apache-2.0</li>
+          <li>Symphonia (AAC decoder) — MPL-2.0</li>
+          <li>LAME MP3 encoder (mp3lame-encoder / mp3lame-sys) — GNU LGPL. {tr("সোর্স কোড:", "Source code:")} lame.sourceforge.io · github.com/DoumanAsh/mp3lame-encoder</li>
+          <li>Material Symbols — Apache-2.0 · Outfit, Noto Sans Bengali — SIL OFL 1.1</li>
+        </ul>
+        <p>{tr("NexaTube-এর নিজের সোর্স কোড GitHub-এ আছে, তাই LGPL লাইব্রেরি বদলে আবার বিল্ড করা যায়।", "NexaTube's own source code is on GitHub, so the LGPL library can be replaced and the app rebuilt.")}</p>
+        <div className="btns"><button className="btn primary" onClick={() => setLicence(false)}>{tr("ঠিক আছে", "OK")}</button></div>
+      </Dialog>}
+    </div></div>
+  );
+}
+
+export function SupportDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog onClose={onClose}>
+      <div style={{ textAlign: "center" }}>
+        <div style={{ width: 56, height: 56, borderRadius: 28, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,122,156,.14)", color: "var(--pink)" }}><Icon name="heart" size={26} /></div>
+        <h2 style={{ marginTop: 10 }}>{tr("NexaTube ভালো লাগছে?", "Enjoying NexaTube?")}</h2>
+        <p>{tr(`NexaTube সম্পূর্ণ ফ্রি, কোনো বিজ্ঞাপন নেই। এটি আপনার কাজে এলে যেকোনো পরিমাণ দিয়ে ${DEVELOPER_NAME}-এর কাজে সহায়তা করতে পারেন — এতে নতুন আপডেট আসতে থাকবে।`,
+          `NexaTube is free, with no ads. If it helps you, you can support ${DEVELOPER_NAME}'s work with any amount you like — it keeps the updates coming.`)}</p>
+      </div>
+      {DONATE.map((m) => (
+        <div key={m.name} className="donate" style={{ background: m.color + "12" }}>
+          <div className="lg"><img src={m.logo} alt={m.name} /></div>
+          <div className="grow"><div className="vsub">{m.name} · {tr("পার্সোনাল · সেন্ড মানি", "Personal · Send Money")}</div><div className="num">{group(m.number)}</div></div>
+          <button className="btn" onClick={() => { navigator.clipboard?.writeText(m.number); toast(tr(`${m.name} নম্বর কপি হয়েছে`, `${m.name} number copied`)); }}><Icon name="copy" />{tr("কপি", "Copy")}</button>
+        </div>
+      ))}
+      <div className="btns"><button className="btn" onClick={onClose}>{tr("বন্ধ করুন", "Close")}</button></div>
+    </Dialog>
+  );
+}

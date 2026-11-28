@@ -1,0 +1,21 @@
+[package]
+name = "nexa_media"
+version = "0.1.0"
+edition = "2021"
+description = "DASH MP4 merging (fMP4 -> faststart MP4) and M4A -> MP3 conversion for NexaTube desktop. No external programs."
+publish = false
+
+[lib]
+name = "nexa_media"
+path = "src/lib.rs"
+
+[dependencies]
+# Pure-Rust AAC-LC decoder (MPL-2.0). Only the AAC codec is needed: the MP4
+# container is parsed by our own code in `demux.rs`.
+symphonia = { version = "0.5.5", default-features = false, features = ["aac"] }
+# LAME 4.0 MP3 encoder, built statically from bundled C sources via `cc`
+# (LGPL-3.0). No system library needed.
+mp3lame-encoder = "0.3.0"
+
+[profile.test]
+opt-level = 2
