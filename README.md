@@ -117,6 +117,7 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>Speed 0.25×–2×, chapters, subtitles, sleep timer</li>
         <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
         <li>Picture-in-picture</li>
+        <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
         <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
         <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one</li>
