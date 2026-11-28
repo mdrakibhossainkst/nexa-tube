@@ -35,6 +35,13 @@ async def main():
                 await pg.wait_for_timeout(wait)
                 if js:
                     await pg.evaluate(js); await pg.wait_for_timeout(4000)
+                if name.startswith("watch"):  # wait until the video really plays, then show the controls
+                    for _ in range(30):
+                        if await pg.evaluate("(()=>{const v=document.querySelector('video');return v&&v.currentTime>2&&v.videoHeight>0})()"): break
+                        await pg.wait_for_timeout(2000)
+                    r = await pg.evaluate("(()=>{const r=document.querySelector('.watch .stage').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()")
+                    await pg.mouse.move(r[0] + r[2] / 2, r[1] + r[3] / 3); await pg.wait_for_timeout(100)
+                    await pg.mouse.move(r[0] + r[2] / 2 + 20, r[1] + r[3] / 3); await pg.wait_for_timeout(400)
                 await pg.screenshot(path=f"{OUT}/desk-{name}-{theme}.png")
                 print("shot", name, theme)
             await ctx.close()

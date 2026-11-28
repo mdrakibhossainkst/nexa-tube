@@ -23,9 +23,9 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v103/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: Home feed with the side navigation, dark theme">
+  <img src="assets/readme/screens/v104/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v103/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
+  <img src="assets/readme/screens/v104/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
 </p>
 <p align="center"><sub>Desktop &nbsp;·&nbsp; Phone</sub></p>
 
@@ -57,34 +57,48 @@
 The same layout on every screen, in dark and light — on your computer and on your phone.
 
 <p align="center">
-  <img src="assets/readme/screens/v103/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
+  <img src="assets/readme/screens/v104/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v103/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
+  <img src="assets/readme/screens/v104/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
 </p>
 <p align="center"><sub>Light theme</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v103/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
+  <img src="assets/readme/screens/v104/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop: big player with all controls, Up next on the right, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v103/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
+  <img src="assets/readme/screens/v104/watch-dark-phone.webp" width="197" alt="NexaTube video player on Android, dark theme">
+</p>
+<p align="center"><sub>Watch page &nbsp;·&nbsp; Player</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v104/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop, light theme">
+  &nbsp;
+  <img src="assets/readme/screens/v104/watch-light-phone.webp" width="197" alt="NexaTube mini player on Android while browsing">
+</p>
+<p align="center"><sub>Watch page · light &nbsp;·&nbsp; Mini player</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v104/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/v104/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
 </p>
 <p align="center"><sub>Settings</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v103/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
+  <img src="assets/readme/screens/v104/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v103/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
+  <img src="assets/readme/screens/v104/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
 </p>
 <p align="center"><sub>Settings · light</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v103/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
+  <img src="assets/readme/screens/v104/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
   &nbsp;
-  <img src="assets/readme/screens/v103/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
+  <img src="assets/readme/screens/v104/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
   &nbsp;
-  <img src="assets/readme/screens/v103/dark-02-shorts.webp" width="197" alt="Shorts tab with the full-screen swipe player">
+  <img src="assets/readme/screens/v104/dark-02-shorts.webp" width="197" alt="Shorts tab with the full-screen swipe player">
   &nbsp;
-  <img src="assets/readme/screens/v103/light-05-library.webp" width="197" alt="Library with Import from YouTube, history, downloads and playlists">
+  <img src="assets/readme/screens/v104/light-05-library.webp" width="197" alt="Library with Import from YouTube, history, downloads and playlists">
 </p>
 <p align="center"><sub>Player &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Shorts &nbsp;·&nbsp; Library</sub></p>
 
@@ -103,6 +117,8 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>Speed 0.25×–2×, chapters, subtitles, sleep timer</li>
         <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
         <li>Picture-in-picture</li>
+        <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
+        <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
         <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one</li>
       </ul>
     </td>
@@ -182,7 +198,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <img src="assets/readme/icons/update.svg" width="36" alt=""><br>
       <b>Updates itself</b>
       <ul>
-        <li>A pop-up every time you open the app while a newer version is out</li>
+        <li>A pop-up every time you open the app while a newer version is out — on the phone and on the computer</li>
         <li>Check and update from Library or Settings · What's New after each update</li>
       </ul>
     </td>
@@ -193,6 +209,7 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>Dark and light themes, five accent colours</li>
         <li>English interface with a Bengali option</li>
         <li>On Android phones and on Windows, Mac and Linux computers</li>
+        <li>On a computer it is laid out like the YouTube website: search on top, a slim side menu (☰ opens the full one), a video grid and a watch page with <b>Up next</b> beside the player</li>
         <li>Its own fonts — Outfit for English, Noto Sans Bengali for Bengali — so it looks the same everywhere</li>
       </ul>
     </td>
