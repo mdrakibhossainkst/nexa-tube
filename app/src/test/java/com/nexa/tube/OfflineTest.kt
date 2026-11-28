@@ -40,24 +40,28 @@ class OfflineTest {
         assertEquals(60250L, l[2].timeMs)
     }
 
-    @Test fun subscriptionImportTakeoutCsv() {
-        val csv = "\uFEFFChannel Id,Channel Url,Channel Title\n" +
-            "UCX6OQ3DkcsbYNE6H8uQQuVA,http://www.youtube.com/channel/UCX6OQ3DkcsbYNE6H8uQQuVA,MrBeast\n" +
-            "UC_x5XG1OV2P6uZZ5FSM9Ttw,http://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw,\"Google, for Developers\"\n" +
-            "UCX6OQ3DkcsbYNE6H8uQQuVA,http://www.youtube.com/channel/UCX6OQ3DkcsbYNE6H8uQQuVA,MrBeast\n"
-        val l = com.nexa.tube.data.SubscriptionImport.parse(csv)
-        assertEquals(2, l.size)
-        assertEquals("UCX6OQ3DkcsbYNE6H8uQQuVA", l[0].id); assertEquals("MrBeast", l[0].name)
-        assertEquals("Google, for Developers", l[1].name)
+    @Test fun signedInChannelsParse() {
+        val desktop = org.json.JSONObject("""{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"itemSectionRenderer":{"contents":[{"shelfRenderer":{"content":{"expandedShelfContentsRenderer":{"items":[
+            {"channelRenderer":{"channelId":"UCX6OQ3DkcsbYNE6H8uQQuVA","title":{"simpleText":"MrBeast"},"thumbnail":{"thumbnails":[{"url":"//yt3.ggpht.com/a","width":88}]}}},
+            {"channelRenderer":{"channelId":"UC_x5XG1OV2P6uZZ5FSM9Ttw","title":{"runs":[{"text":"Google for Developers"}]}}}]}}}}]}},
+            {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"TOKEN2"}}}}]}}}}]}}}""")
+        val l = com.nexa.tube.data.InnerTube.extractChannels(desktop)
+        assertEquals(2, l.size); assertEquals("MrBeast", l[0].name); assertEquals("https://yt3.ggpht.com/a", l[0].avatar)
+        assertEquals("TOKEN2", com.nexa.tube.data.InnerTube.findContinuation(desktop))
+        // newer layout without channelRenderer: any channel link with its nearest title
+        val vm = org.json.JSONObject("""{"header":{"x":{"browseEndpoint":{"browseId":"UCAAAAAAAAAAAAAAAAAAAAAA"},"title":"Own"}},"contents":{"list":[{"listItemViewModel":{"title":{"content":"Kurzgesagt"},
+            "rendererContext":{"commandContext":{"onTap":{"innertubeCommand":{"browseEndpoint":{"browseId":"UCsXVk37bltHxD1rDPwtNM8Q"}}}}}}}]}}""")
+        val v = com.nexa.tube.data.InnerTube.extractChannels(vm)
+        assertEquals(1, v.size); assertEquals("UCsXVk37bltHxD1rDPwtNM8Q", v[0].id); assertEquals("Kurzgesagt", v[0].name)
     }
 
-    @Test fun subscriptionImportNewPipeAndOpml() {
-        val json = """{"app_version":"0.27","subscriptions":[{"service_id":0,"url":"https://www.youtube.com/channel/UCX6OQ3DkcsbYNE6H8uQQuVA","name":"MrBeast"},{"service_id":1,"url":"https://soundcloud.com/x","name":"x"}]}"""
-        val j = com.nexa.tube.data.SubscriptionImport.parse(json)
-        assertEquals(1, j.size); assertEquals("MrBeast", j[0].name)
-        val opml = """<opml><body><outline text="YouTube Subscriptions"><outline text="A &amp; B" title="A &amp; B" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC_x5XG1OV2P6uZZ5FSM9Ttw"/></outline></body></opml>"""
-        val o = com.nexa.tube.data.SubscriptionImport.parse(opml)
-        assertEquals(1, o.size); assertEquals("A & B", o[0].name)
+    @Test fun signedInAuthorization() {
+        val a = com.nexa.tube.data.InnerTube.sidAuthorization(mapOf("SAPISID" to "abc", "__Secure-1PAPISID" to "p1", "__Secure-3PAPISID" to "p3"), "https://www.youtube.com")!!()
+        assertTrue(Regex("SAPISIDHASH \\d+_[0-9a-f]{40} SAPISID1PHASH \\d+_[0-9a-f]{40} SAPISID3PHASH \\d+_[0-9a-f]{40}").matches(a))
+        assertTrue(com.nexa.tube.data.InnerTube.sidAuthorization(mapOf("SID" to "x"), "https://www.youtube.com") == null)
+        val out = org.json.JSONObject("""{"responseContext":{"serviceTrackingParams":[{"service":"GFEEDBACK","params":[{"key":"logged_in","value":"0"}]}]}}""")
+        assertTrue(com.nexa.tube.data.InnerTube.isLoggedOut(out))
+        assertTrue(!com.nexa.tube.data.InnerTube.isLoggedOut(org.json.JSONObject("""{"responseContext":{"serviceTrackingParams":[{"params":[{"key":"logged_in","value":"1"}]}]}}""")))
     }
 
     @Test fun updaterVersionCompare() {

@@ -83,14 +83,14 @@ fun DownloadOptions(v: VideoItem, onDone: () -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 22.dp))
         Spacer(Modifier.height(6.dp))
         MenuRow(Icons.Rounded.MusicNote, tr("অডিও MP3 (১৯২ kbps)", "Audio MP3 (192 kbps)")) {
-            Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, true, Downloads.AUDIO_MP3); Nav.toast(tr("MP3 ডাউনলোড শুরু হয়েছে", "MP3 download started")); onDone()
+            Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, true, Downloads.AUDIO_MP3); if (!Downloads.notificationsOn()) Nav.toast(tr("MP3 ডাউনলোড শুরু হয়েছে", "MP3 download started")); onDone()
         }
         MenuRow(Icons.Rounded.AudioFile, tr("অডিও M4A (আসল মান)", "Audio M4A (original quality)")) {
-            Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, true, Downloads.AUDIO_M4A); Nav.toast(tr("অডিও ডাউনলোড শুরু হয়েছে", "Audio download started")); onDone()
+            Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, true, Downloads.AUDIO_M4A); if (!Downloads.notificationsOn()) Nav.toast(tr("অডিও ডাউনলোড শুরু হয়েছে", "Audio download started")); onDone()
         }
         qualities.forEach { q ->
             MenuRow(Icons.Rounded.Movie, tr("ভিডিও ${num(q)}p (MP4)", "Video ${q}p (MP4)")) {
-                Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, false, q); Nav.toast(tr("ডাউনলোড শুরু হয়েছে", "Download started")); onDone()
+                Downloads.enqueue(v.id, v.title, v.channel, v.thumbnail, false, q); if (!Downloads.notificationsOn()) Nav.toast(tr("ডাউনলোড শুরু হয়েছে", "Download started")); onDone()
             }
         }
     }

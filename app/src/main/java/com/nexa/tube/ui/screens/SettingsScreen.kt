@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -177,13 +178,16 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.DeleteForever, tr("সব ইতিহাস, প্রিয় ও প্লেলিস্ট মুছুন", "Delete all history, favourites and playlists"), onClick = { confirmClear = true })
             }
             SettingsGroup(tr("সাবস্ক্রিপশন", "Subscriptions")) {
-                val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
                 val lib by NexaApp.library.state.collectAsState()
+                val yt = com.nexa.tube.ui.components.YouTubeImport
+                val ctxS = androidx.compose.ui.platform.LocalContext.current
                 SettingRow(Icons.Rounded.Subscriptions, tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import subscriptions from YouTube"),
-                    tr("Google-এ সাইন ইন অথবা Google Takeout ফাইল — সাইন-ইন ফোনে রাখা হয় না", "Sign in with Google or use your Google Takeout file — nothing stays signed in"),
-                    onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true })
-                SettingRow(Icons.Rounded.FileUpload, tr("উন্নত: ফাইল থেকে সাবস্ক্রিপশন আনুন (ঐচ্ছিক)", "Advanced: import subscriptions from a file (optional)"),
-                    tr("Google Takeout-এর .zip বা subscriptions.csv — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Google Takeout .zip or subscriptions.csv — ${lib.subscriptions.size} channels now"), onClick = importSubs)
+                    if (yt.signedIn.value) tr("Google-এ সাইন ইন করা আছে — চাপলে আবার মিলিয়ে নেবে · এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Signed in with Google — tap to sync again · ${lib.subscriptions.size} channels now")
+                    else tr("Gmail / Google দিয়ে একবার সাইন ইন করুন — সাবস্ক্রাইব করা চ্যানেলগুলো চলে আসবে", "Sign in once with Gmail / Google — your subscribed channels come in"),
+                    onClick = { yt.open.value = true })
+                if (yt.signedIn.value) SettingRow(Icons.AutoMirrored.Rounded.Logout, tr("Google থেকে সাইন আউট", "Sign out of Google"),
+                    tr("এই ফোন থেকে YouTube সাইন-ইন মুছে যাবে; আনা চ্যানেলগুলো থেকে যাবে", "Removes the YouTube sign-in from this phone; imported channels stay"),
+                    onClick = { yt.signOut(ctxS); Nav.toast(tr("সাইন আউট হয়েছে", "Signed out")) })
             }
             SettingsGroup(tr("অ্যাপ আপডেট", "Updates")) {
                 com.nexa.tube.update.UpdateSettingsCard()

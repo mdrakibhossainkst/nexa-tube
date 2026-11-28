@@ -168,6 +168,13 @@ fun LicenceSheet(which: String, onClose: () -> Unit) {
                 }
                 Text("apache.org/licenses/LICENSE-2.0", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 10.dp).clickable { openUrl(ctx, "https://www.apache.org/licenses/LICENSE-2.0") })
+                Text(tr("ফন্ট (SIL Open Font License 1.1):", "Fonts (SIL Open Font License 1.1):"), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                listOf("Outfit — The Outfit Project Authors", "Noto Sans Bengali — The Noto Project Authors (Google)").forEach {
+                    Text("•  $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
+                }
+                Text("openfontlicense.org", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp).clickable { openUrl(ctx, "https://openfontlicense.org") })
             }
         }
     }

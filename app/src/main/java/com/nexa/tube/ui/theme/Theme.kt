@@ -69,7 +69,7 @@ data class Glass(
 val LocalGlass = staticCompositionLocalOf { Glass(Color.White, Color.White, Color(0xFFF2F2F2), Color(0xFFE0E0E0), Color.White, false) }
 
 /**
- * App font "NexaTube Sans": Outfit (OFL) for Latin + Hind Siliguri (OFL) for Bengali, merged into one
+ * App font "NexaTube Sans": Outfit (OFL) for Latin + Noto Sans Bengali (OFL, the standard Bengali font) merged into one
  * font file per weight, bundled in res/font. Same look on every phone (Samsung font styles can't replace
  * it) and Bengali titles / the Bengali option render cleanly with matching weights.
  */

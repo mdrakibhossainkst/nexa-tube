@@ -108,7 +108,8 @@ fun LibraryScreen(contentPadding: PaddingValues) {
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import from YouTube"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = cs.onSurface)
-                        Text(tr("আপনার সাবস্ক্রাইব করা চ্যানেলগুলো এক চাপে নিয়ে আসুন", "Bring all your subscribed channels in one go"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(if (com.nexa.tube.ui.components.YouTubeImport.signedIn.value) tr("Google-এ সাইন ইন করা আছে — চাপলে নতুন চ্যানেলগুলো মিলিয়ে নেবে", "Signed in with Google — tap to sync new channels")
+                            else tr("Gmail দিয়ে একবার সাইন ইন করুন — সাবস্ক্রাইব করা সব চ্যানেল চলে আসবে", "Sign in once with Gmail — all your subscribed channels come in"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
                 }

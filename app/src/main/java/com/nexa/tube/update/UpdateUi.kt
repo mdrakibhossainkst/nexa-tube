@@ -17,6 +17,14 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.2" to listOf(
+            "New Shorts tab in the bottom bar with a full-screen vertical-swipe Shorts player. The extra round Search button is gone — Search is in the top bar.",
+            "New mini player like the original YouTube app: swipe the video down and it keeps playing in a small window in the corner, with close, play/pause and a thin red progress line.",
+            "Import from YouTube is now just Gmail / Google sign-in: sign in once and your subscribed channels come in. You stay signed in, new subscriptions sync by themselves, and you can sign out any time.",
+            "Download started and download finished pop up at the top of the screen for a moment, then stay in the notification bar with the NexaTube logo.",
+            "Bengali text now uses Noto Sans Bengali, the standard Bengali font.",
+            "Taps on the top bar no longer open the video behind it.",
+        ),
         "1.0.1" to listOf(
             "New Liquid Glass design in dark and light: frosted top bar, floating glass tab bar and mini player (real blur on Android 12 and newer).",
             "Background and lock-screen playback with a media notification: picture, title, play/pause, next and previous.",

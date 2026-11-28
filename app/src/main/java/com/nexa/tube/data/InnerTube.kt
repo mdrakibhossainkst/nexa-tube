@@ -433,18 +433,14 @@ object InnerTube {
     }
 
     /**
-     * Reads the signed-in user's subscribed channels (youtube.com/feed/channels) with the
-     * cookies of a one-time sign-in. Uses YouTube's own SAPISIDHASH authorisation, the same
-     * way youtube.com does in a browser. The cookies are only kept in memory for this call.
+     * Reads the signed-in user's subscribed channels (the list on youtube.com/feed/channels) with
+     * the cookies of the Google sign-in done inside NexaTube. Authorisation works exactly like
+     * youtube.com itself in a browser: SAPISIDHASH + the 1P / 3P variants, computed from the
+     * session cookies. Nothing is sent anywhere except youtube.com.
      */
     suspend fun signedInSubscriptions(cookie: String, onProgress: (Int) -> Unit = {}): List<ChannelItem> = withContext(Dispatchers.IO) {
         val jar = cookie.split(';').mapNotNull { c -> c.trim().split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
-        val sapisid = jar["SAPISID"] ?: jar["__Secure-3PAPISID"] ?: throw java.io.IOException("Not signed in")
-        fun auth(): String {
-            val t = System.currentTimeMillis() / 1000
-            val h = java.security.MessageDigest.getInstance("SHA-1").digest("$t $sapisid https://www.youtube.com".toByteArray()).joinToString("") { "%02x".format(it) }
-            return "SAPISIDHASH ${t}_$h"
-        }
+        val auth = sidAuthorization(jar, "https://www.youtube.com") ?: throw NotSignedInException()
         val out = LinkedHashMap<String, ChannelItem>()
         var cont: String? = null
         var pages = 0
@@ -457,21 +453,16 @@ object InnerTube {
                 .header("User-Agent", WEB_UA).header("Content-Type", "application/json")
                 .header("Origin", "https://www.youtube.com").header("Referer", "https://www.youtube.com/feed/channels")
                 .header("X-Origin", "https://www.youtube.com").header("Cookie", cookie).header("Authorization", auth())
-                .header("X-Goog-AuthUser", "0").header("X-YouTube-Client-Name", "1").header("X-YouTube-Client-Version", WEB_VERSION)
+                .header("X-Goog-AuthUser", "0").header("X-Youtube-Bootstrap-Logged-In", "true")
+                .header("X-YouTube-Client-Name", "1").header("X-YouTube-Client-Version", WEB_VERSION)
                 .build()
             val j = http.newCall(req).execute().use { r ->
+                if (r.code == 401 || r.code == 403) throw NotSignedInException()
                 if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
                 JSONObject(r.body?.string().orEmpty())
             }
-            if (pages == 0 && j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams")?.toString()?.contains("\"logged_in\",\"value\":\"0\"") == true)
-                throw java.io.IOException("Not signed in")
-            for (c in findAll(j, "channelRenderer")) {
-                val id = c.str("channelId") ?: continue
-                val name = c.optJSONObject("title").text() ?: continue
-                var av = bestThumb(c.optJSONObject("thumbnail")?.optJSONArray("thumbnails"))
-                if (av != null && av.startsWith("//")) av = "https:$av"
-                out[id] = ChannelItem(id, name, av)
-            }
+            if (pages == 0 && isLoggedOut(j)) throw NotSignedInException()
+            extractChannels(j).forEach { out[it.id] = it }
             onProgress(out.size)
             cont = findContinuation(j)
             pages++
@@ -479,10 +470,89 @@ object InnerTube {
         out.values.toList()
     }
 
-    private fun findContinuation(root: JSONObject): String? {
-        val cmds = findAll(root, "continuationCommand")
-        return cmds.lastOrNull()?.str("token")
+    /** YouTube marks responses for a request it did not accept as signed in with logged_in = 0. */
+    fun isLoggedOut(j: JSONObject): Boolean =
+        j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams")?.toString()?.let {
+            it.contains("\"key\":\"logged_in\",\"value\":\"0\"")
+        } == true
+
+    /**
+     * Same Authorization value youtube.com sends: "SAPISIDHASH t_h SAPISID1PHASH t_h SAPISID3PHASH t_h",
+     * h = SHA-1("t SID origin"). Returns a generator (fresh timestamp per request), or null when
+     * the cookies do not belong to a signed-in session.
+     */
+    fun sidAuthorization(jar: Map<String, String>, origin: String): (() -> String)? {
+        val sapisid = jar["SAPISID"] ?: jar["__Secure-3PAPISID"] ?: return null
+        val p1 = jar["__Secure-1PAPISID"]
+        val p3 = jar["__Secure-3PAPISID"]
+        fun one(scheme: String, sid: String, t: Long): String {
+            val h = java.security.MessageDigest.getInstance("SHA-1").digest("$t $sid $origin".toByteArray()).joinToString("") { "%02x".format(it) }
+            return "$scheme ${t}_$h"
+        }
+        return {
+            val t = System.currentTimeMillis() / 1000
+            listOfNotNull(one("SAPISIDHASH", sapisid, t), p1?.let { one("SAPISID1PHASH", it, t) }, p3?.let { one("SAPISID3PHASH", it, t) }).joinToString(" ")
+        }
+    }
+
+    private val CHANNEL_ID = Regex("UC[A-Za-z0-9_-]{22}")
+
+    /**
+     * Channels in a browse response (desktop or mobile web). Known renderers first; if YouTube
+     * moved to a newer layout, any item that links to a channel (browseId UC…) inside the page
+     * contents is taken with the nearest title above it.
+     */
+    fun extractChannels(root: JSONObject): List<ChannelItem> {
+        val out = LinkedHashMap<String, ChannelItem>()
+        for (key in listOf("channelRenderer", "gridChannelRenderer", "compactChannelRenderer", "channelListItemRenderer")) {
+            for (c in findAll(root, key)) {
+                val id = c.str("channelId") ?: c.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.str("browseId") ?: continue
+                if (!CHANNEL_ID.matches(id)) continue
+                val name = c.optJSONObject("title").text() ?: c.optJSONObject("displayName").text() ?: continue
+                var av = bestThumb(c.optJSONObject("thumbnail")?.optJSONArray("thumbnails"))
+                if (av != null && av.startsWith("//")) av = "https:$av"
+                out[id] = ChannelItem(id, name, av)
+            }
+        }
+        if (out.isNotEmpty()) return out.values.toList()
+        val scopes = listOf("contents", "onResponseReceivedActions", "onResponseReceivedCommands", "continuationContents", "onResponseReceivedEndpoints")
+            .mapNotNull { root.opt(it) }
+        val stack = ArrayList<JSONObject>()
+        fun titleNear(): String? {
+            for (i in stack.indices.reversed().take(10)) {
+                val o = stack[i]
+                for (k in listOf("title", "channelName", "displayName", "text")) {
+                    val v = o.opt(k)
+                    val t = when (v) { is JSONObject -> v.text(); is String -> v; else -> null }
+                    if (!t.isNullOrBlank() && t.length < 120) return t
+                }
+            }
+            return null
+        }
+        fun walk(n: Any?) {
+            when (n) {
+                is JSONObject -> {
+                    stack.add(n)
+                    val be = n.optJSONObject("browseEndpoint")
+                    val id = be?.str("browseId")
+                    if (id != null && CHANNEL_ID.matches(id) && id !in out) titleNear()?.let { out[id] = ChannelItem(id, it, null) }
+                    val it = n.keys(); while (it.hasNext()) walk(n.opt(it.next()))
+                    stack.removeAt(stack.lastIndex)
+                }
+                is JSONArray -> for (i in 0 until n.length()) walk(n.opt(i))
+            }
+        }
+        scopes.forEach { walk(it) }
+        return out.values.toList()
+    }
+
+    fun findContinuation(root: JSONObject): String? {
+        findAll(root, "continuationCommand").lastOrNull()?.str("token")?.let { return it }
+        return findAll(root, "nextContinuationData").lastOrNull()?.str("continuation")
     }
 }
 
 class StreamException(message: String) : Exception(message)
+
+/** The YouTube session is missing or no longer accepted: the user has to sign in again. */
+class NotSignedInException : java.io.IOException("Not signed in")

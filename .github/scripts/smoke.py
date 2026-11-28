@@ -138,6 +138,12 @@ def video_rows(pat):
     return "\n".join(l for l in q.splitlines() if pat in l)
 for vid, h in (("dQw4w9WgXcQ", "1080"), ("dQw4w9WgXcQ", "720")):
     start(nexaTestDownload=f"{vid}:{h}")
+    if h == "1080":
+        # heads-up "Download started" pop-up (logo icon), then it must leave the top of the screen by itself
+        time.sleep(1.6); shot("dl-00a-headsup-started")
+        nd = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
+        note("DOWNLOAD STARTED pop-up: alert channel = %s, title = %s" % ("download_alerts_v1" in nd, "Download started" in nd))
+        time.sleep(3); shot("dl-00b-headsup-gone")
     t0 = time.time(); rows = ""; dropped = False
     for i in range(60):
         time.sleep(5)
@@ -153,6 +159,8 @@ for vid, h in (("dQw4w9WgXcQ", "1080"), ("dQw4w9WgXcQ", "720")):
     size = re.search(r"_size=(\d+)", rows); dur = re.search(r"duration=(\d+)", rows)
     note("VIDEO DOWNLOAD %sp%s: %s (%ss)" % (h, " with network drop" if h == "1080" else "",
          ("OK %s MB, duration %s ms, %s" % (round(int(size.group(1)) / 1048576, 1) if size else "?", dur.group(1) if dur else "?", "Movies/NexaTube" if "Movies/NexaTube" in rows else rows.strip()[:120])) if "video/mp4" in rows else "FAIL", took))
+nd = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
+note("DOWNLOADED note: title present = %s; small icons = %s" % ("Downloaded:" in nd, sorted(set(re.findall(r"icon=Icon\(typ=RESOURCE pkg=%s id=(0x[0-9a-f]+)" % re.escape(PKG), nd)))))
 sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(2); shot("dl-03-notification-saved"); sh("shell", "cmd", "statusbar", "collapse")
 start(nexaTab="home"); time.sleep(1); sh("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "openDownloads", "true"); time.sleep(3); shot("dl-04-downloads-screen")
 sh("shell", "am", "force-stop", PKG); time.sleep(2)
@@ -191,6 +199,10 @@ for mode in ("DARK", "LIGHT"):
     tap_text("About"); time.sleep(4); shot(f"{m}-07-about")
     back(2)
     start(nexaTab="home"); time.sleep(2)
+    # top bar must swallow taps: tapping its empty middle must not open a video behind it
+    sh("shell", "input", "tap", "430", "150"); time.sleep(3)
+    note(f"{m} TOP BAR tap-through: %s" % ("FAIL (player opened)" if ('text="Subscribe"' in ui() or 'text="Subscribed"' in ui()) else "OK (nothing opened)"))
+    shot(f"{m}-01b-topbar-tap")
     tap_text("Search"); time.sleep(2)
     sh("shell", "input", "text", "lofi%smusic"); sh("shell", "input", "keyevent", "KEYCODE_ENTER"); time.sleep(10)
     shot(f"{m}-08-search")

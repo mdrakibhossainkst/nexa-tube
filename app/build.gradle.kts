@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersionName = "1.0.1"
-val appVersionCode = 5
+val appVersionName = "1.0.2"
+val appVersionCode = 6
 
 android {
     namespace = "com.nexa.tube"

@@ -48,20 +48,28 @@ fun ShortsScreen(contentPadding: PaddingValues) {
 
     fun loadMore() = scope.launch {
         runCatching { NexaApp.recommender.shorts() }
-            .onSuccess { more -> val ids = ShortsState.items.map { it.id }.toSet(); ShortsState.items = ShortsState.items + more.filter { it.id !in ids }; error = null }
+            .onSuccess { more ->
+                val ids = ShortsState.items.map { it.id }.toSet(); ShortsState.items = ShortsState.items + more.filter { it.id !in ids }
+                error = if (ShortsState.items.isEmpty()) tr("এখন কোনো শর্টস পাওয়া যায়নি", "No Shorts found right now") else null
+            }
             .onFailure { if (ShortsState.items.isEmpty()) error = it.message ?: "Error" }
     }
     LaunchedEffect(Unit) { if (ShortsState.items.isEmpty()) loadMore() }
 
     val items = ShortsState.items
     if (items.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(contentPadding)) { if (error != null) ErrorBox(error!!) { loadMore() } else Loading() }
+        Box(Modifier.fillMaxSize().background(Color.Black).padding(contentPadding)) { if (error != null) ErrorBox(error!!) { loadMore() } else Loading(Modifier.align(Alignment.Center)) }
         return
     }
     val pager = rememberPagerState(initialPage = ShortsState.startAt.coerceIn(0, items.lastIndex)) { items.size }
     DisposableEffect(Unit) {
         PlayerController.player.repeatMode = Player.REPEAT_MODE_ONE
-        onDispose { PlayerController.player.repeatMode = Player.REPEAT_MODE_OFF; ShortsState.startAt = pager.currentPage }
+        onDispose {
+            PlayerController.player.repeatMode = Player.REPEAT_MODE_OFF; ShortsState.startAt = pager.currentPage
+            // Leaving the Shorts tab stops the short (like YouTube) instead of leaving it in the mini player.
+            val cur = PlayerController.now.value?.item
+            if (cur != null && ShortsState.items.any { it.id == cur.id }) PlayerController.stop()
+        }
     }
     LaunchedEffect(pager.settledPage, items.size) {
         val v = items.getOrNull(pager.settledPage) ?: return@LaunchedEffect
@@ -95,9 +103,12 @@ fun ShortsScreen(contentPadding: PaddingValues) {
                 ShortAction(Icons.Rounded.Share, tr("শেয়ার", "Share")) { shareVideo(ctx, v) }
                 ShortAction(Icons.Rounded.MoreHoriz, tr("আরও", "More")) { Nav.menuFor.value = v }
             }
-            Row(Modifier.padding(top = contentPadding.calculateTopPadding() + 4.dp, start = 4.dp)) {
-                IconButton(onClick = { Nav.back() }) { Icon(Icons.Rounded.ArrowBack, tr("পেছনে", "Back"), tint = Color.White) }
-                Text(tr("শর্টস", "Shorts"), color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterVertically))
+            Row(Modifier.statusBarsPadding().padding(top = contentPadding.calculateTopPadding() + 10.dp, start = 16.dp, end = 8.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Bolt, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr("শর্টস", "Shorts"), color = Color.White, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+                IconButton(onClick = { SearchCache.music = false; Nav.go(com.nexa.tube.ui.Screen.Search) }) { Icon(Icons.Rounded.Search, tr("খুঁজুন", "Search"), tint = Color.White) }
             }
         }
     }

@@ -68,6 +68,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         PlayerController.init(this)
+        com.nexa.tube.ui.components.YouTubeImport.init(this)
         locked = NexaApp.settings.value.appLock && NexaApp.settings.value.pinHash != null
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
@@ -127,7 +128,7 @@ class MainActivity : FragmentActivity() {
         }
         i.getStringExtra("nexaLang")?.let { l -> if (l == "bn" || l == "en") NexaApp.settings.update { it.copy(language = l) } }
         i.getStringExtra("nexaTab")?.let { t ->
-            when (t) { "subs" -> Nav.go(Screen.Subscriptions); "library" -> Nav.go(Screen.Library); "music" -> Nav.go(Screen.Music); "home" -> Nav.go(Screen.Home) }
+            when (t) { "subs" -> Nav.go(Screen.Subscriptions); "library" -> Nav.go(Screen.Library); "music" -> Nav.go(Screen.Music); "home" -> Nav.go(Screen.Home); "shorts" -> Nav.go(Screen.Shorts) }
         }
         if (i.getBooleanExtra("openPlayer", false) && PlayerController.now.value != null) Nav.playerExpanded.value = true
         if (i.getBooleanExtra("openDownloads", false)) Nav.go(Screen.Downloads)
@@ -187,6 +188,8 @@ class MainActivity : FragmentActivity() {
         if (s.appLock && s.pinHash != null && lastBackground > 0 && System.currentTimeMillis() - lastBackground > 30_000) locked = true
         // Update check when the app comes back (at most every 10 min) and every 45 min while open.
         com.nexa.tube.update.Updater.backgroundCheck()
+        // Signed in with Google once: new YouTube subscriptions come in by themselves (max every 12 h).
+        com.nexa.tube.ui.components.YouTubeImport.autoSync(this)
         updateTimer?.cancel()
         updateTimer = kotlinx.coroutines.MainScope().launch {
             while (true) { delay(com.nexa.tube.update.Updater.RECHECK_MS); com.nexa.tube.update.Updater.backgroundCheck(force = true) }
@@ -226,12 +229,13 @@ private data class Tab(val screen: Screen, val icon: ImageVector, val label: () 
 @Composable
 private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip: () -> Unit) {
     val kidsOn = NexaApp.settings.state.collectAsState().value.kidsMode
-    // Liquid Glass tab bar: Home, Music, Subs, Library + a separate round search button (Shorts lives in the Home chips).
+    // Liquid Glass tab bar: Home, Music, Subs, Library, Shorts (Search lives in the top bar).
     val tabs = listOf(
         Tab(Screen.Home, Icons.Rounded.Home) { tr("হোম", "Home") },
         Tab(Screen.Music, Icons.Rounded.MusicNote) { tr("মিউজিক", "Music") },
         Tab(Screen.Subscriptions, Icons.Rounded.Subscriptions) { tr("সাবস্ক্রিপশন", "Subs") },
         Tab(Screen.Library, Icons.Rounded.VideoLibrary) { tr("লাইব্রেরি", "Library") },
+        Tab(Screen.Shorts, Icons.Rounded.Bolt) { tr("শর্টস", "Shorts") },
     ).filter { !(it.screen == Screen.Subscriptions && kidsOn) }
     val current = Nav.current
     val expanded by Nav.playerExpanded
@@ -251,44 +255,36 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
             topBar = { if (showTopBar) GlassTopBar(home = current is Screen.Home && !kidsOn) },
             bottomBar = {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
-                    if (now != null && !isShorts && !expanded) { MiniPlayer(); Spacer(Modifier.height(10.dp)) }
-                    Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val cs = MaterialTheme.colorScheme
-                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
-                        Row(
-                            Modifier.weight(1f).fillMaxHeight()
-                                .liquidGlass(shape, tint = if (isShorts) Color(0xB3121216) else g.barTint, elevation = 14.dp)
-                                .padding(horizontal = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            tabs.forEach { t ->
-                                val sel = Nav.stack.isEmpty() && Nav.tab.value == t.screen
-                                val fg = when {
-                                    sel -> g.accent
-                                    isShorts -> Color.White.copy(alpha = 0.75f)
-                                    else -> cs.onSurfaceVariant
-                                }
-                                val pill = androidx.compose.foundation.shape.RoundedCornerShape(27.dp)
-                                Column(
-                                    Modifier.weight(1f).height(54.dp).clip(pill)
-                                        .then(if (sel) Modifier.background(g.selGrad).border(1.dp, g.selLine, pill) else Modifier)
-                                        .clickable { Nav.go(t.screen) }.semantics { contentDescription = t.label() },
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                                ) {
-                                    Icon(t.icon, null, Modifier.size(23.dp), tint = fg)
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(t.label(), maxLines = 1, fontSize = 10.5.sp, color = fg,
-                                        fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.SemiBold)
-                                }
+                    val cs = MaterialTheme.colorScheme
+                    val shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+                    Row(
+                        Modifier.fillMaxWidth().height(64.dp)
+                            .liquidGlass(shape, tint = if (isShorts) Color(0xB3121216) else g.barTint, elevation = 14.dp)
+                            .consumeAllTouches()
+                            .padding(horizontal = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        tabs.forEach { t ->
+                            val sel = Nav.stack.isEmpty() && Nav.tab.value == t.screen
+                            val fg = when {
+                                sel -> g.accent
+                                isShorts -> Color.White.copy(alpha = 0.75f)
+                                else -> cs.onSurfaceVariant
+                            }
+                            val pill = androidx.compose.foundation.shape.RoundedCornerShape(27.dp)
+                            Column(
+                                Modifier.weight(1f).height(54.dp).clip(pill)
+                                    .then(if (sel) Modifier.background(g.selGrad).border(1.dp, g.selLine, pill) else Modifier)
+                                    .clickable { Nav.go(t.screen) }.semantics { contentDescription = t.label() },
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(t.icon, null, Modifier.size(23.dp), tint = fg)
+                                Spacer(Modifier.height(2.dp))
+                                Text(t.label(), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    fontSize = 10.5.sp, color = fg,
+                                    fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.SemiBold)
                             }
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Box(
-                            Modifier.size(64.dp).liquidGlass(androidx.compose.foundation.shape.CircleShape, tint = if (isShorts) Color(0xB3121216) else g.barTint, elevation = 14.dp)
-                                .clickable { SearchCache.music = current is Screen.Music; Nav.go(Screen.Search) }
-                                .semantics { contentDescription = tr("খুঁজুন", "Search") },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.Search, null, Modifier.size(28.dp), tint = if (isShorts) Color.White else MaterialTheme.colorScheme.onSurface) }
                     }
                 }
             },
@@ -321,6 +317,11 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                 }
             }
         }
+        // YouTube-style floating mini player: a small video window in the bottom-right corner, above the tab bar.
+        AnimatedVisibility(now != null && !isShorts && !expanded, enter = fadeIn() + scaleIn(initialScale = 0.85f), exit = fadeOut() + scaleOut(targetScale = 0.85f),
+            modifier = Modifier.align(Alignment.BottomEnd)) {
+            CompositionLocalProvider(LocalHaze provides null) { FloatingMiniPlayer() }
+        }
         AnimatedVisibility(expanded && now != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             CompositionLocalProvider(LocalHaze provides null) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -348,6 +349,8 @@ private fun GlassTopBar(home: Boolean) {
     Column(
         Modifier.fillMaxWidth()
             .liquidGlass(androidx.compose.ui.graphics.RectangleShape, tint = g.topTint, rim = false)
+            // Taps on the logo or empty parts of the bar must never reach the video cards scrolling behind it.
+            .consumeAllTouches()
             .drawWithContent { drawContent(); drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) },
     ) {
         Row(

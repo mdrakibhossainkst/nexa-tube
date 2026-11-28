@@ -82,11 +82,15 @@ fun rememberProgress(): State<Progress> {
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false) {
+fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false, texture: Boolean = false) {
     AndroidView(
         modifier = modifier.background(Color.Black),
         factory = { c ->
-            PlayerView(c).apply {
+            // texture = TextureView (clips to rounded corners, used by the floating mini player);
+            // otherwise the default SurfaceView (most efficient for the big player and Shorts).
+            val v = if (texture) LayoutInflater.from(c).inflate(com.nexa.tube.R.layout.nexa_texture_player, null, false) as PlayerView
+                else PlayerView(c)
+            v.apply {
                 useController = false
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 setKeepContentOnPlayerReset(true)
@@ -101,59 +105,94 @@ fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false) {
     )
 }
 
+/** YouTube's red for the mini player's progress line. */
+private val MiniRed = Color(0xFFFF0033)
+
 /**
- * Liquid Glass mini player: a full-width floating glass capsule above the tab bar (video keeps
- * playing in its small window). Tap or swipe up = open, swipe down = close.
+ * Floating mini player, like the original YouTube app: swiping the video down shrinks it into a
+ * small rounded video window in the bottom-right corner, floating above the page and the tab bar.
+ * The video keeps playing inside it. Round dark close (X) at the top-right, round dark
+ * play/pause at the bottom-left, thin red progress line along the bottom edge.
+ * Tap = back to the full player. Drag = move it to the left or right corner; drag up = open.
  */
 @Composable
-fun MiniPlayer(modifier: Modifier = Modifier) {
+fun FloatingMiniPlayer() {
     val now by PlayerController.now.collectAsState()
     val n = now ?: return
     val prog by rememberProgress()
-    val g = com.nexa.tube.ui.theme.LocalGlass.current
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(30.dp)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val conf = LocalConfiguration.current
+    val screenW = conf.screenWidthDp.dp
+    val w = (screenW * 0.5f).coerceIn(168.dp, 260.dp)
+    val h = w * 9f / 16f
+    val margin = 12.dp
+    // Sits above the floating tab bar (64 dp + its 10 dp gap) with a small gap.
+    val bottomGap = 64.dp + 10.dp + 12.dp
+    val travel = with(density) { (screenW - w - margin * 2).toPx() }
+    val scope = rememberCoroutineScope()
+    val dx = remember { Animatable(MiniDock.x * travel) }
+    val dy = remember { Animatable(0f) }
+    val shape = RoundedCornerShape(12.dp)
+    val video = !n.audioOnly && !n.loading && n.error == null
     Box(
-        modifier.fillMaxWidth().height(60.dp)
-            .liquidGlass(shape, elevation = 14.dp)
-            .clickable { Nav.playerExpanded.value = true }
-            .pointerInput(Unit) {
-                var total = 0f
-                detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-                    if (total < -40.dp.toPx()) Nav.playerExpanded.value = true
-                    else if (total > 40.dp.toPx()) PlayerController.stop()
-                }) { _, dy -> total += dy }
+        Modifier
+            .navigationBarsPadding()
+            .padding(end = margin, bottom = bottomGap)
+            .offset { androidx.compose.ui.unit.IntOffset(dx.value.toInt(), dy.value.toInt()) }
+            .size(w, h)
+            .shadow(14.dp, shape, clip = false)
+            .clip(shape)
+            .background(Color.Black)
+            .pointerInput(travel) {
+                detectDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            if (dy.value < -60.dp.toPx()) { Nav.playerExpanded.value = true; dy.snapTo(0f); return@launch }
+                            val left = dx.value < -travel / 2
+                            MiniDock.x = if (left) -1f else 0f
+                            launch { dx.animateTo(if (left) -travel else 0f) }
+                            dy.animateTo(0f)
+                        }
+                    },
+                    onDragCancel = { scope.launch { dx.animateTo(MiniDock.x * travel); dy.animateTo(0f) } },
+                ) { change, amount ->
+                    change.consume()
+                    scope.launch {
+                        dx.snapTo((dx.value + amount.x).coerceIn(-travel, 0f))
+                        dy.snapTo((dy.value + amount.y).coerceIn(-400.dp.toPx(), 40.dp.toPx()))
+                    }
+                }
             }
+            .clickable { Nav.playerExpanded.value = true }
             .semantics { contentDescription = "Mini player" },
     ) {
-        Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val video = !n.audioOnly && !n.loading && n.error == null
-            Box(Modifier.width(if (video) 78.dp else 44.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
-                if (video) VideoSurface(Modifier.fillMaxSize())
-                else Thumb(n.item.thumbnail.ifBlank { null }, Modifier.fillMaxSize(), corner = 14.dp, fallback = com.nexa.tube.data.thumbFor(n.item.id))
-                if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center).size(18.dp), color = Color.White, strokeWidth = 2.dp)
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(n.deArrowTitle ?: n.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp), color = cs.onSurface)
-                Text(if (n.loading) tr("লোড হচ্ছে…", "Loading…") else n.error?.let { tr("চালানো যায়নি", "Couldn't play") } ?: n.item.channel,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            }
-            IconButton(onClick = { PlayerController.togglePlay() }, modifier = Modifier.size(40.dp)) {
-                Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), tint = cs.onSurface, modifier = Modifier.size(28.dp))
-            }
-            IconButton(onClick = { PlayerController.next() }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next"), tint = cs.onSurface, modifier = Modifier.size(26.dp))
-            }
-            IconButton(onClick = { PlayerController.stop() }, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Rounded.Close, tr("বন্ধ", "Close"), tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            }
-        }
-        if (prog.dur > 0) Box(Modifier.align(Alignment.BottomStart).padding(start = 62.dp, end = 120.dp, bottom = 7.dp).fillMaxWidth().height(2.dp)
-            .clip(RoundedCornerShape(1.dp)).background(cs.onSurface.copy(alpha = 0.18f))) {
-            Box(Modifier.fillMaxWidth((prog.pos.toFloat() / prog.dur).coerceIn(0f, 1f)).fillMaxHeight().background(g.hGrad))
+        if (video) VideoSurface(Modifier.fillMaxSize(), texture = true)
+        else Thumb(n.item.thumbnail.ifBlank { null }, Modifier.fillMaxSize(), corner = 0.dp, fallback = com.nexa.tube.data.thumbFor(n.item.id))
+        if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center).size(26.dp), color = Color.White, strokeWidth = 2.5.dp)
+        if (n.error != null) Text(tr("চালানো যায়নি", "Couldn't play"), color = Color.White, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
+        // close (X): top-right
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.62f))
+                .clickable { PlayerController.stop() }.semantics { contentDescription = tr("বন্ধ", "Close") },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Close, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        // play / pause: bottom-left
+        Box(
+            Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 9.dp).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.62f))
+                .clickable { PlayerController.togglePlay() }.semantics { contentDescription = tr("চালান/থামান", "Play/Pause") },
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+        // thin red progress line along the bottom edge
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.28f))) {
+            val f = if (prog.dur > 0) (prog.pos.toFloat() / prog.dur).coerceIn(0f, 1f) else 0f
+            Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(MiniRed))
         }
     }
 }
+
+/** Which corner the mini player was left in (0 = right, -1 = left), kept while the app runs. */
+private object MiniDock { var x = 0f }
 
 /** Width / height of the playing video (from the decoder), 16:9 until the first frame is known. */
 @Composable

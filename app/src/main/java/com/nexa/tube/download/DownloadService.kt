@@ -41,13 +41,15 @@ class DownloadService : Service() {
                 list.filter { it.key in seenActive && it.state !in ACTIVE }.forEach { t ->
                     seenActive.remove(t.key)
                     when (t.state) {
-                        DlState.DONE -> nm.notify(t.key.hashCode(), finished(t))
-                        DlState.FAILED -> nm.notify(t.key.hashCode(), failed(t))
+                        DlState.DONE -> popThenSettle(this@DownloadService, t.key.hashCode()) { ch -> finished(t, ch) }
+                        DlState.FAILED -> popThenSettle(this@DownloadService, t.key.hashCode()) { ch -> failed(t, ch) }
                         else -> {}
                     }
                 }
                 val active = list.filter { it.state in ACTIVE }
                 active.forEach { seenActive.add(it.key) }
+                // "Download started" notes disappear once every download they announced has ended.
+                clearFinishedStartNotes(this@DownloadService, active.map { it.key }.toSet())
                 if (active.isEmpty()) {
                     delay(800)
                     if (Downloads.activeCount == 0) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
@@ -91,7 +93,7 @@ class DownloadService : Service() {
         return b.build()
     }
 
-    private fun finished(t: DownloadTask): Notification {
+    private fun finished(t: DownloadTask, ch: String): Notification {
         val mime = if (t.audioOnly) (if (t.height == Downloads.AUDIO_M4A) "audio/mp4" else "audio/mpeg") else "video/mp4"
         val view = t.uri?.let {
             PendingIntent.getActivity(this, t.key.hashCode(), Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(it), mime)
@@ -99,14 +101,17 @@ class DownloadService : Service() {
         } ?: openApp()
         val where = if (t.audioOnly) tr("Music/NexaTube-এ সেভ হয়েছে — চাপলে চালু হবে", "Saved to Music/NexaTube — tap to play")
             else tr("গ্যালারিতে সেভ হয়েছে (Movies/NexaTube) — চাপলে খুলবে", "Saved to Gallery (Movies/NexaTube) — tap to open")
-        return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_download)
-            .setContentTitle(t.title).setContentText(where).setStyle(NotificationCompat.BigTextStyle().bigText(where))
+        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+            .setContentTitle(tr("ডাউনলোড সম্পন্ন: ", "Downloaded: ") + t.title).setContentText(where).setStyle(NotificationCompat.BigTextStyle().bigText(where))
+            .setPriority(if (ch == ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS).setOnlyAlertOnce(ch != ALERT)
             .setAutoCancel(true).setContentIntent(view).build()
     }
 
-    private fun failed(t: DownloadTask): Notification {
+    private fun failed(t: DownloadTask, ch: String): Notification {
         val msg = tr("ডাউনলোড হয়নি: ", "Download failed: ") + (t.error ?: "")
-        return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_download)
+        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+            .setPriority(if (ch == ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).setOnlyAlertOnce(ch != ALERT)
             .setContentTitle(t.title).setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setAutoCancel(true).setContentIntent(openApp())
             .addAction(0, tr("আবার চেষ্টা", "Retry"), act(ACT_RETRY, t.key, t.key.hashCode() * 4 + 2)).build()
@@ -120,6 +125,50 @@ class DownloadService : Service() {
         // old "downloads" channel (LOW) hid the status-bar icon. DEFAULT shows the icon; sound and
         // vibration are switched off so it stays silent.
         private const val CHANNEL = "downloads_v2"
+        /**
+         * High-importance channel: "Download started" / "Downloaded" pop up at the top of the screen
+         * as a heads-up banner (silent). After ~2 s the same notification is re-posted on the quiet
+         * channel, so the banner slides away by itself and the note stays in the notification shade
+         * with the NexaTube logo in the status bar.
+         */
+        private const val ALERT = "download_alerts_v1"
+        private const val POP_MS = 2000L
+        private val main = android.os.Handler(android.os.Looper.getMainLooper())
+        private val startNotes = java.util.concurrent.ConcurrentHashMap<Int, Set<String>>()
+        private var startSeq = 0
+
+        fun popThenSettle(c: Context, id: Int, build: (String) -> Notification) {
+            val nm = c.getSystemService(NotificationManager::class.java)
+            channel(c)
+            runCatching { nm.notify(id, build(ALERT)) }
+            main.postDelayed({ if (nm.activeNotifications.any { it.id == id }) runCatching { nm.notify(id, build(CHANNEL)) } }, POP_MS)
+        }
+
+        /** Announces the downloads just queued: "Download started: <title>" or "3 downloads started". */
+        fun announceStarted(c: Context, batch: List<Pair<String, String>>) {
+            if (batch.isEmpty()) return
+            val id = 4300 + (startSeq++ % 500)
+            startNotes[id] = batch.map { it.first }.toSet()
+            val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java).putExtra("openDownloads", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val title = if (batch.size == 1) tr("ডাউনলোড শুরু হয়েছে", "Download started") else tr("${num(batch.size)}টি ডাউনলোড শুরু হয়েছে", "${batch.size} downloads started")
+            val text = if (batch.size == 1) batch[0].second else batch.joinToString(" · ") { it.second }
+            popThenSettle(c, id) { ch ->
+                NotificationCompat.Builder(c, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+                    .setContentTitle(title).setContentText(text)
+                    .setStyle(if (batch.size == 1) NotificationCompat.BigTextStyle().bigText(text)
+                        else NotificationCompat.InboxStyle().also { st -> batch.take(6).forEach { st.addLine(it.second) } })
+                    .setPriority(if (ch == ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+                    .setCategory(NotificationCompat.CATEGORY_STATUS).setOnlyAlertOnce(ch != ALERT)
+                    .setContentIntent(open).setAutoCancel(true).build()
+            }
+        }
+
+        fun clearFinishedStartNotes(c: Context, activeKeys: Set<String>) {
+            val nm = c.getSystemService(NotificationManager::class.java)
+            startNotes.entries.filter { e -> e.value.none { it in activeKeys } }.forEach { e ->
+                startNotes.remove(e.key); main.postDelayed({ nm.cancel(e.key) }, POP_MS + 300)
+            }
+        }
         const val ACT_PAUSE = "com.nexa.tube.dl.PAUSE"; const val ACT_RESUME = "com.nexa.tube.dl.RESUME"
         const val ACT_CANCEL = "com.nexa.tube.dl.CANCEL"; const val ACT_RETRY = "com.nexa.tube.dl.RETRY"
         private val ACTIVE = setOf(DlState.RUNNING, DlState.QUEUED, DlState.MUXING)
@@ -145,6 +194,10 @@ class DownloadService : Service() {
                 runCatching { nm.deleteNotificationChannel("downloads") }
                 nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("ডাউনলোড", "Downloads"), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setSound(null, null); enableVibration(false); vibrationPattern = longArrayOf(0); setShowBadge(true)
+                })
+                nm.createNotificationChannel(NotificationChannel(ALERT, tr("ডাউনলোড শুরু ও শেষের পপ-আপ", "Download started / finished pop-ups"), NotificationManager.IMPORTANCE_HIGH).apply {
+                    setSound(null, null); enableVibration(false); vibrationPattern = longArrayOf(0); setShowBadge(true)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 })
             }
         }

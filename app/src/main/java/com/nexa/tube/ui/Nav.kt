@@ -35,8 +35,8 @@ object Nav {
     val current: Screen get() = stack.lastOrNull() ?: tab.value
 
     fun go(s: Screen) {
-        // Shorts opens from the Home chips row (the Liquid Glass tab bar has Home, Music, Subs, Library).
-        if (s is Screen.Home || s is Screen.Music || s is Screen.Subscriptions || s is Screen.Library) { stack.clear(); tab.value = s }
+        // Tabs of the Liquid Glass bar: Home, Music, Subs, Library, Shorts.
+        if (s is Screen.Home || s is Screen.Music || s is Screen.Subscriptions || s is Screen.Library || s is Screen.Shorts) { stack.clear(); tab.value = s }
         else stack.add(s)
         playerExpanded.value = false
     }

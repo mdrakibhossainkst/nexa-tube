@@ -104,7 +104,21 @@ object Downloads {
         persist()
         DownloadService.start(ctx)
         jobs[key] = scope.launch { sem.acquire(); try { run(t) } finally { sem.release(); jobs.remove(key); persist(); DownloadService.refresh(ctx) } }
+        // One "Download started" pop-up per tap; several taps close together are announced together.
+        synchronized(startBatch) {
+            startBatch.add(key to title.ifBlank { videoId })
+            if (startBatch.size == 1) mainHandler.postDelayed({
+                val b = synchronized(startBatch) { startBatch.toList().also { startBatch.clear() } }
+                DownloadService.announceStarted(ctx, b)
+            }, 700)
+        }
     }
+
+    private val startBatch = mutableListOf<Pair<String, String>>()
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Pop-up notifications allowed? If not, the app shows its own in-app note instead. */
+    fun notificationsOn(): Boolean = ::ctx.isInitialized && androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 
     private val pausing = java.util.Collections.synchronizedSet(HashSet<String>())
 

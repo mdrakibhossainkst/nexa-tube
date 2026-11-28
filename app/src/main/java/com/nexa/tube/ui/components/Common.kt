@@ -31,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +53,17 @@ import com.nexa.tube.util.tr
  * page behind (sheets, the player) — glass then uses a translucent fill.
  */
 val LocalHaze = staticCompositionLocalOf<HazeState?> { null }
+
+/**
+ * Makes the whole area of a floating bar a touch target of its own: Compose then stops hit-testing
+ * there, so taps on the logo or on empty parts of the bar never reach the page scrolling behind it.
+ * Events are only observed, not consumed, so the bar's own buttons and chips keep working normally.
+ */
+fun Modifier.consumeAllTouches(): Modifier = this.then(
+    Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) awaitPointerEvent() }
+    }
+)
 
 /** Real background blur works on Android 12 (API 31) and newer; older phones get a denser translucent tint. */
 val blurSupported: Boolean get() = android.os.Build.VERSION.SDK_INT >= 31
