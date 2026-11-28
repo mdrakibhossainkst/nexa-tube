@@ -175,7 +175,11 @@ for mode in ("DARK", "LIGHT"):
     start(nexaTheme=mode, nexaTab="home"); time.sleep(14)
     shot(f"{m}-01-home")
     for tab, name in (("Shorts", "02-shorts"), ("Music", "03-music"), ("Subs", "04-subs"), ("Library", "05-library")):
-        tap_text(tab); time.sleep(10 if tab != "Library" else 4); shot(f"{m}-{name}")
+        tap_text(tab); time.sleep(10 if tab != "Library" else 4)
+        if tab == "Music" and 'content-desc="Mini player"' in ui():
+            # a Short that YouTube refused on this runner (bot check) leaves a "Couldn't play" mini player: close it for clean shots
+            tap_text("Close"); time.sleep(2)
+        shot(f"{m}-{name}")
         if tab == "Library":
             for _ in range(4): sh("shell", "input", "swipe", "540", "1700", "540", "500", "200"); time.sleep(0.7)
             time.sleep(1.5); shot(f"{m}-05c-library-end")
