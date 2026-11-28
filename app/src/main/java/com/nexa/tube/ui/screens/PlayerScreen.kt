@@ -492,7 +492,6 @@ private fun PlayerSettingsSheet(n: NowPlaying, onClose: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CastSheet(n: NowPlaying, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -535,6 +534,7 @@ private fun CastSheet(n: NowPlaying, onClose: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CaptionSheet(n: NowPlaying, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose) {
