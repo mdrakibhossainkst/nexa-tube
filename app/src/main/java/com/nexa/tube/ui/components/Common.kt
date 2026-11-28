@@ -1,5 +1,7 @@
 package com.nexa.tube.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -158,9 +160,12 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composab
 }
 
 @Composable
-fun Thumb(url: String?, modifier: Modifier = Modifier, corner: Dp = 12.dp, contentScale: ContentScale = ContentScale.Crop) {
+fun Thumb(url: String?, modifier: Modifier = Modifier, corner: Dp = 12.dp, contentScale: ContentScale = ContentScale.Crop, fallback: String? = null) {
+    // If the given image fails (e.g. a Shorts oardefault that doesn't exist), retry once with the standard YouTube thumbnail.
+    var model by androidx.compose.runtime.remember(url, fallback) { androidx.compose.runtime.mutableStateOf(url ?: fallback) }
     AsyncImage(
-        model = url, contentDescription = null, contentScale = contentScale,
+        model = model, contentDescription = null, contentScale = contentScale,
+        onError = { if (fallback != null && model != fallback) model = fallback },
         modifier = modifier.clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }

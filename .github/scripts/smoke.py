@@ -79,7 +79,10 @@ def music_vol():
     a = sh("shell", "dumpsys", "audio").decode("utf-8", "ignore")
     m = re.search(r"- STREAM_MUSIC:.*?Current:([^\n]*)", a, re.S)
     return m.group(1).strip() if m else "?"
-sh("shell", "input", "swipe", "540", "500", "540", "150", "250"); time.sleep(4); shot("play-01b-fullscreen")
+sh("shell", "input", "swipe", "540", "520", "540", "160", "450"); time.sleep(4); shot("play-01b-fullscreen")
+_dm = sh("shell", "dumpsys", "window", "displays").decode("utf-8", "ignore")
+_r = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", _dm); _r = _r.group(1) if _r else "0"
+note("FULLSCREEN swipe-up: landscape = %s (rotation %s)" % (_r in ("1", "3", "90", "270"), _r))
 sz = sh("shell", "wm", "size").decode().split()[-1]; W, H = map(int, sz.split("x"))
 dm = sh("shell", "dumpsys", "window", "displays").decode("utf-8", "ignore")
 rot = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", dm); rot = rot.group(1) if rot else "0"
@@ -192,8 +195,11 @@ for mode in ("DARK", "LIGHT"):
     time.sleep(25); shot(f"{m}-09-player")
     sh("shell", "input", "tap", "540", "420"); time.sleep(1); shot(f"{m}-09c-player-controls")
     # player gear (top-right glass button on the video) -> settings sheet -> Quality page with "Auto"
-    sh("shell", "input", "tap", "1005", "198"); time.sleep(2); shot(f"{m}-09d-player-settings")
-    if tap_text("Quality"): time.sleep(2); shot(f"{m}-09e-player-quality")
+    sh("shell", "input", "tap", "1005", "198"); time.sleep(4)
+    if 'text="Speed"' not in ui():  # controls may have auto-hidden: show them again and retry once
+        sh("shell", "input", "tap", "540", "420"); time.sleep(1.2); sh("shell", "input", "tap", "1005", "198"); time.sleep(4)
+    shot(f"{m}-09d-player-settings")
+    if tap_text("Quality"): time.sleep(2.5); shot(f"{m}-09e-player-quality")
     back(); time.sleep(1)
     sh("shell", "input", "swipe", "540", "1800", "540", "1100", "300"); time.sleep(2); shot(f"{m}-09b-player-related")
     ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")

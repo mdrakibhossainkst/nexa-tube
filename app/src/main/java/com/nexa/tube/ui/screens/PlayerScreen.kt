@@ -130,7 +130,7 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
             val video = !n.audioOnly && !n.loading && n.error == null
             Box(Modifier.width(if (video) 78.dp else 44.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
                 if (video) VideoSurface(Modifier.fillMaxSize())
-                else Thumb(n.item.thumbnail.ifBlank { "https://i.ytimg.com/vi/${n.item.id}/hqdefault.jpg" }, Modifier.fillMaxSize(), corner = 14.dp)
+                else Thumb(n.item.thumbnail.ifBlank { null }, Modifier.fillMaxSize(), corner = 14.dp, fallback = com.nexa.tube.data.thumbFor(n.item.id))
                 if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center).size(18.dp), color = Color.White, strokeWidth = 2.dp)
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
@@ -359,7 +359,11 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
             }
         }) {
         when {
-            n.error != null -> Spacer(Modifier.fillMaxSize())
+            n.error != null -> Box(Modifier.fillMaxSize()) {
+                // keep the video's picture behind the error message, dimmed, instead of a plain black box
+                Thumb(n.item.thumbnail.ifBlank { null }, Modifier.fillMaxSize(), corner = 0.dp, fallback = com.nexa.tube.data.thumbFor(n.item.id))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
+            }
             n.audioOnly -> Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 0.dp)
             else -> VideoSurface(Modifier.fillMaxSize())
         }
