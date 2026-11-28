@@ -492,6 +492,7 @@ private fun PlayerSettingsSheet(n: NowPlaying, onClose: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CastSheet(n: NowPlaying, onClose: () -> Unit) {
     val ctx = LocalContext.current
