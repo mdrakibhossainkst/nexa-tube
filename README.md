@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/player-dark.webp" width="250" alt="Video player with the glass channel card and round action buttons">
   &nbsp;
-  <img src="assets/readme/screens/mini-player.webp" width="250" alt="Glass mini player floating above the tab bar while browsing">
+  <img src="assets/readme/screens/mini-player.webp" width="250" alt="Floating corner mini player, like the YouTube app, while browsing">
 </p>
 <p align="center"><sub>Home &nbsp;·&nbsp; Player &nbsp;·&nbsp; Mini player</sub></p>
 
@@ -91,14 +91,15 @@ The new Liquid Glass look on every screen, in dark and light — real background
         <li>Speed 0.25×–2×, chapters, subtitles, sleep timer</li>
         <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
         <li>Picture-in-picture</li>
+        <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one</li>
       </ul>
     </td>
     <td width="50%" valign="top">
       <img src="assets/readme/icons/mini.svg" width="36" alt=""><br>
       <b>Mini player and background play</b>
       <ul>
-        <li>Swipe the player down — the video keeps playing in a glass mini player above the tab bar</li>
-        <li>Tap or swipe up to open it again, swipe down or × to close</li>
+        <li>Swipe the player down — the video keeps playing in a small floating window in the corner, like the YouTube app</li>
+        <li>× to close, play/pause, thin red progress line; drag it to either corner, tap to open it again</li>
         <li>Keeps playing when you leave the app or lock the screen, with a media notification and lock-screen controls (picture, title, play/pause, next, previous)</li>
         <li>Audio-only mode to save data</li>
       </ul>
@@ -111,7 +112,8 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <ul>
         <li>Videos up to 1080p, saved straight to your Gallery (Movies/NexaTube)</li>
         <li>Any video as MP3 — or M4A — in Music/NexaTube</li>
-        <li>Live progress in the notification with the NexaTube icon in the status bar: %, MB, speed, Pause and Cancel</li>
+        <li>A short pop-up at the top of the screen when a download starts (title, or how many) and when it finishes — then it stays in the notification bar</li>
+        <li>Live progress in the notification with the NexaTube logo in the status bar: %, MB, speed, Pause and Cancel</li>
         <li>Resumes by itself after a network drop · Retry on failure</li>
       </ul>
     </td>
@@ -119,7 +121,8 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <img src="assets/readme/icons/subs.svg" width="36" alt=""><br>
       <b>Your channels, no account</b>
       <ul>
-        <li><b>Import from YouTube</b> (Library or Settings) — sign in with Google inside the app, or use your Google Takeout file (.zip or .csv); nothing stays signed in</li>
+        <li><b>Import from YouTube</b> (Home, Library or Settings) — sign in once with Gmail / Google and your subscribed channels come in</li>
+        <li>Stays signed in on your phone, so new subscriptions come in by themselves · <b>Sign out of Google</b> in Settings any time</li>
         <li>New videos from your channels in the Subs tab</li>
         <li>History, liked videos and your own playlists</li>
       </ul>
@@ -177,7 +180,7 @@ The new Liquid Glass look on every screen, in dark and light — real background
       <ul>
         <li>Dark and light themes, five accent colours</li>
         <li>English interface with a Bengali option</li>
-        <li>Its own font, so it looks the same on every phone</li>
+        <li>Its own fonts — Outfit for English, Noto Sans Bengali for Bengali — so it looks the same on every phone</li>
       </ul>
     </td>
   </tr>
@@ -211,7 +214,7 @@ Updating later? Install the new APK over the old one — your library stays.
 
 <details>
 <summary><b>Do I need a Google account?</b></summary>
-<br>No. You only sign in if you choose <b>Import from YouTube</b>, inside the app, once. NexaTube reads your subscription list on the phone and then wipes that sign-in. Prefer not to sign in? Use your Google Takeout file instead. Nothing is sent to us.
+<br>No. You only sign in if you choose <b>Import from YouTube</b> — once, with Gmail / Google, on Google’s own page inside the app (NexaTube never sees your password). The sign-in stays only on your phone and is used only to read your subscription list; <b>Settings › Sign out of Google</b> removes it. Nothing is sent to us.
 </details>
 
 <details>
@@ -246,7 +249,7 @@ NexaTube is free, with no ads — and it always will be. If it helps you, a smal
 ## Privacy
 
 - No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your phone.
-- Import from YouTube runs entirely on the phone; the sign-in cookies are wiped as soon as it finishes.
+- Import from YouTube runs entirely on the phone; the Google sign-in stays only on the phone (so new subscriptions sync) until you tap Sign out of Google.
 - The app sends one anonymous daily count (app version, Android version, language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
