@@ -17,6 +17,13 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.3" to listOf(
+            "New bottom bar order: Home, Shorts, Music, Subs, Library.",
+            "No more vibration when a video, the next video, a Short or a song starts — playback notifications are now completely silent.",
+            "Notifications now show the NexaTube logo in colour with a red accent inside the notification panel (Android always shows the small status-bar icon in one colour).",
+            "When a new version is out, the update pop-up appears every time you open the app until you update.",
+            "NexaTube is now also available for Windows, Mac (Apple Silicon and Intel) and Linux — download from the website.",
+        ),
         "1.0.2" to listOf(
             "New Shorts tab in the bottom bar with a full-screen vertical-swipe Shorts player. The extra round Search button is gone — Search is in the top bar.",
             "New mini player like the original YouTube app: swipe the video down and it keeps playing in a small window in the corner, with close, play/pause and a thin red progress line.",

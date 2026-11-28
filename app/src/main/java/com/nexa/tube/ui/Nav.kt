@@ -35,7 +35,7 @@ object Nav {
     val current: Screen get() = stack.lastOrNull() ?: tab.value
 
     fun go(s: Screen) {
-        // Tabs of the Liquid Glass bar: Home, Music, Subs, Library, Shorts.
+        // Tabs of the Liquid Glass bar: Home, Shorts, Music, Subs, Library.
         if (s is Screen.Home || s is Screen.Music || s is Screen.Subscriptions || s is Screen.Library || s is Screen.Shorts) { stack.clear(); tab.value = s }
         else stack.add(s)
         playerExpanded.value = false

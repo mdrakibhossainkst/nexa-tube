@@ -99,7 +99,14 @@ check_playing("mini player", 8)
 sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); check_playing("app in background", 20)
 sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(3); shot("play-06-notification-shade")
 nd = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
-note("media notification present = %s, channel playback_v2 = %s" % ("MediaStyle" in nd or "mediaSession" in nd, "playback_v2" in nd))
+note("media notification present = %s, channel playback_v3_silent = %s, old playback_v2 still there = %s" % ("MediaStyle" in nd or "mediaSession" in nd, "playback_v3_silent" in nd, "id=playback_v2" in nd or "mId='playback_v2'" in nd))
+for mch in re.finditer(r"NotificationChannel\{[^\n]*playback_v3_silent[^\n]*", nd):
+    seg = mch.group(0)
+    note("playback channel: vibration=%s sound=%s importance=%s" % (
+        (re.search(r"mVibrationEnabled=(\w+)", seg) or re.search(r"vibration=(\w+)", seg) or [None, "?"])[1],
+        (re.search(r"mSound=([^,]+)", seg) or [None, "?"])[1],
+        (re.search(r"mImportance=(\d+)", seg) or [None, "?"])[1]))
+    break
 sh("shell", "cmd", "statusbar", "collapse"); time.sleep(1)
 # lock the phone (screen off) -> keeps playing
 sh("shell", "input", "keyevent", "KEYCODE_POWER"); time.sleep(3); check_playing("screen locked", 20)
@@ -182,6 +189,10 @@ for mode in ("DARK", "LIGHT"):
     m = mode.lower()
     start(nexaTheme=mode, nexaTab="home"); time.sleep(14)
     shot(f"{m}-01-home")
+    if mode == "DARK":
+        x = ui(); order = [lab for lab in ("Home", "Shorts", "Music", "Subs", "Library") if f'content-desc="{lab}"' in x]
+        pos = {lab: int(re.search(r'content-desc="%s"[^>]*bounds="\[(\d+)' % lab, x).group(1)) for lab in order}
+        note("TAB ORDER left->right: %s" % " , ".join(sorted(pos, key=pos.get)))
     for tab, name in (("Shorts", "02-shorts"), ("Music", "03-music"), ("Subs", "04-subs"), ("Library", "05-library")):
         tap_text(tab); time.sleep(10 if tab != "Library" else 4)
         if tab == "Music" and 'content-desc="Mini player"' in ui():
@@ -243,6 +254,13 @@ sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(2)
 sh("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(3); shot("launcher-app-drawer")
 sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(1)
 
+# 1.0.3: NO vibration when videos / Shorts / music start. The emulator records every vibration request.
+vib = sh("shell", "dumpsys", "vibrator_manager").decode("utf-8", "ignore") + sh("shell", "dumpsys", "vibrator").decode("utf-8", "ignore")
+open(os.path.join(out, "vibrator.txt"), "w").write(vib)
+vib_app = [l for l in vib.splitlines() if PKG in l]
+nd_all = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
+open(os.path.join(out, "notification.txt"), "w").write(nd_all)
+note("VIBRATION requests from NexaTube during the whole test: %d %s" % (len(vib_app), "OK" if not vib_app else "FAIL: " + " | ".join(vib_app[:5])))
 logcat = sh("logcat", "-d").decode("utf-8", "ignore")
 open(os.path.join(out, "logcat.txt"), "w").write(logcat)
 crashes = [l for l in logcat.splitlines() if "FATAL EXCEPTION" in l or ("AndroidRuntime" in l and PKG in l)]

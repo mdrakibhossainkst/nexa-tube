@@ -78,7 +78,7 @@ class DownloadService : Service() {
     private fun openApp(): PendingIntent = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("openDownloads", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun summary(active: List<DownloadTask>): Notification {
-        val b = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_nexatube)
+        val b = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_nexatube).brand(this)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(openApp())
             .setPriority(NotificationCompat.PRIORITY_DEFAULT).setCategory(NotificationCompat.CATEGORY_PROGRESS)
         if (active.isEmpty()) return b.setContentTitle(tr("ডাউনলোড প্রস্তুত হচ্ছে…", "Preparing download…")).setProgress(0, 0, true).build()
@@ -101,7 +101,7 @@ class DownloadService : Service() {
         } ?: openApp()
         val where = if (t.audioOnly) tr("Music/NexaTube-এ সেভ হয়েছে — চাপলে চালু হবে", "Saved to Music/NexaTube — tap to play")
             else tr("গ্যালারিতে সেভ হয়েছে (Movies/NexaTube) — চাপলে খুলবে", "Saved to Gallery (Movies/NexaTube) — tap to open")
-        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube).brand(this)
             .setContentTitle(tr("ডাউনলোড সম্পন্ন: ", "Downloaded: ") + t.title).setContentText(where).setStyle(NotificationCompat.BigTextStyle().bigText(where))
             .setPriority(if (ch == ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS).setOnlyAlertOnce(ch != ALERT)
@@ -110,7 +110,7 @@ class DownloadService : Service() {
 
     private fun failed(t: DownloadTask, ch: String): Notification {
         val msg = tr("ডাউনলোড হয়নি: ", "Download failed: ") + (t.error ?: "")
-        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+        return NotificationCompat.Builder(this, ch).setSmallIcon(R.drawable.ic_stat_nexatube).brand(this)
             .setPriority(if (ch == ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).setOnlyAlertOnce(ch != ALERT)
             .setContentTitle(t.title).setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setAutoCancel(true).setContentIntent(openApp())
@@ -153,7 +153,7 @@ class DownloadService : Service() {
             val title = if (batch.size == 1) tr("ডাউনলোড শুরু হয়েছে", "Download started") else tr("${num(batch.size)}টি ডাউনলোড শুরু হয়েছে", "${batch.size} downloads started")
             val text = if (batch.size == 1) batch[0].second else batch.joinToString(" · ") { it.second }
             popThenSettle(c, id) { ch ->
-                NotificationCompat.Builder(c, ch).setSmallIcon(R.drawable.ic_stat_nexatube)
+                NotificationCompat.Builder(c, ch).setSmallIcon(R.drawable.ic_stat_nexatube).brand(c)
                     .setContentTitle(title).setContentText(text)
                     .setStyle(if (batch.size == 1) NotificationCompat.BigTextStyle().bigText(text)
                         else NotificationCompat.InboxStyle().also { st -> batch.take(6).forEach { st.addLine(it.second) } })
@@ -207,4 +207,19 @@ class DownloadService : Service() {
         }
         fun refresh(c: Context) { /* service observes Downloads.tasks itself */ }
     }
+}
+
+/**
+ * 1.0.3: Android always draws the status-bar icon in one colour (the system rule for every app), so
+ * the colour goes where Android allows it: brand-red accent + the full-colour NexaTube logo as the
+ * large picture inside the notification shade.
+ */
+private var brandLogo: android.graphics.Bitmap? = null
+internal fun NotificationCompat.Builder.brand(c: android.content.Context): NotificationCompat.Builder {
+    val logo = brandLogo ?: runCatching {
+        android.graphics.BitmapFactory.decodeResource(c.resources, R.drawable.nexa_notif_large)
+    }.getOrNull()?.also { brandLogo = it }
+    setColor(androidx.core.content.ContextCompat.getColor(c, R.color.nexa_brand))
+    if (logo != null) setLargeIcon(logo)
+    return this
 }

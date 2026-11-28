@@ -113,7 +113,20 @@ object Updater {
         }
     }
 
+    /** "Later" only hides the popup until the app is opened again (owner rule 1.0.3). */
     fun dismissPopup() { dismissedVersion = _popup.value?.version; _popup.value = null }
+
+    /**
+     * Every time the app is opened (cold start or back from the background) the popup comes back
+     * while the installed version is older than the latest release — until the user updates.
+     */
+    fun onAppOpened() {
+        dismissedVersion = null
+        if (_state.value is UpdateState.Downloading || _state.value is UpdateState.ReadyToInstall) return
+        val known = (_state.value as? UpdateState.Available)?.release
+        if (known != null && isNewer(known.version, currentVersion)) _popup.value = known
+        backgroundCheck(force = true)
+    }
 
     /** Downloads the APK (with progress) and opens Android's installer. */
     fun downloadAndInstall(context: Context, rel: Release) {

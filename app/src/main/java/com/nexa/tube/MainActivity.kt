@@ -181,6 +181,12 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT in 26..30 && NexaApp.settings.value.autoPip && now != null && !now.audioOnly && PlayerController.player.isPlaying) enterPip()
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Owner rule (1.0.3): the update popup shows on EVERY app open until the latest version is installed.
+        com.nexa.tube.update.Updater.onAppOpened()
+    }
+
     override fun onResume() {
         super.onResume()
         if (Build.VERSION.SDK_INT >= 26) runCatching { setPictureInPictureParams(pipParams()!!) }
@@ -229,13 +235,13 @@ private data class Tab(val screen: Screen, val icon: ImageVector, val label: () 
 @Composable
 private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip: () -> Unit) {
     val kidsOn = NexaApp.settings.state.collectAsState().value.kidsMode
-    // Liquid Glass tab bar: Home, Music, Subs, Library, Shorts (Search lives in the top bar).
+    // Liquid Glass tab bar (owner order 1.0.3): Home, Shorts, Music, Subs, Library (Search lives in the top bar).
     val tabs = listOf(
         Tab(Screen.Home, Icons.Rounded.Home) { tr("হোম", "Home") },
+        Tab(Screen.Shorts, Icons.Rounded.Bolt) { tr("শর্টস", "Shorts") },
         Tab(Screen.Music, Icons.Rounded.MusicNote) { tr("মিউজিক", "Music") },
         Tab(Screen.Subscriptions, Icons.Rounded.Subscriptions) { tr("সাবস্ক্রিপশন", "Subs") },
         Tab(Screen.Library, Icons.Rounded.VideoLibrary) { tr("লাইব্রেরি", "Library") },
-        Tab(Screen.Shorts, Icons.Rounded.Bolt) { tr("শর্টস", "Shorts") },
     ).filter { !(it.screen == Screen.Subscriptions && kidsOn) }
     val current = Nav.current
     val expanded by Nav.playerExpanded
