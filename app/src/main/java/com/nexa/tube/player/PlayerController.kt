@@ -235,7 +235,9 @@ object PlayerController {
 
     private var streamRetries = 0
 
-    private fun load(item: VideoItem, startMs: Long = -1, forceAudio: Boolean? = null, forceHeight: Int? = null, client: Int = 0, isRetry: Boolean = false) {
+    private fun load(item0: VideoItem, startMs: Long = -1, forceAudio: Boolean? = null, forceHeight: Int? = null, client: Int = 0, isRetry: Boolean = false) {
+        // Shared links carry only the id: use YouTube's standard thumbnail so the mini player / notification never show an empty box.
+        val item = if (item0.thumbnail.isBlank()) item0.copy(thumbnail = "https://i.ytimg.com/vi/${item0.id}/hqdefault.jpg") else item0
         if (!isRetry) streamRetries = 0
         loadJob?.cancel()
         ensureService()

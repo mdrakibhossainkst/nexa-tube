@@ -188,7 +188,10 @@ for mode in ("DARK", "LIGHT"):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
     time.sleep(25); shot(f"{m}-09-player")
     sh("shell", "input", "tap", "540", "420"); time.sleep(1); shot(f"{m}-09c-player-controls")
-    if tap_text("Settings"): time.sleep(2); shot(f"{m}-09d-player-settings"); back(); time.sleep(1)
+    # player gear (top-right glass button on the video) -> settings sheet -> Quality page with "Auto"
+    sh("shell", "input", "tap", "1005", "198"); time.sleep(2); shot(f"{m}-09d-player-settings")
+    if tap_text("Quality"): time.sleep(2); shot(f"{m}-09e-player-quality")
+    back(); time.sleep(1)
     sh("shell", "input", "swipe", "540", "1800", "540", "1100", "300"); time.sleep(2); shot(f"{m}-09b-player-related")
     ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
     note(f"{m} media session states: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms))
