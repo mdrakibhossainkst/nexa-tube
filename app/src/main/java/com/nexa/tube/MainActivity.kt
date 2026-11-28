@@ -263,7 +263,7 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                 bottomBar = {
                     // Ember Glass: compact floating capsule, low on the screen, with the glass mini player above it.
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
-                        if (now != null && !isShorts && !expanded) { MiniPlayer(); Spacer(Modifier.height(8.dp)) }
+                        if (now != null && !isShorts && !expanded && now!!.audioOnly) { MiniPlayer(); Spacer(Modifier.height(8.dp)) }
                         val cs = MaterialTheme.colorScheme
                         val shape = androidx.compose.foundation.shape.RoundedCornerShape(29.dp)
                         Row(
@@ -319,6 +319,8 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                 }
             }
         }
+        // YouTube-style floating video mini player docked above the capsule bar (video only; music keeps the strip)
+        if (now != null && !isShorts && !expanded && !now!!.audioOnly) FloatingMiniPlayer(bottomInset = 78.dp)
         AnimatedVisibility(expanded && now != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 PlayerScreen(fullscreen, setFullscreen, enterPip)
@@ -328,6 +330,7 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
         PlaylistPickerSheet()
         com.nexa.tube.update.UpdatePopup()
         com.nexa.tube.update.WhatsNewDialog()
+        com.nexa.tube.ui.components.YouTubeImport.Window()
         KidsLimitDialog()
     }
 }

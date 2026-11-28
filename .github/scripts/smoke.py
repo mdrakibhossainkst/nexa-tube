@@ -65,6 +65,20 @@ def check_playing(label, wait=12):
 start(nexaTheme="DARK", nexaTab="home"); time.sleep(6)
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", PKG)
 time.sleep(30); shot("play-01-playing"); check_playing("foreground")
+# swipe UP -> fullscreen; then a swipe DOWN on the RIGHT EDGE must exit fullscreen and must NOT change volume
+def music_vol():
+    a = sh("shell", "dumpsys", "audio").decode("utf-8", "ignore")
+    m = re.search(r"- STREAM_MUSIC:.*?Current:([^\n]*)", a, re.S)
+    return m.group(1).strip() if m else "?"
+sh("shell", "input", "swipe", "540", "500", "540", "150", "250"); time.sleep(4); shot("play-01b-fullscreen")
+sz = sh("shell", "wm", "size").decode().split()[-1]; W, H = map(int, sz.split("x"))
+dm = sh("shell", "dumpsys", "window", "displays").decode("utf-8", "ignore")
+rot = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", dm); rot = rot.group(1) if rot else "0"
+if rot in ("1", "3", "90", "270"): W, H = H, W
+v1 = music_vol()
+sh("shell", "input", "swipe", str(int(W * 0.9)), str(int(H * 0.2)), str(int(W * 0.9)), str(int(H * 0.85)), "300"); time.sleep(4)
+v2 = music_vol(); x = ui(); shot("play-01c-fullscreen-swipe-down")
+note("FULLSCREEN swipe-down (right edge): volume %s -> %s => %s; normal player back = %s" % (v1, v2, "OK" if v1 == v2 else "FAIL (volume changed)", 'text="Subscribe"' in x or 'text="Subscribed"' in x))
 # swipe DOWN on the video area -> in-app mini player (Home stays visible)
 sh("shell", "input", "swipe", "540", "450", "540", "1500", "250"); time.sleep(3); shot("play-02-swipe-down-mini")
 x = ui(); note("after swipe-down: mini player shown = %s" % ('content-desc="Close"' in x and 'text="Home"' in x))

@@ -88,17 +88,19 @@ fun AboutScreen(contentPadding: PaddingValues) {
                     Spacer(Modifier.height(10.dp))
                     Text(tr("বিজ্ঞাপন ছাড়া ইউটিউব ও ইউটিউব মিউজিক", "YouTube and YouTube Music without ads"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("ভার্সন ", "Version ") + num(BuildConfig.VERSION_NAME), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp))
-                        Row(Modifier.clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable { openUrl(ctx, WEBSITE_URL) }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Language, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(5.dp))
-                            Text(WEBSITE_LABEL, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    // Version · Website · Support on ONE row, every label single-line.
+                    val chip = Modifier.clip(CircleShape)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        Text("v" + num(BuildConfig.VERSION_NAME), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                            modifier = chip.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 10.dp, vertical = 6.dp))
+                        Row(chip.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable { openUrl(ctx, WEBSITE_URL) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("ওয়েবসাইট", "Website"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            Spacer(Modifier.width(4.dp)); Icon(Icons.Rounded.OpenInNew, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                         val pink = if (com.nexa.tube.ui.theme.LocalGlass.current.isDark) Color(0xFFFF7A9C) else Color(0xFFC2185B)
-                        Row(Modifier.clip(CircleShape).background(pink.copy(alpha = 0.12f)).border(1.dp, pink.copy(alpha = 0.35f), CircleShape).clickable { support = true }.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Favorite, null, Modifier.size(13.dp), tint = pink); Spacer(Modifier.width(5.dp))
-                            Text(tr("সহায়তা", "Support"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = pink)
+                        Row(chip.background(pink.copy(alpha = 0.12f)).border(1.dp, pink.copy(alpha = 0.35f), CircleShape).clickable { support = true }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Favorite, null, Modifier.size(13.dp), tint = pink); Spacer(Modifier.width(4.dp))
+                            Text(tr("সহায়তা", "Support"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = pink, maxLines = 1, softWrap = false)
                         }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 22.dp))

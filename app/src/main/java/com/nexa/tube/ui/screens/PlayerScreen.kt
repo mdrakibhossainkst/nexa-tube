@@ -139,6 +139,74 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     }
 }
 
+/** Which corner the floating mini player is docked in: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right. */
+object MiniDock { val corner = androidx.compose.runtime.mutableIntStateOf(3) }
+
+/**
+ * YouTube-style floating mini player: a live 16:9 video window (~48 % of the screen width) docked in a
+ * corner above the bottom bar while the app stays usable behind it. Tap = back to the full player,
+ * play/pause and × on the window, drag to another corner, fling it off the side = stop.
+ */
+@Composable
+fun FloatingMiniPlayer(bottomInset: androidx.compose.ui.unit.Dp) {
+    val now by PlayerController.now.collectAsState()
+    val n = now ?: return
+    val prog by rememberProgress()
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scope = rememberCoroutineScope()
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 64.dp, bottom = bottomInset),
+    ) {
+        val w = maxWidth * 0.48f; val h = w * 9f / 16f
+        val maxX = with(density) { (maxWidth - w).toPx() }; val maxY = with(density) { (maxHeight - h).toPx() }
+        val wPx = with(density) { w.toPx() }
+        var corner by MiniDock.corner
+        fun target(c: Int) = Offset(if (c % 2 == 1) maxX else 0f, if (c >= 2) maxY else 0f)
+        val pos = remember { androidx.compose.animation.core.Animatable(target(corner), Offset.VectorConverter) }
+        LaunchedEffect(maxX, maxY) { pos.snapTo(target(corner)) }
+        val shape = RoundedCornerShape(16.dp)
+        Box(
+            Modifier.offset { androidx.compose.ui.unit.IntOffset(pos.value.x.toInt(), pos.value.y.toInt()) }
+                .size(w, h)
+                .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.45f))
+                .clip(shape).background(Color.Black).border(1.dp, g.glassLine, shape)
+                .pointerInput(maxX, maxY) {
+                    androidx.compose.foundation.gestures.detectDragGestures(
+                        onDragEnd = {
+                            val p = pos.value
+                            if (p.x < -wPx * 0.45f || p.x > maxX + wPx * 0.45f) {
+                                PlayerController.stop()
+                            } else {
+                                corner = (if (p.y > maxY / 2) 2 else 0) + (if (p.x > maxX / 2) 1 else 0)
+                                scope.launch { pos.animateTo(target(corner)) }
+                            }
+                        },
+                        onDragCancel = { scope.launch { pos.animateTo(target(corner)) } },
+                    ) { ch, d -> ch.consume(); scope.launch { pos.snapTo(pos.value + d) } }
+                }
+                .clickable { Nav.playerExpanded.value = true }
+                .semantics { contentDescription = "Mini player" },
+        ) {
+            if (!n.audioOnly && !n.loading && n.error == null) VideoSurface(Modifier.fillMaxSize())
+            else Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 0.dp)
+            if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = Color.White, strokeWidth = 3.dp)
+            // controls
+            Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                .clickable { PlayerController.stop() }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Close, tr("বন্ধ", "Close"), tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+            if (!n.loading) Box(Modifier.align(Alignment.BottomStart).padding(5.dp).size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                .clickable { PlayerController.togglePlay() }, contentAlignment = Alignment.Center) {
+                Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            if (prog.dur > 0) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.25f))) {
+                Box(Modifier.fillMaxWidth((prog.pos.toFloat() / prog.dur).coerceIn(0f, 1f)).fillMaxHeight().background(g.hGrad))
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- full player
 
 @Composable
@@ -323,30 +391,33 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                 )
             }
             .pointerInput(settings.gestures, fullscreen) {
-                // Like the original YouTube app: swipe DOWN shrinks the player to the in-app mini
-                // player (normal and fullscreen), swipe UP opens fullscreen. In fullscreen the outer
-                // edges keep brightness (left edge) / volume (right edge) when gestures are on;
-                // the middle of the screen is for swipe-down.
+                // Like the original YouTube app. Normal player: swipe DOWN = in-app mini player,
+                // swipe UP = fullscreen. Fullscreen: a downward swipe ANYWHERE (centre or edges) exits
+                // fullscreen back to the normal player and never touches volume/brightness. Only a drag
+                // that starts UPWARD on the outer edges adjusts brightness (left) / volume (right).
                 var zone = 0 // 0 = middle, 1 = left edge, 2 = right edge
+                var mode = -1 // -1 undecided, 0 = swipe, 1 = adjust
                 var total = 0f
-                val threshold = 64.dp.toPx()
+                val threshold = 56.dp.toPx()
+                val decide = 14.dp.toPx()
                 detectVerticalDragGestures(
                     onDragStart = { o: Offset ->
-                        total = 0f
+                        total = 0f; mode = -1
                         zone = if (fullscreen && settings.gestures && o.x < size.width * 0.28f) 1
                             else if (fullscreen && settings.gestures && o.x > size.width * 0.72f) 2 else 0
                     },
                     onDragEnd = {
-                        if (zone == 0) {
-                            if (total > threshold) { if (fullscreen) onFullscreen(false); Nav.playerExpanded.value = false }
+                        if (mode != 1) {
+                            if (total > threshold) { if (fullscreen) onFullscreen(false) else Nav.playerExpanded.value = false }
                             else if (total < -threshold && !fullscreen) onFullscreen(true)
                         }
-                        total = 0f
+                        total = 0f; mode = -1
                     },
-                    onDragCancel = { total = 0f },
+                    onDragCancel = { total = 0f; mode = -1 },
                 ) { _, dy ->
                     total += dy
-                    if (zone != 0) {
+                    if (mode == -1 && kotlin.math.abs(total) > decide) mode = if (total < 0 && zone != 0) 1 else 0
+                    if (mode == 1) {
                         val delta = -dy / size.height
                         gestureHint = if (zone == 1) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
                     }

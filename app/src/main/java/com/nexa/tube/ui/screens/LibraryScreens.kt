@@ -215,7 +215,6 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
     var refreshing by remember { mutableStateOf(false) }
     var manage by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
-    val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
     fun load() = scope.launch {
         refreshing = true
         feed = runCatching { NexaApp.recommender.subscriptionFeed() }.getOrDefault(emptyList()); SubsCache.feed = feed
@@ -226,8 +225,8 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
         Column(Modifier.fillMaxSize().padding(contentPadding)) {
             EmptyState(Icons.Rounded.Subscriptions, tr("কোনো সাবস্ক্রিপশন নেই", "No subscriptions yet"),
                 tr("চ্যানেলের পাতায় 'সাবস্ক্রাইব' চাপুন — সব আপনার ফোনেই থাকে, কোনো অ্যাকাউন্ট লাগে না।", "Tap 'Subscribe' on a channel page — it stays on your phone, no account needed."))
-            Button(onClick = importSubs, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Icon(Icons.Rounded.FileUpload, null); Spacer(Modifier.width(8.dp)); Text(tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import from YouTube"))
+            Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(tr("YouTube থেকে আনুন", "Import from YouTube"))
             }
         }
         return
@@ -237,7 +236,6 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("দ্রুত যান", "Quick access"), style = MaterialTheme.typography.titleMedium, color = cs.onBackground, modifier = Modifier.weight(1f))
-                    TextButton(onClick = importSubs) { Text(tr("আনুন", "Import"), color = cs.primary) }
                     TextButton(onClick = { manage = !manage }) { Text(if (manage) tr("শেষ", "Done") else tr("সব", "All"), color = cs.primary) }
                 }
             }

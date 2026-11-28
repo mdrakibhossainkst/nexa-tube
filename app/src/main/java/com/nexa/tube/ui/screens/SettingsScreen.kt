@@ -129,7 +129,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SwitchRow(Icons.Rounded.PictureInPictureAlt, tr("অটো ছোট জানালা (PiP)", "Auto picture-in-picture"), tr("হোমে গেলে ভিডিও ছোট জানালায় চলবে", "Video keeps playing in a small window when you go home"), s.autoPip) { v -> upd { it.copy(autoPip = v) } }
                 SwitchRow(Icons.Rounded.SkipNext, tr("পরেরটি নিজে চালাও", "Autoplay next"), null, s.autoplayNext) { v -> upd { it.copy(autoplayNext = v) } }
                 SwitchRow(Icons.Rounded.History, tr("যেখানে থেমেছিলেন সেখান থেকে", "Resume where you left off"), null, s.resumePlayback) { v -> upd { it.copy(resumePlayback = v) } }
-                SwitchRow(Icons.Rounded.Swipe, tr("জেসচার", "Gestures"), tr("নিচে টানলে ছোট প্লেয়ার, উপরে টানলে পূর্ণ স্ক্রিন; পূর্ণ স্ক্রিনে বাঁ কিনারা = আলো, ডান কিনারা = শব্দ; দুবার ট্যাপ = ১০ সেকেন্ড", "Swipe down = mini player, up = fullscreen; in fullscreen left edge = brightness, right edge = volume; double-tap = 10 s"), s.gestures) { v -> upd { it.copy(gestures = v) } }
+                SwitchRow(Icons.Rounded.Swipe, tr("জেসচার", "Gestures"), tr("নিচে টানলে ছোট প্লেয়ার, উপরে টানলে পূর্ণ স্ক্রিন; পূর্ণ স্ক্রিনে নিচে টানলে বের হবে, কিনারায় উপরে টানলে আলো (বাঁ) / শব্দ (ডান); দুবার ট্যাপ = ১০ সেকেন্ড", "Swipe down = mini player, up = fullscreen; in fullscreen swipe down exits, swipe up on the left/right edge = brightness/volume; double-tap = 10 s"), s.gestures) { v -> upd { it.copy(gestures = v) } }
                 SettingRow(Icons.Rounded.Speed, tr("ডিফল্ট গতি", "Default speed"), num(s.defaultSpeed.toString()) + "x", onClick = { dialog = "speed" })
                 SwitchRow(Icons.Rounded.ClosedCaption, tr("সাবটাইটেল", "Subtitles"), tr("থাকলে নিজে থেকে দেখাবে", "Show automatically when available"), s.subtitles) { v -> upd { it.copy(subtitles = v) } }
                 SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), if (s.eqEnabled) tr("চালু", "On") else tr("বন্ধ", "Off"), onClick = { Nav.go(Screen.Equalizer) })
@@ -178,8 +178,11 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingsGroup(tr("সাবস্ক্রিপশন", "Subscriptions")) {
                 val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
                 val lib by NexaApp.library.state.collectAsState()
-                SettingRow(Icons.Rounded.FileUpload, tr("YouTube সাবস্ক্রিপশন আনুন", "Import YouTube subscriptions"),
-                    tr("Google Takeout ফাইল থেকে — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "From a Google Takeout file — ${lib.subscriptions.size} channels now"), onClick = importSubs)
+                SettingRow(Icons.Rounded.Subscriptions, tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import subscriptions from YouTube"),
+                    tr("একবার সাইন ইন — তালিকা নেওয়ার পর সাইন-ইন মুছে যায়", "Sign in once — the sign-in is wiped after reading the list"),
+                    onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true })
+                SettingRow(Icons.Rounded.FileUpload, tr("উন্নত: ফাইল থেকে সাবস্ক্রিপশন আনুন (ঐচ্ছিক)", "Advanced: import subscriptions from a file (optional)"),
+                    tr("Google Takeout-এর subscriptions.csv — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Google Takeout subscriptions.csv — ${lib.subscriptions.size} channels now"), onClick = importSubs)
             }
             SettingsGroup(tr("অ্যাপ আপডেট", "App updates")) {
                 com.nexa.tube.update.UpdateSettingsCard()

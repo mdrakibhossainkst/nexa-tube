@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexa.tube.NexaApp
+import androidx.compose.ui.graphics.Color
 import com.nexa.tube.data.InnerTube
 import com.nexa.tube.data.VideoItem
 import com.nexa.tube.player.PlayerController
@@ -83,7 +84,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
 
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load(force = true) }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = state, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-            if (!settings.kidsMode) item { SubscriptionCircles(lib.subscriptions) }
+            if (!settings.kidsMode) item { SubscriptionCircles(lib.subscriptions, feed.orEmpty()) }
             if (!settings.kidsMode) item {
                 LazyRow(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { Pill(tr("আপনার জন্য", "For you"), topic == null, { HomeCache.topic = null }) }
@@ -154,10 +155,22 @@ fun VideoCardMini(v: VideoItem, progress: Float, onClick: () -> Unit) {
 
 /** Instagram-style row of subscribed-channel circles (gradient ring) at the top of Home; first circle imports. */
 @Composable
-fun SubscriptionCircles(subs: List<com.nexa.tube.data.ChannelItem>) {
+fun SubscriptionCircles(subs: List<com.nexa.tube.data.ChannelItem>, feedItems: List<com.nexa.tube.data.VideoItem>) {
+    // Only channels subscribed inside NexaTube (no Google account, no file). When there are none yet,
+    // suggest channels from the current feed that can be subscribed with one tap.
     val g = com.nexa.tube.ui.theme.LocalGlass.current
     val cs = MaterialTheme.colorScheme
-    val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
+    val subIds = subs.map { it.id }.toSet()
+    val suggestions = remember(feedItems, subIds) {
+        feedItems.filter { !it.channelId.isNullOrBlank() && it.channel.isNotBlank() && it.channelId !in subIds }
+            .distinctBy { it.channelId }.take(12)
+            .map { com.nexa.tube.data.ChannelItem(it.channelId!!, it.channel) }
+    }
+    if (subs.isEmpty()) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("সাবস্ক্রাইব করা চ্যানেল এখানে দেখাবে", "Your subscribed channels show here"),
+            style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Pill(tr("YouTube থেকে আনুন", "Import from YouTube"), true, { com.nexa.tube.ui.components.YouTubeImport.open.value = true })
+    }
     LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(subs.take(30), key = { "sc" + it.id }) { c ->
             Column(Modifier.width(66.dp).clickable { Nav.go(com.nexa.tube.ui.Screen.Channel(c.id, c.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -169,14 +182,21 @@ fun SubscriptionCircles(subs: List<com.nexa.tube.data.ChannelItem>) {
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        item(key = "sc+") {
-            Column(Modifier.width(66.dp).clickable(onClick = importSubs), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.glass)
-                    .border(1.dp, g.glassLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, tr("সাবস্ক্রিপশন আনুন", "Import subscriptions"), tint = cs.primary, modifier = Modifier.size(28.dp))
+        if (subs.size < 6) items(suggestions, key = { "sg" + it.id }) { c ->
+            Column(Modifier.width(66.dp).clickable { Nav.go(com.nexa.tube.ui.Screen.Channel(c.id, c.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(64.dp)) {
+                    Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.glass)
+                        .border(1.dp, g.glassLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { Avatar(c.avatar, c.name, 54.dp) }
+                    Box(Modifier.align(Alignment.BottomEnd).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.grad)
+                        .clickable {
+                            NexaApp.library.toggleSubscription(c)
+                            Nav.toast.value = tr("${c.name} সাবস্ক্রাইব করা হলো", "Subscribed to ${c.name}")
+                        }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Add, tr("সাবস্ক্রাইব", "Subscribe"), tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
-                Text(if (subs.isEmpty()) tr("আনুন", "Import") else tr("আরও", "Add"), style = MaterialTheme.typography.labelMedium, color = cs.onBackground,
-                    maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                Text(c.name.substringBefore(' ').take(10), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
