@@ -69,4 +69,30 @@ class OfflineTest {
         assertTrue(u.parseRelease("""{"tag_name":"v2","draft":true}""") == null)
         assertEquals(listOf("Fix"), com.nexa.tube.update.ReleaseNotes.fromMarkdown(r.notes))
     }
+
+    @Test fun mp3EncoderMakesRealMp3() {
+        val rate = 44100; val secs = 3
+        val enc = com.nexa.tube.download.Mp3Encoder(rate, 2, 192)
+        val out = java.io.ByteArrayOutputStream()
+        out.write(com.nexa.tube.download.Mp3Encoder.id3("Test song", "Nexa"))
+        val chunk = ShortArray(4096 * 2)
+        var t = 0
+        repeat(rate * secs / 4096) {
+            for (i in 0 until 4096) {
+                val v = (Math.sin(2 * Math.PI * 440 * t / rate) * 12000).toInt().toShort(); t++
+                chunk[i * 2] = v; chunk[i * 2 + 1] = v
+            }
+            enc.encode(chunk, chunk.size, out)
+        }
+        enc.finish(out)
+        val b = out.toByteArray()
+        assertEquals("ID3", String(b, 0, 3, Charsets.ISO_8859_1))
+        val tagLen = 10 + ((b[6].toInt() shl 21) or (b[7].toInt() shl 14) or (b[8].toInt() shl 7) or b[9].toInt())
+        // first MPEG-1 Layer III frame header right after the tag: 0xFF 0xFB
+        assertEquals(0xFF, b[tagLen].toInt() and 0xFF)
+        assertEquals(0xFB, b[tagLen + 1].toInt() and 0xFF)
+        val audioBytes = b.size - tagLen
+        println("mp3 test: $audioBytes bytes for $secs s at 192 kbps")
+        assertTrue("size $audioBytes", audioBytes in 60_000..90_000)
+    }
 }

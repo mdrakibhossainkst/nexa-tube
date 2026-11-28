@@ -78,6 +78,16 @@ start(); time.sleep(3); shot("play-03-back-in-app")
 # a second, longer video in 1080p-capable quality, then back to normal walk-through
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=kJQP7kiw5Fk", PKG)
 time.sleep(30); shot("play-04-second-video"); check_playing("second video")
+# real MP3 download: stream -> decode on the phone -> LAME encode -> Music/NexaTube/*.mp3
+start(nexaTestMp3="jNQXAC9IVRw")
+mp3 = ""
+for _ in range(36):
+    time.sleep(5)
+    q = sh("shell", "content", "query", "--uri", "content://media/external/audio/media", "--projection", "_display_name:_size:mime_type").decode("utf-8", "ignore")
+    mp3 = "\n".join(l for l in q.splitlines() if "MP3 check" in l)
+    if mp3: break
+shot("play-05-downloads")
+note("MP3 DOWNLOAD: %s" % (("OK " + mp3.strip()) if ".mp3" in mp3 and "audio/mpeg" in mp3 else "FAIL (no .mp3 in MediaStore after 180 s)"))
 sh("shell", "am", "force-stop", PKG); time.sleep(2)
 
 for mode in ("DARK", "LIGHT"):

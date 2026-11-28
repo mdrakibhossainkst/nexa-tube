@@ -356,18 +356,18 @@ fun DownloadsScreen(contentPadding: PaddingValues) {
                     Thumb(t.thumbnail, Modifier.width(110.dp).aspectRatio(16f / 9f), corner = 10.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        val kind = if (t.audioOnly) tr("অডিও", "Audio") else num(t.height) + "p"
+                        val kind = if (t.audioOnly) (if (t.height == com.nexa.tube.download.Downloads.AUDIO_M4A) "M4A" else "MP3") else num(t.height) + "p"
                         val st = when (t.state) {
                             DlState.QUEUED -> tr("অপেক্ষায়", "Waiting")
                             DlState.RUNNING -> num((t.progress * 100).toInt()) + "%" + if (t.total > 0) " · " + num("%.1f".format(t.total / 1048576.0)) + " MB" else ""
-                            DlState.MUXING -> tr("জোড়া লাগানো হচ্ছে…", "Merging…")
+                            DlState.MUXING -> if (t.audioOnly) tr("MP3 বানানো হচ্ছে… ", "Converting to MP3… ") + num((t.progress * 100).toInt()) + "%" else tr("জোড়া লাগানো হচ্ছে…", "Merging…")
                             DlState.DONE -> tr("সম্পন্ন — গ্যালারিতে আছে", "Done — in your Gallery")
                             DlState.FAILED -> tr("ব্যর্থ", "Failed") + (t.error?.let { ": $it" } ?: "")
                             DlState.CANCELED -> tr("বাতিল", "Cancelled")
                         }
                         Text("$kind · $st", style = MaterialTheme.typography.bodySmall, color = if (t.state == DlState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                         if (t.state == DlState.RUNNING) LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                        if (t.state == DlState.MUXING) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        if (t.state == DlState.MUXING && !t.audioOnly) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
                     when (t.state) {
                         DlState.RUNNING, DlState.QUEUED, DlState.MUXING -> IconButton(onClick = { Downloads.cancel(t.key) }) { Icon(Icons.Rounded.Close, tr("বাতিল", "Cancel")) }

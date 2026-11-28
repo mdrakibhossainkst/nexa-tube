@@ -1,5 +1,11 @@
 package com.nexa.tube
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.nexa.tube.ui.components.GlassIconButton
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -105,6 +111,10 @@ class MainActivity : FragmentActivity() {
         // Used by the CI emulator test to take the same screenshots in light and dark mode.
         i.getStringExtra("nexaTheme")?.let { t ->
             runCatching { com.nexa.tube.data.ThemeMode.valueOf(t) }.getOrNull()?.let { m -> NexaApp.settings.update { it.copy(themeMode = m) } }
+        }
+        // Automated check (CI emulator): download one video as MP3 to prove the on-phone MP3 path.
+        i.getStringExtra("nexaTestMp3")?.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) }?.let { id ->
+            com.nexa.tube.download.Downloads.enqueue(id, "NexaTube MP3 check $id", "NexaTube", "", true, com.nexa.tube.download.Downloads.AUDIO_MP3)
         }
         i.getStringExtra("nexaLang")?.let { l -> if (l == "bn" || l == "en") NexaApp.settings.update { it.copy(language = l) } }
         i.getStringExtra("nexaTab")?.let { t ->
@@ -230,37 +240,56 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
                 containerColor = Color.Transparent,
                 topBar = {
                     if (showTopBar) Row(
-                        Modifier.fillMaxWidth().background(g.bar).statusBarsPadding().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.size(30.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.5).sp),
+                        Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, letterSpacing = (-0.4).sp),
                             color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { SearchCache.music = false; Nav.go(Screen.Search) }) { Icon(Icons.Rounded.Search, tr("খুঁজুন", "Search"), tint = MaterialTheme.colorScheme.onBackground) }
-                        IconButton(onClick = { Nav.go(Screen.Downloads) }) { Icon(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads"), tint = MaterialTheme.colorScheme.onBackground) }
-                        IconButton(onClick = { Nav.go(Screen.Settings) }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = MaterialTheme.colorScheme.onBackground) }
+                        GlassIconButton(Icons.Rounded.Cast, tr("টিভিতে দেখুন", "Cast to TV")) {
+                            if (PlayerController.now.value != null) { Nav.playerExpanded.value = true; Nav.castRequest.value = true }
+                            else Nav.toast.value = tr("আগে একটি ভিডিও চালান, তারপর Cast চাপুন", "Play a video first, then tap Cast")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(Icons.Rounded.Search, tr("খুঁজুন", "Search")) { SearchCache.music = false; Nav.go(Screen.Search) }
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(Icons.Rounded.Settings, tr("সেটিংস", "Settings")) { Nav.go(Screen.Settings) }
                     }
                 },
                 bottomBar = {
-                    Column {
-                        if (now != null && !isShorts) MiniPlayer()
+                    // Ember Glass: compact floating capsule, low on the screen, with the glass mini player above it.
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
+                        if (now != null && !isShorts && !expanded) { MiniPlayer(); Spacer(Modifier.height(8.dp)) }
                         val cs = MaterialTheme.colorScheme
-                        if (!isShorts) HorizontalDivider(thickness = 0.5.dp, color = cs.outlineVariant)
-                        NavigationBar(containerColor = if (isShorts) Color.Black else cs.background, tonalElevation = 0.dp) {
+                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(29.dp)
+                        Row(
+                            Modifier.fillMaxWidth().height(58.dp)
+                                .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                                .clip(shape).background(if (isShorts) Color(0xF0121212) else g.glass)
+                                .border(1.dp, if (isShorts) Color.White.copy(alpha = 0.12f) else g.glassLine, shape)
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             tabs.forEach { t ->
                                 val sel = Nav.stack.isEmpty() && Nav.tab.value == t.screen
-                                NavigationBarItem(
-                                    selected = sel, onClick = { Nav.go(t.screen) },
-                                    icon = { Icon(t.icon, null) }, label = { Text(t.label(), maxLines = 1, fontSize = 12.sp) },
-                                    colors = if (isShorts) NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color.Black, selectedTextColor = Color.White, indicatorColor = Color.White,
-                                        unselectedIconColor = Color.White.copy(alpha = 0.75f), unselectedTextColor = Color.White.copy(alpha = 0.75f),
-                                    ) else NavigationBarItemDefaults.colors(
-                                        selectedIconColor = cs.onSecondaryContainer, selectedTextColor = cs.onBackground, indicatorColor = cs.secondaryContainer,
-                                        unselectedIconColor = cs.onSurfaceVariant, unselectedTextColor = cs.onSurfaceVariant,
-                                    ),
-                                )
+                                val fg = when {
+                                    sel -> g.accent
+                                    isShorts -> Color.White.copy(alpha = 0.72f)
+                                    else -> cs.onSurfaceVariant
+                                }
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                                        .clickable { Nav.go(t.screen) }.semantics { contentDescription = t.label() },
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (sel) Box(Modifier.size(30.dp).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(g.glow, Color.Transparent)), androidx.compose.foundation.shape.CircleShape))
+                                        Icon(t.icon, null, Modifier.size(23.dp), tint = fg)
+                                    }
+                                    Text(t.label(), maxLines = 1, fontSize = 10.5.sp, color = fg,
+                                        fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium)
+                                }
                             }
                         }
                     }

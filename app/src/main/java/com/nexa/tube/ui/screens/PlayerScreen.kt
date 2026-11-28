@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -94,34 +96,46 @@ fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false) {
     )
 }
 
-/** Mini player bar shown above the bottom navigation. */
+/** Ember glass mini player floating above the capsule bottom bar (swipe up or tap = open, swipe down = close). */
 @Composable
 fun MiniPlayer(modifier: Modifier = Modifier) {
     val now by PlayerController.now.collectAsState()
     val n = now ?: return
     val prog by rememberProgress()
     val g = com.nexa.tube.ui.theme.LocalGlass.current
-    Column(
-        modifier.padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable { Nav.playerExpanded.value = true },
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier.fillMaxWidth().height(62.dp)
+            .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+            .clip(shape).background(g.glass).border(1.dp, g.glassLine, shape)
+            .clickable { Nav.playerExpanded.value = true }
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
+                    if (total < -40.dp.toPx()) Nav.playerExpanded.value = true
+                    else if (total > 40.dp.toPx()) PlayerController.stop()
+                }) { _, dy -> total += dy }
+            },
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(88.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))) {
+        Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(78.dp).height(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
                 if (!n.audioOnly && !n.loading && n.error == null) VideoSurface(Modifier.fillMaxSize())
-                else Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 10.dp)
+                else Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 12.dp)
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(n.deArrowTitle ?: n.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                Text(n.deArrowTitle ?: n.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = cs.onSurface)
                 Text(if (n.loading) tr("লোড হচ্ছে…", "Loading…") else n.error?.let { tr("চালানো যায়নি", "Couldn't play") } ?: n.item.channel,
-                    maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    maxLines = 1, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
             IconButton(onClick = { PlayerController.togglePlay() }) {
-                Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"))
+                Icon(if (prog.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("চালান/থামান", "Play/Pause"), tint = cs.onSurface, modifier = Modifier.size(28.dp))
             }
-            IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next")) }
-            IconButton(onClick = { PlayerController.stop() }) { Icon(Icons.Rounded.Close, tr("বন্ধ", "Close")) }
+            IconButton(onClick = { PlayerController.stop() }) { Icon(Icons.Rounded.Close, tr("বন্ধ", "Close"), tint = cs.onSurface) }
         }
-        if (prog.dur > 0) LinearProgressIndicator(progress = { prog.pos.toFloat() / prog.dur }, modifier = Modifier.fillMaxWidth().height(2.dp))
+        if (prog.dur > 0) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 18.dp).fillMaxWidth().height(2.dp).background(g.glassLine)) {
+            Box(Modifier.fillMaxWidth((prog.pos.toFloat() / prog.dur).coerceIn(0f, 1f)).fillMaxHeight().background(g.hGrad))
+        }
     }
 }
 
@@ -148,8 +162,20 @@ private fun VideoPlayerBody(n: NowPlaying, onFullscreen: (Boolean) -> Unit, onPi
     val queue by PlayerController.queue.collectAsState()
     val idx by PlayerController.index.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
+    val prog by rememberProgress()
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        VideoArea(n, false, onFullscreen, onPip, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        // Bigger video: nearly edge-to-edge (8 dp margins), rounded with the ember glow.
+        val vShape = RoundedCornerShape(22.dp)
+        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp).fillMaxWidth().aspectRatio(16f / 9.4f)
+            .shadow(18.dp, vShape, ambientColor = g.glow, spotColor = g.glow).clip(vShape).background(Color.Black)) {
+            VideoArea(n, false, onFullscreen, onPip, Modifier.fillMaxSize())
+        }
+        if (n.error == null) Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(num(formatDuration(prog.pos / 1000)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.weight(1f).padding(horizontal = 10.dp)) { SeekBar(prog, n.segments, n.info?.chapters.orEmpty(), onDark = false) {} }
+            Text(num(formatDuration(prog.dur / 1000)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { VideoInfo(n, extras) }
             item {
@@ -203,7 +229,10 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
         // channel row
         val cid = n.item.channelId ?: info?.channelId ?: extras?.channelId
         val chName = n.item.channel.ifBlank { extras?.channelName.orEmpty() }
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        val gl = com.nexa.tube.ui.theme.LocalGlass.current
+        Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(gl.glass)
+            .border(1.dp, gl.glassLine, RoundedCornerShape(18.dp)).padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Avatar(extras?.channelAvatar, chName, 40.dp)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = cid != null) { cid?.let { Nav.go(Screen.Channel(it, chName)) } }) {
                 Text(chName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = cs.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -211,17 +240,18 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
             }
             if (cid != null && !NexaApp.settings.value.kidsMode) {
                 val subbed = lib.subscriptions.any { it.id == cid }
-                if (subbed) FilledTonalButton(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar)) },
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface)) {
-                    Icon(Icons.Rounded.NotificationsNone, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("সাবস্ক্রাইব করা", "Subscribed"))
+                if (subbed) Row(Modifier.height(36.dp).clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh)
+                    .clickable { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar)) }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.NotificationsNone, null, Modifier.size(18.dp), tint = cs.onSurface); Spacer(Modifier.width(6.dp))
+                    Text(tr("সাবস্ক্রাইব করা", "Subscribed"), style = MaterialTheme.typography.labelLarge, color = cs.onSurface)
                 }
-                else Button(onClick = { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar, extras?.subscribersText)) },
-                    colors = ButtonDefaults.buttonColors(containerColor = cs.inverseSurface, contentColor = cs.inverseOnSurface)) { Text(tr("সাবস্ক্রাইব", "Subscribe")) }
+                else GradientButton(tr("সাবস্ক্রাইব", "Subscribe"), Modifier.height(36.dp)) { NexaApp.library.toggleSubscription(ChannelItem(cid, chName, extras?.channelAvatar, extras?.subscribersText)) }
             }
         }
         Spacer(Modifier.height(14.dp))
         // actions: horizontally scrolling pills like Flow / YouTube
-        androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val d = n.dislikes
             val fav = lib.favorites.any { it.id == n.item.id }
             item { ActionPill(if (fav) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, d?.likes?.let { num(compactNumber(it)) } ?: tr("লাইক", "Like"), active = fav) { NexaApp.library.toggleFavorite(n.item) } }
@@ -233,7 +263,7 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
         }
         if (!info?.description.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
-            GlassCard(Modifier.padding(horizontal = 12.dp).fillMaxWidth(), corner = 12.dp, padding = PaddingValues(12.dp), onClick = { descOpen = !descOpen }) {
+            GlassCard(Modifier.padding(horizontal = 14.dp).fillMaxWidth(), corner = 18.dp, padding = PaddingValues(14.dp), onClick = { descOpen = !descOpen }) {
                 Text(tr("বিবরণ", "Description"), style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
                 Spacer(Modifier.height(4.dp))
                 Text(info!!.description, style = MaterialTheme.typography.bodySmall, color = cs.onSurface, maxLines = if (descOpen) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
@@ -254,6 +284,8 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
     var controls by remember { mutableStateOf(true) }
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var sheet by remember { mutableStateOf<String?>(null) }
+    val castReq by Nav.castRequest
+    LaunchedEffect(castReq) { if (castReq && !fullscreen) { sheet = "cast"; Nav.castRequest.value = false } }
     val castOn by com.nexa.tube.cast.Cast.active.collectAsState()
     var gestureHint by remember { mutableStateOf<String?>(null) }
     var seekFlash by remember { mutableStateOf<String?>(null) }
@@ -341,7 +373,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
         }
 
         // Thin YouTube-style progress line along the bottom edge while the controls are hidden.
-        if (!controls && !fullscreen && n.error == null && prog.dur > 0) {
+        if (false && !controls && !fullscreen && n.error == null && prog.dur > 0) {
             val accent = MaterialTheme.colorScheme.primary
             Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp)) {
                 drawRect(Color.White.copy(alpha = 0.25f))
@@ -376,7 +408,8 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                 if (n.error == null) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     val chapter = n.info?.chapters?.lastOrNull { it.startSec * 1000L <= prog.pos }
                     if (chapter != null) Text(chapter.title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                    SeekBar(prog, n.segments, n.info?.chapters.orEmpty()) { lastTouch = System.currentTimeMillis() }
+                    // Normal mode: the Ember seek bar sits under the video (always visible). Fullscreen: inside the video.
+                    if (fullscreen) SeekBar(prog, n.segments, n.info?.chapters.orEmpty()) { lastTouch = System.currentTimeMillis() }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(num(formatDuration(prog.pos / 1000)) + " / " + num(formatDuration(prog.dur / 1000)), color = Color.White, style = MaterialTheme.typography.labelSmall)
                         if (prog.speed != 1f) Text("  " + num(prog.speed.toString()) + "x", color = Color.White, style = MaterialTheme.typography.labelSmall)
@@ -399,12 +432,16 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
 
 /** Thin seek bar like the original YouTube app: 3 dp line, small round thumb, grows while dragging. */
 @Composable
-private fun SeekBar(prog: Progress, segments: List<Segment>, chapters: List<Chapter>, onTouch: () -> Unit) {
+private fun SeekBar(prog: Progress, segments: List<Segment>, chapters: List<Chapter>, onDark: Boolean = true, onTouch: () -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val dur = prog.dur.coerceAtLeast(1)
     val value = (dragging ?: (prog.pos.toFloat() / dur)).coerceIn(0f, 1f)
     val buffered = (prog.buffered.toFloat() / dur).coerceIn(0f, 1f)
-    val accent = MaterialTheme.colorScheme.primary
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    val accent = g.accent
+    val track = if (onDark) Color.White.copy(alpha = 0.3f) else cs.onSurface.copy(alpha = 0.14f)
+    val buf = if (onDark) Color.White.copy(alpha = 0.5f) else cs.onSurface.copy(alpha = 0.24f)
     val segColor = Color(0xFFFFD600)
     Box(Modifier.fillMaxWidth().height(24.dp)
         .pointerInput(dur) {
@@ -417,19 +454,24 @@ private fun SeekBar(prog: Progress, segments: List<Segment>, chapters: List<Chap
                 onDragCancel = { dragging = null },
             ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f); onTouch() }
         }) {
-        Canvas(Modifier.fillMaxWidth().height(14.dp).align(Alignment.Center)) {
+        Canvas(Modifier.fillMaxWidth().height(24.dp).align(Alignment.Center)) {
             val h = if (dragging != null) 5.dp.toPx() else 3.dp.toPx()
             val y = (size.height - h) / 2
-            fun bar(c: Color, from: Float, to: Float) = drawRect(c, topLeft = Offset(from * size.width, y), size = androidx.compose.ui.geometry.Size(((to - from) * size.width).coerceAtLeast(0f), h))
-            bar(Color.White.copy(alpha = 0.3f), 0f, 1f)
-            bar(Color.White.copy(alpha = 0.5f), 0f, buffered)
-            bar(accent, 0f, value)
+            val r = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2)
+            fun bar(c: Color, from: Float, to: Float) = drawRoundRect(c, topLeft = Offset(from * size.width, y), size = androidx.compose.ui.geometry.Size(((to - from) * size.width).coerceAtLeast(0f), h), cornerRadius = r)
+            bar(track, 0f, 1f)
+            bar(buf, 0f, buffered)
+            drawRoundRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(g.g1, g.g2), 0f, (value * size.width).coerceAtLeast(1f)),
+                topLeft = Offset(0f, y), size = androidx.compose.ui.geometry.Size(value * size.width, h), cornerRadius = r)
             for (sg in segments) bar(segColor, sg.startMs.toFloat() / dur, sg.endMs.toFloat() / dur)
             for (c in chapters.drop(1)) {
                 val x = c.startSec * 1000f / dur * size.width
-                drawRect(Color.Black, topLeft = Offset(x - 1f, y), size = androidx.compose.ui.geometry.Size(2f, h))
+                drawRect(if (onDark) Color.Black else cs.background, topLeft = Offset(x - 1f, y), size = androidx.compose.ui.geometry.Size(2f, h))
             }
-            drawCircle(accent, radius = if (dragging != null) 8.dp.toPx() else 6.dp.toPx(), center = Offset(value * size.width, size.height / 2))
+            val center = Offset(value * size.width, size.height / 2)
+            // glowing dot
+            drawCircle(accent.copy(alpha = 0.28f), radius = if (dragging != null) 12.dp.toPx() else 9.5.dp.toPx(), center = center)
+            drawCircle(accent, radius = if (dragging != null) 7.dp.toPx() else 5.5.dp.toPx(), center = center)
         }
     }
 }

@@ -6,6 +6,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -16,40 +18,50 @@ import com.nexa.tube.data.Palette
 import com.nexa.tube.data.ThemeMode
 
 /**
- * NexaTube look: a clean YouTube-style Material 3 theme (Flow-like). Neutral
- * near-black / white surfaces, grey secondary text and one accent colour per
- * palette. Every text/background pair here was checked for at least 4.5:1
- * contrast in both dark and light mode.
+ * NexaTube "Ember Glass" look (owner's pick, 2026-11-28):
+ *  - navy-black dark (#0B0D14) / soft grey-white light (#F2F3F8)
+ *  - frosted "glass" cards, chips and a floating capsule bottom bar
+ *  - logo red → orange gradient for selected chips, buttons and progress
+ * White text on the gradient (#D3123A → #C2410C) is ≥ 4.6:1.
  */
-data class Accent(val dark: Color, val light: Color)
+data class Accent(val dark: Color, val light: Color, val g1: Color, val g2: Color)
 
 fun accentOf(p: Palette): Accent = when (p) {
-    Palette.CORAL -> Accent(Color(0xFFFF5C57), Color(0xFFC4141B))      // NexaTube red (default)
-    Palette.OCEAN -> Accent(Color(0xFF6CA8FF), Color(0xFF1957C9))
-    Palette.FOREST -> Accent(Color(0xFF4CD39A), Color(0xFF0E7A55))
-    Palette.LAVENDER -> Accent(Color(0xFFB39DFF), Color(0xFF5B3FD0))
-    Palette.SUNSET -> Accent(Color(0xFFFFA45C), Color(0xFFB0480C))
+    Palette.CORAL -> Accent(Color(0xFFFF3D5A), Color(0xFFD3123A), Color(0xFFD3123A), Color(0xFFC2410C))   // Ember (default)
+    Palette.OCEAN -> Accent(Color(0xFF6CA8FF), Color(0xFF1957C9), Color(0xFF1957C9), Color(0xFF0E6E8C))
+    Palette.FOREST -> Accent(Color(0xFF4CD39A), Color(0xFF0E7A55), Color(0xFF0E7A55), Color(0xFF2F6B12))
+    Palette.LAVENDER -> Accent(Color(0xFFB39DFF), Color(0xFF5B3FD0), Color(0xFF5B3FD0), Color(0xFF8E2FB0))
+    Palette.SUNSET -> Accent(Color(0xFFFFA45C), Color(0xFFB0480C), Color(0xFFB0480C), Color(0xFFB4162E))
 }
 
 /** Brand red for marks that stay red in every theme (LIVE badge, logo). */
 val NexaRed = Color(0xFFE5191F)
 
-/** Solid theme-aware colours (the old translucent "glass" look is gone). */
-data class Glass(val bgTop: Color, val bgBottom: Color, val card: Color, val cardBorder: Color, val bar: Color, val isDark: Boolean)
+/**
+ * Ember Glass tokens. [glass] = frosted card / chip / bar fill, [glassLine] = its 1 dp border,
+ * [grad] = the red → orange accent gradient (white text on it), [glow] = soft accent glow.
+ */
+data class Glass(
+    val bgTop: Color, val bgBottom: Color, val card: Color, val cardBorder: Color, val bar: Color, val isDark: Boolean,
+    val glass: Color = card, val glassLine: Color = cardBorder, val glow: Color = Color.Transparent,
+    val g1: Color = NexaRed, val g2: Color = NexaRed, val accent: Color = NexaRed,
+) {
+    val grad: Brush get() = Brush.linearGradient(listOf(g1, g2), start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY))
+    val hGrad: Brush get() = Brush.horizontalGradient(listOf(g1, g2))
+}
 
 val LocalGlass = staticCompositionLocalOf { Glass(Color.White, Color.White, Color(0xFFF2F2F2), Color(0xFFE0E0E0), Color.White, false) }
 
 /**
- * App font: Roboto is bundled inside the app (res/font, SIL OFL 1.1), so the English UI looks the same
- * on every phone — some phones (e.g. Samsung with a custom font style) would otherwise show their own
- * handwritten-style system font. Scripts Roboto does not cover (Bengali, Hindi, …) fall back to the
- * phone's own font for those letters automatically.
+ * App font "NexaTube Sans": Outfit (OFL) for Latin + Hind Siliguri (OFL) for Bengali, merged into one
+ * font file per weight, bundled in res/font. Same look on every phone (Samsung font styles can't replace
+ * it) and Bengali titles / the Bengali option render cleanly with matching weights.
  */
 val NexaFont: FontFamily = FontFamily(
-    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_regular, FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_medium, FontWeight.Medium),
-    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_semibold, FontWeight.SemiBold),
-    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_bold, FontWeight.Bold),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_medium, FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_semibold, FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_bold, FontWeight.Bold),
 )
 
 private fun nexaTypography(f: FontFamily): Typography {
@@ -58,16 +70,16 @@ private fun nexaTypography(f: FontFamily): Typography {
         displayLarge = m.displayLarge.copy(fontFamily = f),
         displayMedium = m.displayMedium.copy(fontFamily = f),
         displaySmall = m.displaySmall.copy(fontFamily = f),
-        headlineLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp),
-        headlineMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp),
+        headlineLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.3).sp),
+        headlineMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
         headlineSmall = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-        titleLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-        titleMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 23.sp),
+        titleLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 25.sp),
+        titleMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 23.sp),
         titleSmall = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp),
         bodyLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp),
         bodyMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
         bodySmall = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
-        labelLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+        labelLarge = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
         labelMedium = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
         labelSmall = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
     )
@@ -81,54 +93,60 @@ fun NexaTheme(mode: ThemeMode, palette: Palette, content: @Composable () -> Unit
     val dark = isAppDark(mode)
     val a = accentOf(palette)
     val scheme = if (dark) darkColorScheme(
-        primary = a.dark, onPrimary = Color(0xFF140404),
-        primaryContainer = Color(0xFF303030), onPrimaryContainer = Color(0xFFF1F1F1),
-        secondary = Color(0xFFDADADA), onSecondary = Color(0xFF0F0F0F),
-        secondaryContainer = Color(0xFF303030), onSecondaryContainer = Color(0xFFF1F1F1),
-        tertiary = a.dark, onTertiary = Color(0xFF140404),
-        background = Color(0xFF0F0F0F), onBackground = Color(0xFFF1F1F1),
-        surface = Color(0xFF0F0F0F), onSurface = Color(0xFFF1F1F1),
-        surfaceVariant = Color(0xFF272727), onSurfaceVariant = Color(0xFFAAAAAA),
+        primary = a.dark, onPrimary = Color(0xFF140406),
+        primaryContainer = Color(0xFF2A1C26), onPrimaryContainer = Color(0xFFF4F5FA),
+        secondary = Color(0xFFD9DCE8), onSecondary = Color(0xFF0B0D14),
+        secondaryContainer = Color(0xFF232736), onSecondaryContainer = Color(0xFFF4F5FA),
+        tertiary = Color(0xFFFF8A3D), onTertiary = Color(0xFF140406),
+        background = Color(0xFF0B0D14), onBackground = Color(0xFFF4F5FA),
+        surface = Color(0xFF0B0D14), onSurface = Color(0xFFF4F5FA),
+        surfaceVariant = Color(0xFF1A1D29), onSurfaceVariant = Color(0xFFA9AEC0),
         surfaceTint = Color.Transparent,
-        surfaceContainerLowest = Color(0xFF0A0A0A), surfaceContainerLow = Color(0xFF161616),
-        surfaceContainer = Color(0xFF1C1C1C), surfaceContainerHigh = Color(0xFF272727), surfaceContainerHighest = Color(0xFF313131),
-        surfaceBright = Color(0xFF313131), surfaceDim = Color(0xFF0F0F0F),
-        inverseSurface = Color(0xFFF1F1F1), inverseOnSurface = Color(0xFF0F0F0F), inversePrimary = a.light,
-        outline = Color(0xFF5A5A5A), outlineVariant = Color(0xFF303030),
+        surfaceContainerLowest = Color(0xFF07080D), surfaceContainerLow = Color(0xFF12141D),
+        surfaceContainer = Color(0xFF171A24), surfaceContainerHigh = Color(0xFF1F2330), surfaceContainerHighest = Color(0xFF282C3B),
+        surfaceBright = Color(0xFF282C3B), surfaceDim = Color(0xFF0B0D14),
+        inverseSurface = Color(0xFFF4F5FA), inverseOnSurface = Color(0xFF0B0D14), inversePrimary = a.light,
+        outline = Color(0xFF5A6075), outlineVariant = Color(0xFF262A38),
         error = Color(0xFFFF6B6B), onError = Color(0xFF1A0000),
         scrim = Color.Black,
     ) else lightColorScheme(
         primary = a.light, onPrimary = Color.White,
-        primaryContainer = Color(0xFFE5E5E5), onPrimaryContainer = Color(0xFF0F0F0F),
-        secondary = Color(0xFF272727), onSecondary = Color.White,
-        secondaryContainer = Color(0xFFE5E5E5), onSecondaryContainer = Color(0xFF0F0F0F),
-        tertiary = a.light, onTertiary = Color.White,
-        background = Color.White, onBackground = Color(0xFF0F0F0F),
-        surface = Color.White, onSurface = Color(0xFF0F0F0F),
-        surfaceVariant = Color(0xFFF2F2F2), onSurfaceVariant = Color(0xFF606060),
+        primaryContainer = Color(0xFFFBE3E7), onPrimaryContainer = Color(0xFF10121A),
+        secondary = Color(0xFF2A2E3B), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE6E8F0), onSecondaryContainer = Color(0xFF10121A),
+        tertiary = Color(0xFFD9420F), onTertiary = Color.White,
+        background = Color(0xFFF2F3F8), onBackground = Color(0xFF10121A),
+        surface = Color(0xFFF2F3F8), onSurface = Color(0xFF10121A),
+        surfaceVariant = Color(0xFFE8EAF1), onSurfaceVariant = Color(0xFF545A6D),
         surfaceTint = Color.Transparent,
-        surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8F8F8),
-        surfaceContainer = Color(0xFFF2F2F2), surfaceContainerHigh = Color(0xFFEBEBEB), surfaceContainerHighest = Color(0xFFE5E5E5),
-        surfaceBright = Color.White, surfaceDim = Color(0xFFE5E5E5),
-        inverseSurface = Color(0xFF0F0F0F), inverseOnSurface = Color.White, inversePrimary = a.dark,
-        outline = Color(0xFF9E9E9E), outlineVariant = Color(0xFFE0E0E0),
+        surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFAFAFD),
+        surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFEDEEF4), surfaceContainerHighest = Color(0xFFE4E6EE),
+        surfaceBright = Color.White, surfaceDim = Color(0xFFE4E6EE),
+        inverseSurface = Color(0xFF10121A), inverseOnSurface = Color.White, inversePrimary = a.dark,
+        outline = Color(0xFF9096A8), outlineVariant = Color(0xFFDDE0E9),
         error = Color(0xFFC62828), onError = Color.White,
         scrim = Color.Black,
     )
-    val glass = Glass(
-        bgTop = scheme.background, bgBottom = scheme.background,
-        card = scheme.surfaceContainer, cardBorder = scheme.outlineVariant,
-        bar = scheme.background, isDark = dark,
+    val glass = if (dark) Glass(
+        bgTop = Color(0xFF0B0D14), bgBottom = Color(0xFF0B0D14), card = Color(0xFF171A24), cardBorder = Color(0x1AFFFFFF),
+        bar = Color(0xF01A1D29), isDark = true,
+        glass = Color(0xF01A1D29), glassLine = Color(0x1AFFFFFF), glow = a.dark.copy(alpha = 0.22f),
+        g1 = a.g1, g2 = a.g2, accent = a.dark,
+    ) else Glass(
+        bgTop = Color(0xFFF2F3F8), bgBottom = Color(0xFFF2F3F8), card = Color.White, cardBorder = Color(0x1410121A),
+        bar = Color(0xF5FFFFFF), isDark = false,
+        glass = Color(0xF5FFFFFF), glassLine = Color(0x1410121A), glow = a.light.copy(alpha = 0.14f),
+        g1 = a.g1, g2 = a.g2, accent = a.light,
     )
     CompositionLocalProvider(LocalGlass provides glass) {
         MaterialTheme(
             colorScheme = scheme, typography = nexaTypography(NexaFont),
             shapes = Shapes(
-                extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp),
-                medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(28.dp),
+                extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
+                medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(28.dp),
             ),
         ) {
-            // Every screen inherits readable text colour from here (fixes black text on dark screens).
+            // Every screen inherits readable text colour from here.
             Surface(color = scheme.background, contentColor = scheme.onBackground, content = content)
         }
     }

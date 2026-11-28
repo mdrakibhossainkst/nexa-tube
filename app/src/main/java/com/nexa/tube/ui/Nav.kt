@@ -29,6 +29,8 @@ object Nav {
     val menuFor = mutableStateOf<VideoItem?>(null)
     val playlistPickerFor = mutableStateOf<VideoItem?>(null)
     val toast = mutableStateOf<String?>(null)
+    /** Top-bar Cast button asks the open player to show its Cast sheet. */
+    val castRequest = mutableStateOf(false)
 
     val current: Screen get() = stack.lastOrNull() ?: tab.value
 

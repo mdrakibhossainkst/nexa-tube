@@ -1,6 +1,7 @@
 package com.nexa.tube.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexa.tube.NexaApp
@@ -81,14 +83,15 @@ fun HomeScreen(contentPadding: PaddingValues) {
 
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load(force = true) }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = state, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+            if (!settings.kidsMode) item { SubscriptionCircles(lib.subscriptions) }
             if (!settings.kidsMode) item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { Pill(tr("সব", "All"), topic == null, { HomeCache.topic = null }) }
+                LazyRow(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { Pill(tr("আপনার জন্য", "For you"), topic == null, { HomeCache.topic = null }) }
                     items(topics, key = { it.third }) { (bn, en, q) -> Pill(tr(bn, en), topic == q, { HomeCache.topic = q }) }
                 }
             }
             if (settings.kidsMode) item {
-                GlassCard(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth()) {
+                GlassCard(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth()) {
                     Text(tr("কিডস মোড চালু আছে", "Kids mode is on"), style = MaterialTheme.typography.titleSmall)
                     val used = (NexaApp.settings.kidsUsedTodayMs() / 60000).toInt()
                     Text(tr("আজ দেখা হয়েছে ${num(used)} / ${num(settings.kidsLimitMin)} মিনিট", "Watched today: $used / ${settings.kidsLimitMin} min"),
@@ -96,33 +99,35 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 }
             }
             val history = lib.history.filter { !it.item.isMusic && !it.item.isShort }
-            if (topic == null && history.isNotEmpty() && !settings.kidsMode) {
-                item {
-                    Row(Modifier.fillMaxWidth().clickable { Nav.go(com.nexa.tube.ui.Screen.History) }.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.PlayCircle, null, Modifier.size(24.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(tr("আবার দেখুন", "Continue watching"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
-                    }
-                }
-                item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-                        items(history.take(12), key = { it.item.id }) { h ->
-                            Column(Modifier.width(260.dp)) {
-                                VideoCardMini(h.item, if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else 0f) { PlayerController.play(h.item); Nav.playerExpanded.value = true }
-                            }
-                        }
-                    }
-                }
-            }
-            val list = if (topic == null) feed else topicFeed
+            val list = (if (topic == null) feed else topicFeed)?.filter { it.id !in lib.hiddenIds }
+            val play: (VideoItem) -> Unit = { v -> PlayerController.play(v); Nav.playerExpanded.value = true }
             when {
                 list == null && error == null -> item { Loading() }
                 error != null && list.isNullOrEmpty() -> item { ErrorBox(error!!) { load(force = true) } }
                 list.isNullOrEmpty() -> item { EmptyState(Icons.Rounded.VideoLibrary, tr("কিছু পাওয়া যায়নি", "Nothing here yet")) }
-                else -> items(list.filter { it.id !in lib.hiddenIds }, key = { "h" + it.id }) { v ->
-                    VideoCard(v, onClick = { PlayerController.play(v); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v })
+                else -> {
+                    val all = list.orEmpty()
+                    val first = all.first()
+                    item(key = "h" + first.id) { VideoCard(first, onClick = { play(first) }, onMenu = { Nav.menuFor.value = first }) }
+                    if (topic == null && history.isNotEmpty() && !settings.kidsMode) {
+                        item {
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("আবার দেখুন", "Continue watching"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                                Text(tr("সব দেখুন", "See all"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { Nav.go(com.nexa.tube.ui.Screen.History) })
+                            }
+                        }
+                        item {
+                            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 16.dp)) {
+                                items(history.take(12), key = { it.item.id }) { h ->
+                                    VideoCardMiniEmber(h.item, if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else 0f) { play(h.item) }
+                                }
+                            }
+                        }
+                    }
+                    items(all.drop(1), key = { "h" + it.id }) { v ->
+                        VideoCard(v, onClick = { play(v) }, onMenu = { Nav.menuFor.value = v })
+                    }
                 }
             }
         }
@@ -147,3 +152,32 @@ fun VideoCardMini(v: VideoItem, progress: Float, onClick: () -> Unit) {
     }
 }
 
+/** Instagram-style row of subscribed-channel circles (gradient ring) at the top of Home; first circle imports. */
+@Composable
+fun SubscriptionCircles(subs: List<com.nexa.tube.data.ChannelItem>) {
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
+    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(subs.take(30), key = { "sc" + it.id }) { c ->
+            Column(Modifier.width(66.dp).clickable { Nav.go(com.nexa.tube.ui.Screen.Channel(c.id, c.name)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.grad).padding(2.5.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(cs.background).padding(2.5.dp), contentAlignment = Alignment.Center) {
+                    Avatar(c.avatar, c.name, 54.dp)
+                }
+                Text(c.name.substringBefore(' ').take(10), style = MaterialTheme.typography.labelMedium, color = cs.onBackground, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        item(key = "sc+") {
+            Column(Modifier.width(66.dp).clickable(onClick = importSubs), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.glass)
+                    .border(1.dp, g.glassLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, tr("সাবস্ক্রিপশন আনুন", "Import subscriptions"), tint = cs.primary, modifier = Modifier.size(28.dp))
+                }
+                Text(if (subs.isEmpty()) tr("আনুন", "Import") else tr("আরও", "Add"), style = MaterialTheme.typography.labelMedium, color = cs.onBackground,
+                    maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}

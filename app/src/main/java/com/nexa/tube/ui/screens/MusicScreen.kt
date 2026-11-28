@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexa.tube.NexaApp
@@ -79,19 +80,50 @@ fun MusicScreen(contentPadding: PaddingValues) {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val cs = MaterialTheme.colorScheme
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.primary).clickable {
+            // Ember "Made for you" hero: gradient card with a white play disc (shuffles your quick picks).
+            val g = com.nexa.tube.ui.theme.LocalGlass.current
+            val playMix = {
+                val q = quick.orEmpty().ifEmpty { lib.favorites.filter { it.isMusic } }
+                if (q.isNotEmpty()) { PlayerController.playList(q.shuffled(), 0, audio = true); Nav.playerExpanded.value = true }
+                else Nav.toast(tr("একটু অপেক্ষা করুন, গান লোড হচ্ছে", "One moment, songs are loading"))
+            }
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(g.grad)
+                .clickable { playMix() }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("আপনার জন্য বানানো", "Made for you"), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+                    Text(tr("ডেইলি মিক্স", "Daily Mix"), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                    val names = quick.orEmpty().map { it.channel }.filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
+                    if (names.isNotBlank()) Text(names, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.size(54.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.PlayArrow, tr("চালান", "Play"), tint = g.g1, modifier = Modifier.size(32.dp))
+                }
+            }
+        }
+        item {
+            // 2-column glass tiles
+            val tiles = listOf<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>>(
+                Triple(Icons.Rounded.Favorite, tr("পছন্দের গান", "Liked music")) { Nav.go(Screen.Favorites) },
+                Triple(Icons.Rounded.Shuffle, tr("শাফল", "Shuffle")) {
                     val q = quick.orEmpty().ifEmpty { lib.favorites.filter { it.isMusic } }
                     if (q.isNotEmpty()) { PlayerController.playList(q.shuffled(), 0, audio = true); Nav.playerExpanded.value = true }
-                }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Shuffle, null, tint = cs.onPrimary); Spacer(Modifier.width(10.dp))
-                    Text(tr("শাফল চালান", "Shuffle play"), color = cs.onPrimary, style = MaterialTheme.typography.titleSmall)
-                }
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).clickable { Nav.go(Screen.Favorites) }
-                    .padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Favorite, null, tint = cs.onSurface); Spacer(Modifier.width(10.dp))
-                    Text(tr("পছন্দের গান", "Liked music"), color = cs.onSurface, style = MaterialTheme.typography.titleSmall)
+                },
+                Triple(Icons.Rounded.History, tr("শোনার ইতিহাস", "Listening history")) { Nav.go(Screen.History) },
+                Triple(Icons.Rounded.Download, tr("ডাউনলোড", "Downloads")) { Nav.go(Screen.Downloads) },
+            )
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                tiles.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (icon, label, go) ->
+                            GlassCard(Modifier.weight(1f), corner = 18.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp), onClick = go) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(icon, null, tint = com.nexa.tube.ui.theme.LocalGlass.current.accent, modifier = Modifier.size(22.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -107,7 +139,7 @@ fun MusicScreen(contentPadding: PaddingValues) {
         quick?.takeIf { it.isNotEmpty() }?.let { q ->
             item { SectionTitle(tr("দ্রুত বাছাই", "Quick picks")) { TextButton(onClick = { PlayerController.playList(q, 0, audio = true); Nav.playerExpanded.value = true }) { Text(tr("সব চালান", "Play all")) } } }
             items(q.take(8), key = { "qp" + it.id }) { v ->
-                VideoRow(v, onClick = { PlayerController.playList(q, q.indexOf(v), audio = true); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v }, square = true)
+                SongRow(v, onPlay = { PlayerController.playList(q, q.indexOf(v), audio = true); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v })
             }
         }
         when {
@@ -129,10 +161,28 @@ fun MusicScreen(contentPadding: PaddingValues) {
 private fun SongCard(title: String, subtitle: String, thumb: String?, busy: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         androidx.compose.foundation.layout.Box {
-            Thumb(thumb, Modifier.size(150.dp), corner = 10.dp)
+            Thumb(thumb, Modifier.size(150.dp), corner = 18.dp)
             if (busy) CircularProgressIndicator(Modifier.align(androidx.compose.ui.Alignment.Center))
         }
         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 6.dp))
         Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Ember list row: square art, title / artist, round gradient play button. */
+@Composable
+private fun SongRow(v: VideoItem, onPlay: () -> Unit, onMenu: () -> Unit) {
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(onClick = onPlay).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Thumb(v.thumbnail, Modifier.size(52.dp), corner = 12.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(v.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = cs.onBackground)
+            Text(v.channel, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        }
+        IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreVert, tr("আরও", "More"), tint = cs.onSurfaceVariant) }
+        Box(Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.grad).clickable(onClick = onPlay), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.PlayArrow, tr("চালান", "Play"), tint = Color.White, modifier = Modifier.size(22.dp))
+        }
     }
 }

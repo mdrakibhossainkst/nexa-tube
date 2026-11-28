@@ -52,7 +52,9 @@ class LiveApiTest {
         val vids = listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk", "9bZkp7q19f0", "JGwWNGJdvx8", "XqZsoesa55w")
         var ok = 0
         for (vid in vids) {
-            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("range full $vid: player failed: ${it.message}"); continue }
+            val res = runCatching { InnerTube.player(vid) }
+            val info = res.getOrNull()
+            if (info == null) { println("range full $vid: player failed: ${res.exceptionOrNull()?.message}"); continue }
             val picks = listOfNotNull(StreamPicker.bestVideo(info, 1080), StreamPicker.bestVideo(info, 720), StreamPicker.bestAudio(info))
             var good = picks.isNotEmpty()
             val codes = mutableListOf<String>()

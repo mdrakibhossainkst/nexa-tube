@@ -61,7 +61,7 @@ data class DownloadTask(
  * Downloads straight into the phone's shared media collections, so files show up in
  * the Gallery / music apps right away:
  *   video  -> Movies/NexaTube  (MP4: H.264 video + AAC audio, merged on the phone)
- *   audio  -> Music/NexaTube   (M4A: AAC audio)
+ *   audio  -> Music/NexaTube   (MP3 by default, encoded on the phone; or M4A/AAC as-is)
  */
 object Downloads {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -71,6 +71,10 @@ object Downloads {
     private val jobs = HashMap<String, Job>()
     private val index by lazy { File(ctx.filesDir, "downloads.json") }
     private val sem = kotlinx.coroutines.sync.Semaphore(2)
+
+    /** For audio tasks [DownloadTask.height] picks the format. */
+    const val AUDIO_MP3 = 0
+    const val AUDIO_M4A = 1
 
     fun init(context: Context) {
         if (::ctx.isInitialized) return
@@ -128,8 +132,15 @@ object Downloads {
                     if (t.audioOnly) {
                         val a = StreamPicker.bestM4a(info) ?: StreamPicker.bestAudio(info) ?: error("No audio stream")
                         val f = File(tmpDir, "${t.key}.m4a"); parts += f
-                        fetch(info, a.url, a.contentLength, f, t.key, 0f, 1f)
-                        val uri = publish(f, "$safe.m4a", "audio/mp4", audio = true, t)
+                        val asM4a = t.height == AUDIO_M4A
+                        fetch(info, a.url, a.contentLength, f, t.key, 0f, if (asM4a) 1f else 0.6f)
+                        val uri = if (asM4a) publish(f, "$safe.m4a", "audio/mp4", audio = true, t) else {
+                            // Real MP3: decode on the phone and encode with the bundled LAME (jump3r) encoder.
+                            upd(t.key) { it.copy(state = DlState.MUXING) }
+                            val mp3 = File(tmpDir, "${t.key}.mp3"); parts += mp3
+                            Mp3Encoder.transcode(f, mp3, t.title, t.channel) { p -> upd(t.key) { it.copy(progress = 0.6f + 0.4f * p) } }
+                            publish(mp3, "$safe.mp3", "audio/mpeg", audio = true, t)
+                        }
                         upd(t.key) { it.copy(state = DlState.DONE, progress = 1f, uri = uri.toString()) }
                     } else {
                         val v = StreamPicker.bestVideo(info, t.height, mp4Only = true)
