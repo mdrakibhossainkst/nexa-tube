@@ -23,13 +23,13 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/home-dark.jpg" width="230" alt="NexaTube home feed with subscribed-channel circles, dark theme">
+  <img src="assets/readme/screens/home-dark.webp" width="250" alt="Home feed under the frosted Liquid Glass top bar, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/mini-player.jpg" width="230" alt="Floating mini player docked above the tab bar while browsing">
+  <img src="assets/readme/screens/player-dark.webp" width="250" alt="Video player with the glass channel card and round action buttons">
   &nbsp;
-  <img src="assets/readme/screens/music-dark.jpg" width="230" alt="Music tab with Daily Mix and quick picks">
+  <img src="assets/readme/screens/mini-player.webp" width="250" alt="Glass mini player floating above the tab bar while browsing">
 </p>
-<p align="center"><sub>Home &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Music</sub></p>
+<p align="center"><sub>Home &nbsp;·&nbsp; Player &nbsp;·&nbsp; Mini player</sub></p>
 
 <br>
 
@@ -56,25 +56,25 @@
 
 ## Screenshots
 
-The same Ember Glass look on every screen, in dark and light.
+The new Liquid Glass look on every screen, in dark and light — real background blur on Android 12 and newer.
 
 <p align="center">
-  <img src="assets/readme/screens/home-light.jpg" width="230" alt="Home feed in the light theme">
+  <img src="assets/readme/screens/subs-light.webp" width="250" alt="Subscriptions in the light theme, with Import from YouTube">
   &nbsp;
-  <img src="assets/readme/screens/settings-light.jpg" width="230" alt="Settings in the light theme">
+  <img src="assets/readme/screens/music-dark.webp" width="250" alt="Music tab with Daily Mix and quick picks">
   &nbsp;
-  <img src="assets/readme/screens/settings-dark.jpg" width="230" alt="Settings in the dark theme, grouped sections">
+  <img src="assets/readme/screens/settings-dark.webp" width="250" alt="Settings in the dark theme, grouped sections">
 </p>
-<p align="center"><sub>Light theme &nbsp;·&nbsp; Settings</sub></p>
+<p align="center"><sub>Light theme &nbsp;·&nbsp; Music &nbsp;·&nbsp; Settings</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/library-dark.jpg" width="230" alt="Library with history, liked videos, downloads and playlists">
+  <img src="assets/readme/screens/library-light.webp" width="250" alt="Library with Import from YouTube, history, downloads and playlists">
   &nbsp;
-  <img src="assets/readme/screens/downloads.jpg" width="230" alt="Downloads screen with live progress">
+  <img src="assets/readme/screens/notification.webp" width="250" alt="Media notification with picture, play/pause, next and previous">
   &nbsp;
-  <img src="assets/readme/screens/about-dark.jpg" width="230" alt="About screen">
+  <img src="assets/readme/screens/about-dark.webp" width="250" alt="About screen">
 </p>
-<p align="center"><sub>Library &nbsp;·&nbsp; Downloads &nbsp;·&nbsp; About</sub></p>
+<p align="center"><sub>Library &nbsp;·&nbsp; Media notification &nbsp;·&nbsp; About</sub></p>
 
 ## Features
 
@@ -85,7 +85,9 @@ The same Ember Glass look on every screen, in dark and light.
       <b>A better player</b>
       <ul>
         <li>No ads before, during or after videos</li>
-        <li>Starts in 1080p on Wi-Fi and 720p on mobile data — change quality any time while watching</li>
+        <li>Smooth streaming: plays in small pieces with a big buffer, and <b>Auto</b> quality follows your connection</li>
+        <li>Starts at up to 1080p on Wi-Fi and 720p on mobile data — or pick a fixed quality any time</li>
+        <li>Dubbed videos: choose the audio language — always starts in the original</li>
         <li>Speed 0.25×–2×, chapters, subtitles, sleep timer</li>
         <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
         <li>Picture-in-picture</li>
@@ -95,9 +97,9 @@ The same Ember Glass look on every screen, in dark and light.
       <img src="assets/readme/icons/mini.svg" width="36" alt=""><br>
       <b>Mini player and background play</b>
       <ul>
-        <li>Swipe the player down — the video keeps playing in a floating window above the tab bar</li>
-        <li>Tap to open it again, drag it to another corner, × to close</li>
-        <li>Keeps playing when you leave the app or lock the screen</li>
+        <li>Swipe the player down — the video keeps playing in a glass mini player above the tab bar</li>
+        <li>Tap or swipe up to open it again, swipe down or × to close</li>
+        <li>Keeps playing when you leave the app or lock the screen, with a media notification and lock-screen controls (picture, title, play/pause, next, previous)</li>
         <li>Audio-only mode to save data</li>
       </ul>
     </td>
@@ -109,7 +111,7 @@ The same Ember Glass look on every screen, in dark and light.
       <ul>
         <li>Videos up to 1080p, saved straight to your Gallery (Movies/NexaTube)</li>
         <li>Any video as MP3 — or M4A — in Music/NexaTube</li>
-        <li>Live progress in the notification: %, MB, speed, Pause and Cancel</li>
+        <li>Live progress in the notification with the NexaTube icon in the status bar: %, MB, speed, Pause and Cancel</li>
         <li>Resumes by itself after a network drop · Retry on failure</li>
       </ul>
     </td>
@@ -117,8 +119,8 @@ The same Ember Glass look on every screen, in dark and light.
       <img src="assets/readme/icons/subs.svg" width="36" alt=""><br>
       <b>Your channels, no account</b>
       <ul>
-        <li><b>Import from YouTube</b> — sign in once inside the app; your list is read on the phone, then the sign-in is wiped</li>
-        <li>Subscribed channels as round circles at the top of Home</li>
+        <li><b>Import from YouTube</b> (Library or Settings) — sign in with Google inside the app, or use your Google Takeout file (.zip or .csv); nothing stays signed in</li>
+        <li>New videos from your channels in the Subs tab</li>
         <li>History, liked videos and your own playlists</li>
       </ul>
     </td>
@@ -135,9 +137,8 @@ The same Ember Glass look on every screen, in dark and light.
     </td>
     <td width="50%" valign="top">
       <img src="assets/readme/icons/skip.svg" width="36" alt=""><br>
-      <b>Skip the filler</b>
+      <b>Community tools</b>
       <ul>
-        <li>SponsorBlock skips sponsors and intros</li>
         <li>DeArrow for honest titles and thumbnails</li>
         <li>Return YouTube Dislike counts</li>
       </ul>
@@ -167,7 +168,7 @@ The same Ember Glass look on every screen, in dark and light.
       <b>Updates itself</b>
       <ul>
         <li>A pop-up inside the app when a new version is out</li>
-        <li>Check and update from Settings · What's New after each update</li>
+        <li>Check and update from Library or Settings · What's New after each update</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -210,7 +211,7 @@ Updating later? Install the new APK over the old one — your library stays.
 
 <details>
 <summary><b>Do I need a Google account?</b></summary>
-<br>No. You only sign in if you choose <b>Import from YouTube</b>, inside the app, once. NexaTube reads your subscription list on the phone and then wipes that sign-in. Nothing is sent to us.
+<br>No. You only sign in if you choose <b>Import from YouTube</b>, inside the app, once. NexaTube reads your subscription list on the phone and then wipes that sign-in. Prefer not to sign in? Use your Google Takeout file instead. Nothing is sent to us.
 </details>
 
 <details>
