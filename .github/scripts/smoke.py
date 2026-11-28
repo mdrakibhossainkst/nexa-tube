@@ -199,9 +199,10 @@ for mode in ("DARK", "LIGHT"):
     time.sleep(25); shot(f"{m}-09-player")
     sh("shell", "input", "tap", "540", "420"); time.sleep(1); shot(f"{m}-09c-player-controls")
     # player gear (top-right glass button on the video) -> settings sheet -> Quality page with "Auto"
-    sh("shell", "input", "tap", "1005", "198"); time.sleep(4)
-    if 'text="Speed"' not in ui():  # controls may have auto-hidden: show them again and retry once
-        sh("shell", "input", "tap", "540", "420"); time.sleep(1.2); sh("shell", "input", "tap", "1005", "198"); time.sleep(4)
+    # a tap on the video toggles the controls, so only tap it when the gear is not on screen
+    if 'content-desc="Settings"' not in ui(): sh("shell", "input", "tap", "540", "420"); time.sleep(1.2)
+    tap_text("Settings"); time.sleep(4)
+    note("player settings sheet open = %s" % ('text="Speed"' in ui()))
     shot(f"{m}-09d-player-settings")
     if tap_text("Quality"): time.sleep(2.5); shot(f"{m}-09e-player-quality")
     back(); time.sleep(1)
