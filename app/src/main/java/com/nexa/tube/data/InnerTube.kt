@@ -44,7 +44,8 @@ object InnerTube {
         put("clientName", name); put("clientVersion", version); put("hl", hl); put("gl", gl)
     }
 
-    private suspend fun post(base: String, endpoint: String, body: JSONObject, ua: String, origin: String? = null, visitor: String? = null): JSONObject =
+    private suspend fun post(base: String, endpoint: String, body: JSONObject, ua: String, origin: String? = null, visitor: String? = null,
+                             clientId: String? = null, clientVersion: String? = null): JSONObject =
         withContext(Dispatchers.IO) {
             val req = Request.Builder()
                 .url("$base/youtubei/v1/$endpoint?prettyPrint=false")
@@ -53,6 +54,7 @@ object InnerTube {
                 .header("Content-Type", "application/json")
                 .apply { if (origin != null) { header("Origin", origin); header("Referer", "$origin/") } }
                 .apply { if (visitor != null) header("X-Goog-Visitor-Id", visitor) }
+                .apply { if (clientId != null) { header("X-YouTube-Client-Name", clientId); header("X-YouTube-Client-Version", clientVersion ?: "") } }
                 .build()
             http.newCall(req).execute().use { r ->
                 val txt = r.body?.string().orEmpty()
@@ -73,78 +75,94 @@ object InnerTube {
 
     // ---------------------------------------------------------------- player
     /** One player client: its context JSON and the User-Agent its stream URLs must be fetched with. */
-    private class PlayerClient(val name: String, val ua: String, val ctx: () -> JSONObject)
+    private class PlayerClient(val name: String, val ua: String, val id: String, val version: String, val ctx: () -> JSONObject)
 
-    private const val IOS_VERSION = "20.10.4"
+    private const val IOS_VERSION = "21.26.4"
     const val IOS_UA = "com.google.ios.youtube/$IOS_VERSION (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
-    private const val ANDROID_VERSION = "20.10.38"
-    const val ANDROID_UA = "com.google.android.youtube/$ANDROID_VERSION (Linux; U; Android 11) gzip"
+    private const val VISION_VERSION = "1.02"
+    const val VISION_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+    private const val PRODUCER_VERSION = "0.147.945"
+    const val PRODUCER_UA = "com.google.ios.youtubeproducer/$PRODUCER_VERSION (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
 
-    /** Tried in order: when YouTube refuses one (e.g. "confirm you're not a bot"), the next is used. */
+    /**
+     * Tried in order. Checked 2026-11-28: VISIONOS and IOS_PRODUCER give direct, un-ciphered
+     * stream URLs that play to the very end without any attestation token (full-range reads
+     * verified). The old ANDROID_VR / ANDROID clients are now refused with HTTP 403 on every
+     * format, so they are no longer used. IOS is kept last for live streams (HLS).
+     */
     private val playerClients = listOf(
-        PlayerClient("ANDROID_VR", VR_UA) {
-            client("ANDROID_VR", VR_VERSION).apply {
-                put("deviceMake", "Oculus"); put("deviceModel", "Quest 3")
-                put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
+        PlayerClient("VISIONOS", VISION_UA, "101", VISION_VERSION) {
+            client("VISIONOS", VISION_VERSION).apply {
+                put("deviceMake", "Apple"); put("deviceModel", "RealityDevice17,1"); put("userAgent", VISION_UA)
+                put("osName", "visionOS"); put("osVersion", "26.5.23O471")
             }
         },
-        PlayerClient("IOS", IOS_UA) {
-            client("IOS", IOS_VERSION).apply {
-                put("deviceMake", "Apple"); put("deviceModel", "iPhone16,2")
+        // Also covers "made for kids" videos, which VISIONOS refuses. H.264 + AAC only.
+        PlayerClient("IOS_PRODUCER", PRODUCER_UA, "92", PRODUCER_VERSION) {
+            client("IOS_PRODUCER", PRODUCER_VERSION).apply {
+                put("deviceMake", "Apple"); put("deviceModel", "iPhone16,2"); put("userAgent", PRODUCER_UA)
                 put("osName", "iPhone"); put("osVersion", "18.3.2.22D82")
             }
         },
-        PlayerClient("ANDROID", ANDROID_UA) {
-            client("ANDROID", ANDROID_VERSION).apply {
-                put("androidSdkVersion", 30); put("osName", "Android"); put("osVersion", "11")
+        PlayerClient("IOS", IOS_UA, "5", IOS_VERSION) {
+            client("IOS", IOS_VERSION).apply {
+                put("deviceMake", "Apple"); put("deviceModel", "iPhone16,2"); put("userAgent", IOS_UA)
+                put("osName", "iPhone"); put("osVersion", "18.3.2.22D82")
             }
         },
     )
     val playerClientCount get() = playerClients.size
 
-    /**
-     * Resolves playable streams. [startClient] lets the player skip clients whose
-     * URLs already failed mid-stream (it retries with the next client).
-     */
-    /** Anonymous visitor id (like a fresh browser cookie). Sent with player requests, as real apps do. */
+    /** Anonymous visitor id (like a fresh browser cookie). YouTube bot-checks player requests without one. */
     @Volatile private var visitorData: String? = null
     @Volatile private var visitorAt = 0L
 
-    private suspend fun visitor(): String? {
+    private suspend fun visitor(fresh: Boolean = false): String? {
         val now = System.currentTimeMillis()
-        visitorData?.let { if (now - visitorAt < 6 * 3600_000L) return it }
+        if (!fresh) visitorData?.let { if (now - visitorAt < 3 * 3600_000L) return it }
         return runCatching {
             web("visitor_id") {}.obj("responseContext")?.str("visitorData")
         }.getOrNull()?.also { visitorData = it; visitorAt = now }
     }
 
+    private fun isBotCheck(reason: String?) = reason != null && (reason.contains("bot", true) || reason.contains("Sign in", true))
+
+    /**
+     * Resolves playable streams. [startClient] lets the player skip clients whose
+     * URLs already failed mid-stream (it retries with the next client).
+     */
     suspend fun player(videoId: String, startClient: Int = 0): StreamInfo {
         var firstError: String? = null
-        val vd = visitor()
+        var vd = visitor()
         for (pc in playerClients.drop(startClient.coerceIn(0, playerClients.size - 1))) {
-            val ctx = pc.ctx().apply { if (vd != null) put("visitorData", vd) }
-            val body = JSONObject()
-                .put("context", JSONObject().put("client", ctx))
-                .put("videoId", videoId)
-                .put("contentCheckOk", true)
-                .put("racyCheckOk", true)
-            val j = try { post("https://www.youtube.com", "player", body, pc.ua, visitor = vd) } catch (e: java.io.IOException) {
-                if (firstError == null) firstError = e.message; continue
+            for (attempt in 0..1) {
+                val ctx = pc.ctx().apply { if (vd != null) put("visitorData", vd) }
+                val body = JSONObject()
+                    .put("context", JSONObject().put("client", ctx))
+                    .put("videoId", videoId)
+                    .put("contentCheckOk", true)
+                    .put("racyCheckOk", true)
+                val j = try {
+                    post("https://www.youtube.com", "player", body, pc.ua, visitor = vd, clientId = pc.id, clientVersion = pc.version)
+                } catch (e: java.io.IOException) {
+                    if (firstError == null) firstError = e.message; break
+                }
+                val status = j.obj("playabilityStatus")
+                val st = status?.str("status")
+                if (st != "OK") {
+                    val reason = status?.str("reason") ?: st ?: "UNPLAYABLE"
+                    // A bot check is tied to the visitor id: get a fresh one and ask again once.
+                    if (attempt == 0 && isBotCheck(reason)) { vd = visitor(fresh = true); continue }
+                    if (firstError == null) firstError = reason
+                    if (st == "ERROR") throw StreamException(reason)
+                    break
+                }
+                val sd = j.obj("streamingData")
+                val hasDirect = (sd?.optJSONArray("adaptiveFormats").objects() + sd?.optJSONArray("formats").objects()).any { it.has("url") } ||
+                    sd?.has("hlsManifestUrl") == true
+                if (!hasDirect) { if (firstError == null) firstError = "No direct streams"; break }
+                return parsePlayer(j, videoId, pc.ua)
             }
-            val status = j.obj("playabilityStatus")
-            val st = status?.str("status")
-            if (st != "OK") {
-                val reason = status?.str("reason") ?: st ?: "UNPLAYABLE"
-                if (firstError == null) firstError = reason
-                // Private / removed / age-gated-for-everyone videos fail the same way on every client.
-                if (st == "ERROR" || st == "LIVE_STREAM_OFFLINE") break
-                continue
-            }
-            val hasDirect = (j.obj("streamingData")?.optJSONArray("adaptiveFormats").objects() +
-                j.obj("streamingData")?.optJSONArray("formats").objects()).any { it.has("url") } ||
-                j.obj("streamingData")?.has("hlsManifestUrl") == true
-            if (!hasDirect) { if (firstError == null) firstError = "No direct streams"; continue }
-            return parsePlayer(j, videoId, pc.ua)
         }
         throw StreamException(firstError ?: "UNPLAYABLE")
     }

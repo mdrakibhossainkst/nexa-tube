@@ -275,7 +275,7 @@ object PlayerController {
             return HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)) to 0
         }
         val prog = ProgressiveMediaSource.Factory(f)
-        val lowData = NexaApp.settings.value.dataSaver && StreamPicker.isMetered(appCtx)
+        val lowData = NexaApp.settings.value.let { it.dataSaver && it.dataSaverQuality <= 360 } && StreamPicker.isMetered(appCtx)
         val a = StreamPicker.bestAudio(info, lowData && audio)
         if (audio && a != null) return prog.createMediaSource(mi(a.url)) to 0
         val v = StreamPicker.bestVideo(info, height)

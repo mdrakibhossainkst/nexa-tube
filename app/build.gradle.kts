@@ -5,7 +5,7 @@ plugins {
 }
 
 val appVersionName = "1.0.0"
-val appVersionCode = 2
+val appVersionCode = 3
 
 android {
     namespace = "com.nexa.tube"

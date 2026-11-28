@@ -43,18 +43,33 @@ class LiveApiTest {
         println("player client UA: ${info.userAgent.substringBefore('/')}")
     }
 
-    /** Diagnostic only: datacenter IPs (CI) are often bot-checked; real phones are not. */
-    @Test fun deepRangeDiagnostic() = runBlocking {
-        for (vid in listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk")) {
-            val res = runCatching { InnerTube.player(vid) }
-            if (res.isFailure) { println("deep $vid: player failed: ${res.exceptionOrNull()?.message}"); continue }
-            val info = res.getOrThrow()
-            val f = info.formats.firstOrNull { it.audioOnly && it.contentLength > 0 } ?: continue
-            val mid = f.contentLength / 2
-            val req = Request.Builder().url(f.url).header("User-Agent", info.userAgent).header("Range", "bytes=$mid-${mid + 65535}").build()
-            val code = runCatching { InnerTube.http.newCall(req).execute().use { it.code } }.getOrDefault(-1)
-            println("deep $vid via ${info.userAgent.substringBefore('/')}: mid-file range -> $code")
+    /**
+     * The real playback check: for several popular videos the chosen 1080p / 720p video and the
+     * audio stream must serve bytes at the START, the MIDDLE and the very END of the file
+     * (YouTube's token enforcement used to cut streams off after ~1 MB).
+     */
+    @Test fun fullStreamsPlayToTheEnd() = runBlocking {
+        val vids = listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk", "9bZkp7q19f0", "JGwWNGJdvx8", "XqZsoesa55w")
+        var ok = 0
+        for (vid in vids) {
+            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("full $vid: player failed: ${it.message}"); continue }
+            val picks = listOfNotNull(StreamPicker.bestVideo(info, 1080), StreamPicker.bestVideo(info, 720), StreamPicker.bestAudio(info))
+            var good = picks.isNotEmpty()
+            val codes = mutableListOf<String>()
+            for (f in picks) {
+                val len = f.contentLength
+                for (start in listOf(0L, len / 2, (len - 65536).coerceAtLeast(0))) {
+                    val req = Request.Builder().url(f.url).header("User-Agent", info.userAgent).header("Range", "bytes=$start-${start + 65535}").build()
+                    val code = runCatching { InnerTube.http.newCall(req).execute().use { r -> r.body?.bytes(); r.code } }.getOrDefault(-1)
+                    codes += "${f.itag}@${if (start == 0L) "start" else if (start == len / 2) "mid" else "end"}=$code"
+                    if (code != 206 && code != 200) good = false
+                }
+            }
+            println("full $vid via ${info.userAgent.substringBefore('/')}: ${if (good) "OK" else "FAIL"} $codes")
+            if (good) ok++
         }
+        println("full-stream result: $ok / ${vids.size}")
+        assertTrue("streams must play to the end for at least 4 of ${vids.size} videos (got $ok)", ok >= 4)
     }
 
     @Test fun search() = runBlocking {

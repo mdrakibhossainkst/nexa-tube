@@ -17,9 +17,9 @@ data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val palette: Palette = Palette.CORAL,
     val region: String = "BD",
-    val quality: Int = 720,                 // preferred max height on Wi-Fi
-    val dataSaver: Boolean = true,          // low quality on mobile data
-    val dataSaverQuality: Int = 360,
+    val quality: Int = 1080,                // starting quality on Wi-Fi (changeable any time in the player)
+    val dataSaver: Boolean = true,          // use a separate quality on mobile data
+    val dataSaverQuality: Int = 720,        // starting quality on mobile data
     val audioOnly: Boolean = false,
     val backgroundPlay: Boolean = true,
     val autoPip: Boolean = true,
@@ -60,6 +60,9 @@ class SettingsStore(context: Context) {
         if (id.isNullOrEmpty()) { id = UUID.randomUUID().toString(); p.edit().putString("installId", id).apply() }
         // v1.0.1: English became the default for everyone (owner's order); Bengali stays optional in Settings.
         if (!p.getBoolean("lang_en_default_v2", false)) p.edit().putString("language", "en").putBoolean("lang_en_default_v2", true).apply()
+        // Owner's order 2026-11-28: start at 1080p on Wi-Fi and 720p on mobile data (applied once).
+        if (!p.getBoolean("quality_defaults_v3", false)) p.edit().putInt("quality", 1080).putInt("dataSaverQuality", 720)
+            .putBoolean("dataSaver", true).putBoolean("quality_defaults_v3", true).apply()
         return Settings(
             language = p.getString("language", d.language)!!,
             themeMode = runCatching { ThemeMode.valueOf(p.getString("themeMode", d.themeMode.name)!!) }.getOrDefault(d.themeMode),

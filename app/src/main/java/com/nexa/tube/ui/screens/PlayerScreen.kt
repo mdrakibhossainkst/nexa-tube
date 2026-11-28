@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -288,12 +289,31 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                     },
                 )
             }
-            .pointerInput(settings.gestures) {
-                if (!settings.gestures) return@pointerInput
+            .pointerInput(settings.gestures, fullscreen) {
+                // Like the original YouTube app: swipe DOWN shrinks the player to the in-app mini
+                // player (from fullscreen too). Swipe UP opens fullscreen; in fullscreen an upward
+                // swipe adjusts brightness (left half) / volume (right half) when gestures are on.
                 var left = true
-                detectVerticalDragGestures(onDragStart = { o: Offset -> left = o.x < size.width / 2 }) { _, dy ->
-                    val delta = -dy / size.height
-                    if (left) gestureHint = adjustBrightness(ctx, delta) else gestureHint = adjustVolume(ctx, delta)
+                var mode = 0 // 0 = undecided, 1 = minimise (down), 2 = up
+                var total = 0f
+                val threshold = 70.dp.toPx()
+                detectVerticalDragGestures(
+                    onDragStart = { o: Offset -> left = o.x < size.width / 2; mode = 0; total = 0f },
+                    onDragEnd = {
+                        if (mode == 1 && total > threshold) {
+                            if (fullscreen) onFullscreen(false)
+                            Nav.playerExpanded.value = false
+                        } else if (mode == 2 && !fullscreen && total < -threshold) onFullscreen(true)
+                        mode = 0; total = 0f
+                    },
+                    onDragCancel = { mode = 0; total = 0f },
+                ) { _, dy ->
+                    total += dy
+                    if (mode == 0 && kotlin.math.abs(total) > 12.dp.toPx()) mode = if (total > 0) 1 else 2
+                    if (mode == 2 && fullscreen && settings.gestures) {
+                        val delta = -dy / size.height
+                        gestureHint = if (left) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
+                    }
                 }
             })
         if (prog.buffering || n.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -306,7 +326,8 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
 
         // error message sits above the gesture layer so "Retry" stays tappable
         n.error?.let { err ->
-            Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Rounded.ErrorOutline, null, tint = Color.White)
                 Text(tr("ভিডিওটি চালানো যায়নি", "This video couldn't be played"), color = Color.White)
                 Text(err, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 2)
@@ -315,6 +336,14 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
             }
         }
 
+        // Thin YouTube-style progress line along the bottom edge while the controls are hidden.
+        if (!controls && !fullscreen && n.error == null && prog.dur > 0) {
+            val accent = MaterialTheme.colorScheme.primary
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp)) {
+                drawRect(Color.White.copy(alpha = 0.25f))
+                drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width * (prog.pos.toFloat() / prog.dur).coerceIn(0f, 1f), size.height))
+            }
+        }
         AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -336,7 +365,8 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                     }
                     IconButton(onClick = { PlayerController.next() }) { Icon(Icons.Rounded.SkipNext, tr("পরেরটি", "Next"), tint = Color.White, modifier = Modifier.size(34.dp)) }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                // No seek bar while an error is shown, so it never runs into the Retry button.
+                if (n.error == null) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     val chapter = n.info?.chapters?.lastOrNull { it.startSec * 1000L <= prog.pos }
                     if (chapter != null) Text(chapter.title, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     SeekBar(prog, n.segments, n.info?.chapters.orEmpty()) { lastTouch = System.currentTimeMillis() }
@@ -359,30 +389,40 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
     }
 }
 
+/** Thin seek bar like the original YouTube app: 3 dp line, small round thumb, grows while dragging. */
 @Composable
 private fun SeekBar(prog: Progress, segments: List<Segment>, chapters: List<Chapter>, onTouch: () -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     val dur = prog.dur.coerceAtLeast(1)
-    val value = dragging ?: (prog.pos.toFloat() / dur)
-    val segColor = Color(0xFF00D26A)
-    Box(Modifier.fillMaxWidth().height(28.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(4.dp).align(Alignment.Center).padding(horizontal = 10.dp)) {
-            for (s in segments) {
-                val a = s.startMs.toFloat() / dur * size.width; val b = s.endMs.toFloat() / dur * size.width
-                drawRect(segColor, topLeft = Offset(a, 0f), size = androidx.compose.ui.geometry.Size((b - a).coerceAtLeast(2f), size.height))
-            }
+    val value = (dragging ?: (prog.pos.toFloat() / dur)).coerceIn(0f, 1f)
+    val buffered = (prog.buffered.toFloat() / dur).coerceIn(0f, 1f)
+    val accent = MaterialTheme.colorScheme.primary
+    val segColor = Color(0xFFFFD600)
+    Box(Modifier.fillMaxWidth().height(24.dp)
+        .pointerInput(dur) {
+            detectTapGestures { o -> onTouch(); PlayerController.seekTo(((o.x / size.width).coerceIn(0f, 1f) * dur).toLong()) }
+        }
+        .pointerInput(dur) {
+            detectHorizontalDragGestures(
+                onDragStart = { o -> dragging = (o.x / size.width).coerceIn(0f, 1f); onTouch() },
+                onDragEnd = { dragging?.let { PlayerController.seekTo((it * dur).toLong()) }; dragging = null },
+                onDragCancel = { dragging = null },
+            ) { change, _ -> dragging = (change.position.x / size.width).coerceIn(0f, 1f); onTouch() }
+        }) {
+        Canvas(Modifier.fillMaxWidth().height(14.dp).align(Alignment.Center)) {
+            val h = if (dragging != null) 5.dp.toPx() else 3.dp.toPx()
+            val y = (size.height - h) / 2
+            fun bar(c: Color, from: Float, to: Float) = drawRect(c, topLeft = Offset(from * size.width, y), size = androidx.compose.ui.geometry.Size(((to - from) * size.width).coerceAtLeast(0f), h))
+            bar(Color.White.copy(alpha = 0.3f), 0f, 1f)
+            bar(Color.White.copy(alpha = 0.5f), 0f, buffered)
+            bar(accent, 0f, value)
+            for (sg in segments) bar(segColor, sg.startMs.toFloat() / dur, sg.endMs.toFloat() / dur)
             for (c in chapters.drop(1)) {
                 val x = c.startSec * 1000f / dur * size.width
-                drawRect(Color.Black, topLeft = Offset(x - 1f, 0f), size = androidx.compose.ui.geometry.Size(2f, size.height))
+                drawRect(Color.Black, topLeft = Offset(x - 1f, y), size = androidx.compose.ui.geometry.Size(2f, h))
             }
+            drawCircle(accent, radius = if (dragging != null) 8.dp.toPx() else 6.dp.toPx(), center = Offset(value * size.width, size.height / 2))
         }
-        Slider(
-            value = value.coerceIn(0f, 1f),
-            onValueChange = { dragging = it; onTouch() },
-            onValueChangeFinished = { dragging?.let { PlayerController.seekTo((it * dur).toLong()) }; dragging = null },
-            modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
-        )
     }
 }
 
@@ -430,7 +470,7 @@ private fun PlayerSettingsSheet(n: NowPlaying, onClose: () -> Unit) {
                 "quality" -> {
                     val hs = n.info?.let { StreamPicker.availableHeights(it) }.orEmpty().filter { it in 144..2160 }
                     hs.forEach { h -> SettingRow(Icons.Rounded.HighQuality, num(h) + "p", if (h == n.height) tr("চলছে", "Current") else null, onClick = { PlayerController.reloadCurrent(audio = false, height = h); onClose() }) }
-                    if (StreamPicker.isMetered(ctx)) Text(tr("মোবাইল ডেটায় আছেন — ডেটা সেভার চালু থাকলে স্বয়ংক্রিয়ভাবে কম মান বাছাই হয়।", "You're on mobile data — with Data saver on, a lower quality is picked automatically."),
+                    if (StreamPicker.isMetered(ctx)) Text(tr("মোবাইল ডেটায় আছেন — শুরুর মান Settings থেকে বদলানো যায়, আর এখান থেকে যেকোনো সময়।", "You're on mobile data — the starting quality is set in Settings; change it here any time."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                 }
                 "sleep" -> {

@@ -48,6 +48,38 @@ r = subprocess.run(["adb", "install", "-r", "-g", apk], capture_output=True, tex
 note("install: " + (r.stdout.strip().splitlines() or ["?"])[-1] + r.stderr.strip())
 start(); time.sleep(25)
 
+# ---------------------------------------------------------------- real playback checks
+def media_state():
+    ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
+    m = re.search(r"state=PlaybackState \{state=(\w+)\((\d+)\), position=(\d+)", ms) or re.search(r"state=PlaybackState \{state=(\w+), position=(\d+)", ms)
+    if not m: return ("NONE", -1)
+    g = m.groups()
+    return (g[0], int(g[-1]))
+
+def check_playing(label, wait=12):
+    s1 = media_state(); time.sleep(wait); s2 = media_state()
+    ok = s2[0].startswith("PLAYING") or s2[0] == "3"
+    adv = s2[1] - s1[1]
+    note(f"PLAYBACK {label}: state={s2[0]} position {s1[1]} -> {s2[1]} ms (advanced {adv} ms) => {'OK' if ok and adv > wait * 500 else 'FAIL'}")
+
+start(nexaTheme="DARK", nexaTab="home"); time.sleep(6)
+sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", PKG)
+time.sleep(30); shot("play-01-playing"); check_playing("foreground")
+# swipe DOWN on the video area -> in-app mini player (Home stays visible)
+sh("shell", "input", "swipe", "540", "450", "540", "1500", "250"); time.sleep(3); shot("play-02-swipe-down-mini")
+x = ui(); note("after swipe-down: mini player shown = %s" % ('content-desc="Close"' in x and 'text="Home"' in x))
+check_playing("mini player", 8)
+# leave the app (Home key) -> background play continues
+sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); check_playing("app in background", 15)
+# lock the phone (screen off) -> keeps playing
+sh("shell", "input", "keyevent", "KEYCODE_POWER"); time.sleep(3); check_playing("screen locked", 15)
+sh("shell", "input", "keyevent", "KEYCODE_WAKEUP"); time.sleep(1); sh("shell", "wm", "dismiss-keyguard"); time.sleep(2)
+start(); time.sleep(3); shot("play-03-back-in-app")
+# a second, longer video in 1080p-capable quality, then back to normal walk-through
+sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=kJQP7kiw5Fk", PKG)
+time.sleep(30); shot("play-04-second-video"); check_playing("second video")
+sh("shell", "am", "force-stop", PKG); time.sleep(2)
+
 for mode in ("DARK", "LIGHT"):
     m = mode.lower()
     start(nexaTheme=mode, nexaTab="home"); time.sleep(14)

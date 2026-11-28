@@ -135,8 +135,9 @@ object Downloads {
                         val v = StreamPicker.bestVideo(info, t.height, mp4Only = true)
                         val a = StreamPicker.bestM4a(info)
                         val out = File(tmpDir, "${t.key}.mp4"); parts += out
-                        if (v == null || a == null || v.height <= 360) {
-                            val m = StreamPicker.muxed(info) ?: error("No video stream")
+                        val m0 = StreamPicker.muxed(info)
+                        if (v == null || a == null || (v.height <= 360 && m0 != null)) {
+                            val m = m0 ?: error("No video stream")
                             fetch(info, m.url, m.contentLength, out, t.key, 0f, 1f)
                         } else {
                             val vf = File(tmpDir, "${t.key}.v.mp4"); val af = File(tmpDir, "${t.key}.a.m4a"); parts += vf; parts += af

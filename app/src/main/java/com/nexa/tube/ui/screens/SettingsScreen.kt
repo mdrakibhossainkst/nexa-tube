@@ -122,7 +122,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             }
             SettingsGroup(tr("প্লেয়ার", "Player")) {
                 SettingRow(Icons.Rounded.HighQuality, tr("ওয়াই-ফাইতে ভিডিওর মান", "Video quality on Wi-Fi"), num(s.quality) + "p", onClick = { dialog = "quality" })
-                SwitchRow(Icons.Rounded.DataSaverOn, tr("ডেটা সেভার", "Data saver"), tr("মোবাইল ডেটায় কম মানে চালাবে (${num(s.dataSaverQuality)}p)", "Plays lower quality on mobile data (${s.dataSaverQuality}p)"), s.dataSaver) { v -> upd { it.copy(dataSaver = v) } }
+                SwitchRow(Icons.Rounded.DataSaverOn, tr("মোবাইল ডেটায় আলাদা মান", "Separate quality on mobile data"), tr("মোবাইল ডেটায় ${num(s.dataSaverQuality)}p থেকে শুরু হবে", "Starts at ${s.dataSaverQuality}p on mobile data"), s.dataSaver) { v -> upd { it.copy(dataSaver = v) } }
                 if (s.dataSaver) SettingRow(Icons.Rounded.SignalCellularAlt, tr("মোবাইল ডেটায় মান", "Quality on mobile data"), num(s.dataSaverQuality) + "p", onClick = { dialog = "dsq" })
                 SwitchRow(Icons.Rounded.Headphones, tr("শুধু অডিও মোড", "Audio-only mode"), tr("সব ভিডিও গানের মতো শুধু শব্দে চলবে — ডেটা ও ব্যাটারি বাঁচে", "Every video plays as sound only — saves data and battery"), s.audioOnly) { v -> upd { it.copy(audioOnly = v) } }
                 SwitchRow(Icons.Rounded.PlayCircle, tr("ব্যাকগ্রাউন্ডে চালানো", "Background play"), tr("অ্যাপ বন্ধ বা স্ক্রিন অফ থাকলেও চলবে", "Keeps playing with the app closed or screen off"), s.backgroundPlay) { v -> upd { it.copy(backgroundPlay = v) } }
@@ -187,7 +187,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         "palette" -> ChoiceDialog(tr("রঙের থিম", "Colour theme"), Palette.values().map { it to paletteName(it) }, s.palette, { v -> upd { it.copy(palette = v) } }, { dialog = null })
         "region" -> ChoiceDialog(tr("অঞ্চল", "Region"), listOf("BD" to "Bangladesh", "IN" to "India", "US" to "United States", "GB" to "United Kingdom", "SA" to "Saudi Arabia", "AE" to "UAE", "MY" to "Malaysia", "PK" to "Pakistan"), s.region, { v -> upd { it.copy(region = v) }; InnerTube.gl = v }, { dialog = null })
         "quality" -> ChoiceDialog(tr("ওয়াই-ফাইতে মান", "Quality on Wi-Fi"), qualities.map { it to num(it) + "p" }, s.quality, { v -> upd { it.copy(quality = v) } }, { dialog = null })
-        "dsq" -> ChoiceDialog(tr("মোবাইল ডেটায় মান", "Quality on mobile data"), listOf(144, 240, 360, 480).map { it to num(it) + "p" }, s.dataSaverQuality, { v -> upd { it.copy(dataSaverQuality = v) } }, { dialog = null })
+        "dsq" -> ChoiceDialog(tr("মোবাইল ডেটায় মান", "Quality on mobile data"), listOf(144, 240, 360, 480, 720, 1080).map { it to num(it) + "p" }, s.dataSaverQuality, { v -> upd { it.copy(dataSaverQuality = v) } }, { dialog = null })
         "speed" -> ChoiceDialog(tr("ডিফল্ট গতি", "Default speed"), listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { it to num(it.toString()) + "x" }, s.defaultSpeed, { v -> upd { it.copy(defaultSpeed = v) } }, { dialog = null })
         "kidslimit" -> ChoiceDialog(tr("প্রতিদিনের সময়", "Daily limit"), listOf(15, 30, 45, 60, 90, 120, 180).map { it to num(it) + tr(" মিনিট", " min") }, s.kidsLimitMin, { v -> upd { it.copy(kidsLimitMin = v) } }, { dialog = null })
         "setpin" -> PinDialog(tr("অ্যাপ লকের PIN", "App lock PIN"), { pin -> upd { it.copy(pinHash = AppLock.hash(pin), appLock = true) } }, { dialog = null })

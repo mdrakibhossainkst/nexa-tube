@@ -39,8 +39,18 @@ data class Glass(val bgTop: Color, val bgBottom: Color, val card: Color, val car
 
 val LocalGlass = staticCompositionLocalOf { Glass(Color.White, Color.White, Color(0xFFF2F2F2), Color(0xFFE0E0E0), Color.White, false) }
 
-/** App font: the phone's own English UI font (Roboto on most phones), the same approach Flow uses. */
-val NexaFont: FontFamily = FontFamily.Default
+/**
+ * App font: Roboto is bundled inside the app (res/font, SIL OFL 1.1), so the English UI looks the same
+ * on every phone — some phones (e.g. Samsung with a custom font style) would otherwise show their own
+ * handwritten-style system font. Scripts Roboto does not cover (Bengali, Hindi, …) fall back to the
+ * phone's own font for those letters automatically.
+ */
+val NexaFont: FontFamily = FontFamily(
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_medium, FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_semibold, FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.roboto_bold, FontWeight.Bold),
+)
 
 private fun nexaTypography(f: FontFamily): Typography {
     val m = Typography()
