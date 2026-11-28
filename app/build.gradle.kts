@@ -81,6 +81,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // installs the bundled baseline profile (src/main/baseline-prof.txt) so startup / scrolling are AOT-compiled
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // LAME MP3 encoder (pure-Java port, LGPL 2.1) for "download as MP3".
     implementation("de.sciss:jump3r:1.0.5")

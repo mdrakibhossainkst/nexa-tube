@@ -116,6 +116,10 @@ class MainActivity : FragmentActivity() {
         i.getStringExtra("nexaTestMp3")?.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) }?.let { id ->
             com.nexa.tube.download.Downloads.enqueue(id, "NexaTube MP3 check $id", "NexaTube", "", true, com.nexa.tube.download.Downloads.AUDIO_MP3)
         }
+        i.getStringExtra("nexaTestDownload")?.let { Regex("([A-Za-z0-9_-]{11}):(\\d{3,4})").matchEntire(it) }?.let { m ->
+            val (id, h) = m.destructured
+            com.nexa.tube.download.Downloads.enqueue(id, "NexaTube DL check $id $h", "NexaTube", "", false, h.toInt())
+        }
         i.getStringExtra("nexaTestMp3File")?.takeIf { Regex("[A-Za-z0-9_.-]{1,64}").matches(it) && !it.contains("..") }?.let {
             com.nexa.tube.download.Downloads.selfTestMp3(it)
         }

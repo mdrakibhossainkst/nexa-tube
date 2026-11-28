@@ -114,6 +114,42 @@ for _ in range(24):
     if rows: break
 shot("play-05-downloads")
 note("MP3 DOWNLOAD (online): %s" % (("OK " + rows.strip()) if "audio/mpeg" in rows else "FAIL (no .mp3 after 120 s - see bot check)"))
+# VIDEO downloads to the Gallery: 1080p and 720p (merged MP4 in Movies/NexaTube), with a network drop in the middle of the 1080p one
+def video_rows(pat):
+    q = sh("shell", "content", "query", "--uri", "content://media/external/video/media", "--projection", "_display_name:relative_path:mime_type:_size:duration").decode("utf-8", "ignore")
+    return "\n".join(l for l in q.splitlines() if pat in l)
+for vid, h in (("dQw4w9WgXcQ", "1080"), ("dQw4w9WgXcQ", "720")):
+    start(nexaTestDownload=f"{vid}:{h}")
+    t0 = time.time(); rows = ""; dropped = False
+    for i in range(60):
+        time.sleep(5)
+        if h == "1080" and not dropped and i == 2:
+            sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(2); shot("dl-01-notification-progress")
+            sh("shell", "cmd", "statusbar", "collapse")
+            sh("shell", "svc", "wifi", "disable"); sh("shell", "svc", "data", "disable"); time.sleep(20)
+            start(nexaTab="home"); time.sleep(1); shot("dl-02-network-drop")
+            sh("shell", "svc", "wifi", "enable"); sh("shell", "svc", "data", "enable"); dropped = True
+        rows = video_rows(f"NexaTube DL check {vid} {h}")
+        if "video/mp4" in rows: break
+    took = int(time.time() - t0)
+    size = re.search(r"_size=(\d+)", rows); dur = re.search(r"duration=(\d+)", rows)
+    note("VIDEO DOWNLOAD %sp%s: %s (%ss)" % (h, " with network drop" if h == "1080" else "",
+         ("OK %s MB, duration %s ms, %s" % (round(int(size.group(1)) / 1048576, 1) if size else "?", dur.group(1) if dur else "?", "Movies/NexaTube" if "Movies/NexaTube" in rows else rows.strip()[:120])) if "video/mp4" in rows else "FAIL", took))
+sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(2); shot("dl-03-notification-saved"); sh("shell", "cmd", "statusbar", "collapse")
+start(nexaTab="home"); time.sleep(1); sh("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "openDownloads", "true"); time.sleep(3); shot("dl-04-downloads-screen")
+sh("shell", "am", "force-stop", PKG); time.sleep(2)
+
+# Scroll smoothness: jank % while flinging the Home feed (release build, emulator)
+start(nexaTheme="DARK", nexaTab="home"); time.sleep(12)
+sh("shell", "dumpsys", "gfxinfo", PKG, "reset")
+for _ in range(12):
+    sh("shell", "input", "swipe", "540", "1800", "540", "500", "120"); time.sleep(0.6)
+for _ in range(6):
+    sh("shell", "input", "swipe", "540", "600", "540", "1800", "120"); time.sleep(0.6)
+gi = sh("shell", "dumpsys", "gfxinfo", PKG).decode("utf-8", "ignore")
+tf = re.search(r"Total frames rendered: (\d+)", gi); jf = re.search(r"Janky frames: (\d+) \(([\d.]+)%\)", gi)
+p50 = re.search(r"50th percentile: (\d+)ms", gi); p90 = re.search(r"90th percentile: (\d+)ms", gi)
+note("JANK Home scroll: frames %s, janky %s (%s%%), p50 %s ms, p90 %s ms" % (tf.group(1) if tf else "?", jf.group(1) if jf else "?", jf.group(2) if jf else "?", p50.group(1) if p50 else "?", p90.group(1) if p90 else "?"))
 sh("shell", "am", "force-stop", PKG); time.sleep(2)
 
 for mode in ("DARK", "LIGHT"):

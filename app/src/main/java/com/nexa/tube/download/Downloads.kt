@@ -23,7 +23,7 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
 
-enum class DlState { QUEUED, RUNNING, MUXING, DONE, FAILED, CANCELED }
+enum class DlState { QUEUED, RUNNING, MUXING, DONE, FAILED, CANCELED, PAUSED }
 
 data class DownloadTask(
     val key: String,
@@ -40,6 +40,8 @@ data class DownloadTask(
     val uri: String? = null,
     val error: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Current speed in bytes/s (live only, not saved). */
+    val speed: Long = 0,
 ) {
     fun toJson() = JSONObject().apply {
         put("key", key); put("videoId", videoId); put("title", title); put("channel", channel); put("thumbnail", thumbnail)
@@ -102,6 +104,24 @@ object Downloads {
         persist()
         DownloadService.start(ctx)
         jobs[key] = scope.launch { sem.acquire(); try { run(t) } finally { sem.release(); jobs.remove(key); persist(); DownloadService.refresh(ctx) } }
+    }
+
+    private val pausing = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Pause keeps the part files; [resume] continues from where it stopped. */
+    fun pause(key: String) {
+        pausing.add(key)
+        jobs.remove(key)?.cancel()
+        upd(key) { it.copy(state = DlState.PAUSED, speed = 0) }
+        persist()
+    }
+
+    fun resume(key: String) {
+        val t = _tasks.value.firstOrNull { it.key == key } ?: return
+        pausing.remove(key)
+        upd(key) { it.copy(state = DlState.QUEUED, error = null) }
+        DownloadService.start(ctx)
+        jobs[key] = scope.launch { sem.acquire(); try { run(t) } finally { sem.release(); jobs.remove(key); persist() } }
     }
 
     fun cancel(key: String) {
@@ -189,19 +209,33 @@ object Downloads {
                 }
             }
         } catch (e: CancellationException) {
-            upd(t.key) { it.copy(state = DlState.CANCELED) }
+            if (t.key in pausing) { upd(t.key) { it.copy(state = DlState.PAUSED, speed = 0) }; return }
+            upd(t.key) { it.copy(state = DlState.CANCELED, speed = 0) }
         } catch (e: Exception) {
-            upd(t.key) { it.copy(state = DlState.FAILED, error = e.message ?: e.javaClass.simpleName) }
+            upd(t.key) { it.copy(state = DlState.FAILED, speed = 0, error = friendlyError(e)) }
         } finally {
-            parts.forEach { it.delete() }
+            if (t.key !in pausing) parts.forEach { it.delete() }
         }
     }
 
-    /** Downloads in 8 MB ranges (stable speed) with retries. */
+    private fun friendlyError(e: Exception): String {
+        val m = e.message ?: e.javaClass.simpleName
+        return when {
+            e is java.net.UnknownHostException || e is java.net.SocketTimeoutException || e is java.net.ConnectException ->
+                com.nexa.tube.util.tr("ইন্টারনেট সংযোগ নেই — Retry চাপুন, যেখানে থেমেছিল সেখান থেকে চলবে", "No internet connection — tap Retry to continue where it stopped")
+            m.contains("HTTP 403") -> com.nexa.tube.util.tr("YouTube ফাইলটি দিল না (403) — Retry চাপুন", "YouTube refused the file (403) — tap Retry")
+            else -> m
+        }
+    }
+
+    /** Downloads in 8 MB ranges (stable speed) with retries; continues an existing part file (pause / network drop). */
     private suspend fun fetch(info: StreamInfo, url: String, length: Long, out: File, key: String, from: Float, to: Float) {
         val chunk = 8L * 1024 * 1024
-        out.outputStream().buffered().use { os ->
-            var pos = 0L
+        val existing = if (out.exists()) out.length() else 0L
+        if (length > 0 && existing >= length) { upd(key) { it.copy(progress = to, bytes = length, total = length) }; return }
+        var lastT = System.currentTimeMillis(); var lastB = existing; var speed = 0L
+        java.io.FileOutputStream(out, existing > 0).buffered().use { os ->
+            var pos = existing
             val buf = ByteArray(64 * 1024)
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -222,14 +256,24 @@ object Downloads {
                                     val n = ins.read(buf); if (n < 0) break
                                     os.write(buf, 0, n); got += n
                                     val done = pos + got
-                                    if (length > 0 && (got and 0x3FFFFL) < n) upd(key) { it.copy(progress = from + (to - from) * (done.toFloat() / length), bytes = done, total = length) }
+                                    if ((got and 0x3FFFFL) < n) {
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastT >= 700) { speed = (done - lastB) * 1000 / (now - lastT); lastT = now; lastB = done }
+                                        val sp = speed
+                                        if (length > 0) upd(key) { it.copy(progress = from + (to - from) * (done.toFloat() / length), bytes = done, total = length, speed = sp) }
+                                        else upd(key) { it.copy(bytes = done, speed = sp) }
+                                    }
                                 }
                             }
                         }
                         break
                     } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                        if (++attempt >= 4) throw e
-                        delay(1500L * attempt)
+                        // keep what was already written (resume inside the chunk) and wait out short network drops (~2 min)
+                        pos += got; got = 0; os.flush()
+                        if (e.message?.contains("HTTP 403") == true || ++attempt >= 12) throw e
+                        upd(key) { it.copy(speed = 0) }
+                        delay(minOf(2000L * attempt, 15_000L))
+                        continue
                     }
                 }
                 pos += got

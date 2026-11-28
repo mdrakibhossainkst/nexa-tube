@@ -58,6 +58,11 @@ import com.nexa.tube.ui.components.*
 import com.nexa.tube.util.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.gestures.detectDragGestures
 
 /** Live position/duration/playing state of the shared player, refreshed ~4x a second. */
 data class Progress(val pos: Long, val dur: Long, val buffered: Long, val playing: Boolean, val speed: Float, val buffering: Boolean)
@@ -139,6 +144,23 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     }
 }
 
+/** Width / height of the playing video (from the decoder), 16:9 until the first frame is known. */
+@Composable
+fun rememberVideoAspect(): State<Float> {
+    val st = remember { mutableStateOf(16f / 9f) }
+    DisposableEffect(PlayerController.player) {
+        val p = PlayerController.player
+        fun upd(vs: androidx.media3.common.VideoSize) { if (vs.width > 0 && vs.height > 0) st.value = vs.width * vs.pixelWidthHeightRatio / vs.height }
+        upd(p.videoSize)
+        val l = object : androidx.media3.common.Player.Listener {
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) = upd(videoSize)
+        }
+        p.addListener(l)
+        onDispose { p.removeListener(l) }
+    }
+    return st
+}
+
 /** Which corner the floating mini player is docked in: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right. */
 object MiniDock { val corner = androidx.compose.runtime.mutableIntStateOf(3) }
 
@@ -163,7 +185,7 @@ fun FloatingMiniPlayer(bottomInset: androidx.compose.ui.unit.Dp) {
         val wPx = with(density) { w.toPx() }
         var corner by MiniDock.corner
         fun target(c: Int) = Offset(if (c % 2 == 1) maxX else 0f, if (c >= 2) maxY else 0f)
-        val pos = remember { androidx.compose.animation.core.Animatable(target(corner), Offset.VectorConverter) }
+        val pos = remember { Animatable(target(corner), Offset.VectorConverter) }
         LaunchedEffect(maxX, maxY) { pos.snapTo(target(corner)) }
         val shape = RoundedCornerShape(16.dp)
         Box(
@@ -172,7 +194,7 @@ fun FloatingMiniPlayer(bottomInset: androidx.compose.ui.unit.Dp) {
                 .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.45f))
                 .clip(shape).background(Color.Black).border(1.dp, g.glassLine, shape)
                 .pointerInput(maxX, maxY) {
-                    androidx.compose.foundation.gestures.detectDragGestures(
+                    detectDragGestures(
                         onDragEnd = {
                             val p = pos.value
                             if (p.x < -wPx * 0.45f || p.x > maxX + wPx * 0.45f) {
@@ -233,10 +255,12 @@ private fun VideoPlayerBody(n: NowPlaying, onFullscreen: (Boolean) -> Unit, onPi
     val prog by rememberProgress()
     val g = com.nexa.tube.ui.theme.LocalGlass.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // Bigger video: nearly edge-to-edge (8 dp margins), rounded with the ember glow.
-        val vShape = RoundedCornerShape(22.dp)
-        Box(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp).fillMaxWidth().aspectRatio(16f / 9.4f)
-            .shadow(18.dp, vShape, ambientColor = g.glow, spotColor = g.glow).clip(vShape).background(Color.Black)) {
+        // Edge-to-edge video, no rounded box: the container follows the video's real aspect ratio
+        // (16:9, 4:3, vertical…) so there are no black bars above/below the picture.
+        val aspect by rememberVideoAspect()
+        val maxH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.6f
+        Box((if (aspect >= 1f) Modifier.fillMaxWidth().heightIn(max = maxH) else Modifier.height(maxH)).aspectRatio(aspect.coerceIn(0.5f, 2.4f), matchHeightConstraintsFirst = aspect < 1f)
+            .align(Alignment.CenterHorizontally).background(Color.Black)) {
             VideoArea(n, false, onFullscreen, onPip, Modifier.fillMaxSize())
         }
         if (n.error == null) Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

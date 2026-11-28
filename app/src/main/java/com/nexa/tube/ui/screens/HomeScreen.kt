@@ -110,22 +110,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     val all = list.orEmpty()
                     val first = all.first()
                     item(key = "h" + first.id) { VideoCard(first, onClick = { play(first) }, onMenu = { Nav.menuFor.value = first }) }
-                    if (topic == null && history.isNotEmpty() && !settings.kidsMode) {
-                        item {
-                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(tr("আবার দেখুন", "Continue watching"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                                Text(tr("সব দেখুন", "See all"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable { Nav.go(com.nexa.tube.ui.Screen.History) })
-                            }
-                        }
-                        item {
-                            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-                                items(history.take(12), key = { it.item.id }) { h ->
-                                    VideoCardMiniEmber(h.item, if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else 0f) { play(h.item) }
-                                }
-                            }
-                        }
-                    }
+                    // ("Continue watching" row removed by the owner's order — history lives in Library › History.)
                     items(all.drop(1), key = { "h" + it.id }) { v ->
                         VideoCard(v, onClick = { play(v) }, onMenu = { Nav.menuFor.value = v })
                     }

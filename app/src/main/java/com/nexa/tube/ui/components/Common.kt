@@ -1,5 +1,7 @@
 package com.nexa.tube.ui.components
 
+import androidx.compose.ui.draw.drawWithContent
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -125,40 +127,29 @@ fun metaLine(v: VideoItem): String = listOfNotNull(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VideoCard(v: VideoItem, onClick: () -> Unit, onMenu: () -> Unit, modifier: Modifier = Modifier, progress: Float? = null) {
+    // Like original YouTube: no card/box per video — thumbnail (small rounded corners), then avatar + title + meta.
     val cs = MaterialTheme.colorScheme
     val g = LocalGlass.current
-    val shape = RoundedCornerShape(24.dp)
-    Box(
-        modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
-            .shadow(14.dp, shape, ambientColor = g.glow, spotColor = g.glow)
-            .clip(shape).background(cs.surfaceContainerHigh)
-            .combinedClickable(onClick = onClick, onLongClick = onMenu),
-    ) {
-        AsyncImage(
-            model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f),
-        )
-        when {
-            v.isLive -> Badge(tr("লাইভ", "LIVE"), Modifier.align(Alignment.TopEnd).padding(12.dp), NexaRed)
-            v.durationText != null -> Badge(num(v.durationText), Modifier.align(Alignment.TopEnd).padding(12.dp))
-        }
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))))
-                .padding(start = 14.dp, end = 2.dp, top = 40.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Box(Modifier.border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape)) { Avatar(v.channelAvatar, v.channel, 34.dp) }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(v.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
-                    color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(metaLine(v), style = MaterialTheme.typography.bodySmall, color = Color(0xFFE2E4EC), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp))
+    Column(modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onMenu).padding(bottom = 18.dp)) {
+        Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh)) {
+            AsyncImage(model = v.thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            when {
+                v.isLive -> Badge(tr("লাইভ", "LIVE"), Modifier.align(Alignment.BottomEnd).padding(8.dp), NexaRed)
+                v.durationText != null -> Badge(num(v.durationText), Modifier.align(Alignment.BottomEnd).padding(8.dp))
             }
-            IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) { Icon(Icons.Rounded.MoreVert, tr("আরও", "More"), tint = Color.White) }
+            if (progress != null && progress > 0.01f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.35f))) {
+                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(g.hGrad))
+            }
         }
-        if (progress != null && progress > 0.01f) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp, vertical = 4.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f))) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(g.hGrad))
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp, top = 10.dp), verticalAlignment = Alignment.Top) {
+            Avatar(v.channelAvatar, v.channel, 36.dp)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(v.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, lineHeight = 21.sp),
+                    color = cs.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(metaLine(v), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp))
+            }
+            IconButton(onClick = onMenu, modifier = Modifier.size(36.dp)) { Icon(Icons.Rounded.MoreVert, tr("আরও", "More"), tint = cs.onBackground) }
         }
     }
 }
@@ -288,23 +279,33 @@ fun ErrorBox(message: String, onRetry: () -> Unit) {
 }
 
 /** Library / settings row like Flow: round icon, title, grey subtitle, chevron when it opens something. */
+/** Colour of a settings icon chip — picked from the icon's name so every row keeps the same colour. */
+private val chipPalette = listOf(
+    Color(0xFFFF3B30), Color(0xFFFF7A1A), Color(0xFF2F7CF6), Color(0xFF22A45D),
+    Color(0xFF8E5CF7), Color(0xFFE5408A), Color(0xFF12A3B5), Color(0xFFE0A100),
+)
+fun chipColor(icon: ImageVector): Color = chipPalette[(icon.name.hashCode() and 0x7fffffff) % chipPalette.size]
+
+/** One clean row of a grouped list (One UI / iOS style): round coloured icon chip, title, short subtitle, trailing. */
 @Composable
 fun SettingRow(icon: ImageVector, title: String, subtitle: String? = null, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(start = 14.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = cs.onSurface, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(34.dp).clip(CircleShape).background(chipColor(icon)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = cs.onSurface)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = cs.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 15.5.sp), color = cs.onSurface)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = cs.onSurfaceVariant, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         when {
             trailing != null -> trailing()
-            onClick != null -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
+            onClick != null -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant.copy(alpha = 0.7f))
         }
     }
 }
@@ -316,20 +317,44 @@ fun SwitchRow(icon: ImageVector, title: String, subtitle: String? = null, checke
         Switch(
             checked = checked, onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = cs.onPrimary, checkedTrackColor = cs.primary,
+                checkedThumbColor = Color.White, checkedTrackColor = cs.primary, checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = cs.onSurfaceVariant, uncheckedTrackColor = cs.surfaceContainerHighest, uncheckedBorderColor = cs.outline,
             ),
         )
     }
 }
 
+/** A section: small muted title, then ONE rounded glass surface with all rows and thin inset dividers between them. */
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 8.dp))
-    GlassCard(Modifier.padding(horizontal = 12.dp).fillMaxWidth(), corner = 22.dp, padding = PaddingValues(vertical = 6.dp), content = content)
+    val g = LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    Text(title.uppercase(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+        color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 28.dp, top = 22.dp, bottom = 8.dp))
+    val shape = RoundedCornerShape(20.dp)
+    val line = g.glassLine
+    val inset = with(androidx.compose.ui.platform.LocalDensity.current) { 62.dp.toPx() }
+    val stroke = with(androidx.compose.ui.platform.LocalDensity.current) { 0.8.dp.toPx() }
+    val ys = remember { mutableListOf<Int>() }
+    Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(shape).background(g.glass).border(1.dp, g.glassLine, shape)) {
+        val scope = this
+        androidx.compose.ui.layout.Layout(
+            content = { scope.content() },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).drawWithContent {
+                drawContent()
+                ys.forEach { y -> drawLine(line, androidx.compose.ui.geometry.Offset(inset, y.toFloat()), androidx.compose.ui.geometry.Offset(size.width, y.toFloat()), stroke) }
+            },
+        ) { ms, c ->
+            val ps = ms.map { it.measure(c.copy(minHeight = 0)) }
+            val h = ps.sumOf { it.height }
+            ys.clear()
+            layout(c.maxWidth, h) {
+                var y = 0
+                ps.forEachIndexed { i, p -> p.place(0, y); y += p.height; if (i < ps.size - 1 && p.height > 0) ys.add(y) }
+            }
+        }
+    }
 }
-
 /** Filled pill button on the red → orange gradient (white text). */
 @Composable
 fun GradientButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {

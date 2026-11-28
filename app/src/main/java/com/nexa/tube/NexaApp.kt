@@ -9,7 +9,14 @@ import com.nexa.tube.data.SettingsStore
 import com.nexa.tube.download.Downloads
 import com.nexa.tube.stats.UsageStats
 
-class NexaApp : Application() {
+class NexaApp : Application(), coil.ImageLoaderFactory {
+    /** Images: no crossfade, RGB_565 where possible, 20 % memory cache + 200 MB disk cache. */
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
+        .crossfade(false).allowRgb565(true).respectCacheHeaders(false)
+        .memoryCache { coil.memory.MemoryCache.Builder(this).maxSizePercent(0.20).build() }
+        .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("img")).maxSizeBytes(200L * 1024 * 1024).build() }
+        .build()
+
     override fun onCreate() {
         super.onCreate()
         instance = this
