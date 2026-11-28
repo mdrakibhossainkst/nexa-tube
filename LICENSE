@@ -1,0 +1,81 @@
+PROPRIETARY LICENSE
+===================
+
+NexaTube
+--------
+
+
+1. COPYRIGHT
+------------
+
+Copyright (c) 2026 Md. Rakib Hossain.
+All rights reserved.
+
+This software — including its source code, documentation, and assets —
+is the exclusive property of Md. Rakib Hossain.
+
+
+2. WHAT YOU MAY NOT DO
+----------------------
+
+Without prior written permission from Md. Rakib Hossain, no person may:
+
+  a) use, copy, reproduce, or redistribute this software or any part
+     of it;
+
+  b) modify, adapt, translate, or create derivative works from it;
+
+  c) publish, distribute, sublicense, sell, rent, lease, or lend it;
+
+  d) use it, in whole or in part, in any other software, product,
+     or service.
+
+Any use of this software without such written permission is prohibited
+and may violate applicable law.
+
+
+3. NO WARRANTY
+--------------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT,
+OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+4. PERMISSION REQUESTS
+----------------------
+
+To request written permission, contact the copyright holder:
+
+  Md. Rakib Hossain
+  https://github.com/mdrakibhossainkst
+  https://nexatube.pages.dev/
+
+
+5. THIRD-PARTY SOFTWARE
+-----------------------
+
+NexaTube uses open-source libraries that remain under their own
+licences and are not covered by this licence, including:
+
+  - AndroidX, Jetpack Compose, Media3 (ExoPlayer), OkHttp, Coil and
+    Kotlin Coroutines — Apache License 2.0;
+
+  - jump3r (a Java port of the LAME MP3 encoder), used unmodified as
+    a separate library — GNU Lesser General Public License 2.1
+    (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html).
+    Its source code is available from its project page, and you may
+    replace that library under the terms of the LGPL.
+
+
+6. TRADEMARKS
+-------------
+
+YouTube is a trademark of Google LLC. NexaTube is an independent app
+and is not made, endorsed by or affiliated with Google or YouTube.

@@ -250,19 +250,15 @@ NexaTube is free, with no ads — and it always will be. If it helps you, a smal
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
 
-## Developer
-
-<p align="center">
-  <img src="assets/developer.png" width="110" alt="Md. Rakib Hossain"><br>
-  <sub>DEVELOPER</sub><br>
-  <b>Md. Rakib Hossain</b>
-</p>
+Found a security issue? Please report it privately — see [SECURITY.md](SECURITY.md).
 
 <br>
 
-<p align="center">
-  <img src="assets/readme/nexatube-mark.png" width="64" alt="NexaTube icon"><br>
-  <b>NexaTube</b><br>
-  <sub>Developed by Md. Rakib Hossain</sub><br>
-  <sub>© 2026 Md. Rakib Hossain · All rights reserved · <a href="https://nexatube.pages.dev/">Website</a></sub>
-</p>
+<table align="center">
+  <tr>
+    <td align="center" width="220"><img src="assets/readme/nexatube-mark.png" width="88" alt="NexaTube logo"><br><b>NexaTube</b></td>
+    <td align="center" width="220"><img src="assets/developer.png" width="80" alt="Md. Rakib Hossain"><br><sub>Developed by</sub><br><b>Md. Rakib Hossain</b></td>
+  </tr>
+</table>
+
+<p align="center"><sub>© 2026 Md. Rakib Hossain. All rights reserved. · <a href="LICENSE">License</a> · <a href="https://nexatube.pages.dev/">Website</a></sub></p>
