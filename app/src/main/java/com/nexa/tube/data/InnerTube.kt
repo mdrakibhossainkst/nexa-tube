@@ -471,10 +471,17 @@ object InnerTube {
     }
 
     /** YouTube marks responses for a request it did not accept as signed in with logged_in = 0. */
-    fun isLoggedOut(j: JSONObject): Boolean =
-        j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams")?.toString()?.let {
-            it.contains("\"key\":\"logged_in\",\"value\":\"0\"")
-        } == true
+    fun isLoggedOut(j: JSONObject): Boolean {
+        val stp = j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams") ?: return false
+        for (i in 0 until stp.length()) {
+            val ps = stp.optJSONObject(i)?.optJSONArray("params") ?: continue
+            for (k in 0 until ps.length()) {
+                val p = ps.optJSONObject(k) ?: continue
+                if (p.optString("key") == "logged_in" && p.optString("value") == "0") return true
+            }
+        }
+        return false
+    }
 
     /**
      * Same Authorization value youtube.com sends: "SAPISIDHASH t_h SAPISID1PHASH t_h SAPISID3PHASH t_h",
