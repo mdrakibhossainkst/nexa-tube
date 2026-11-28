@@ -17,6 +17,10 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.5" to listOf(
+            "Fixed: the picture sometimes turned black while the sound went on. NexaTube now notices when no new picture arrives and brings it back by itself, at the same spot.",
+            "Fixed: after the mini player, picture-in-picture or returning to the app, the video could stay black.",
+        ),
         "1.0.4" to listOf(
             "Fixed: the app sometimes showed \"Couldn't load\" / no internet when opening, although the internet was on. It now retries by itself and loads as soon as the network is ready.",
             "While a video or a Short plays, the screen no longer turns off by itself. With audio only or Music, your phone's normal screen timeout applies.",

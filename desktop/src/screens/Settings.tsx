@@ -93,6 +93,7 @@ export function UpdatePopup() {
 }
 
 const WHATS_NEW: [string, string][] = [
+  ["ঠিক করা হয়েছে: ভিডিও চলার সময় ছবি কালো হয়ে যেত, শব্দ চলত — এখন নিজে থেকেই একই জায়গা থেকে ছবি ফিরে আসে", "Fixed: the picture sometimes turned black while the sound went on — it now comes back by itself, at the same spot"],
   ["কম্পিউটারের জন্য নতুন লেআউট — YouTube ওয়েবসাইটের মতো, ওপরে সার্চ, বাঁয়ে পাতলা মেনু", "New computer layout — like the YouTube website, search on top, slim menu on the left"],
   ["ভিডিওতে ক্লিক করলেই সাথে সাথে চালু হয়", "Videos start playing as soon as you click them"],
   ["প্লেয়ারে মাউস নিলেই সব কন্ট্রোল — কোয়ালিটি, গতি, অডিও, থিয়েটার, মিনি প্লেয়ার, ফুল স্ক্রিন", "All player controls on mouse-over — quality, speed, audio, theater, mini player, full screen"],

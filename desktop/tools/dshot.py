@@ -26,7 +26,7 @@ async def main():
         b = await p.chromium.launch()
         for theme in ("dark", "light"):
             ctx = await b.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, color_scheme=theme)
-            st = {"theme": theme, "language": "en", "region": "US", "usageStats": False, "seenWhatsNew": "1.0.4", "installId": "00000000-0000-4000-a000-000000000000"}
+            st = {"theme": theme, "language": "en", "region": "US", "usageStats": False, "seenWhatsNew": "1.0.5", "installId": "00000000-0000-4000-a000-000000000000"}
             await ctx.add_init_script("localStorage.setItem('nexa:settings', %s)" % json.dumps(json.dumps(st)))
             await ctx.route("**/*", handle)
             pg = await ctx.new_page()

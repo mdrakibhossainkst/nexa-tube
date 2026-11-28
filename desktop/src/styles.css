@@ -159,7 +159,7 @@ img { -webkit-user-drag: none; }
 .donate .lg img { max-width: 100%; max-height: 100%; }
 .donate .num { font-size: 19px; font-weight: 600; letter-spacing: .6px; }
 .empty { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 15px; }
-.empty svg { width: 54px; height: 54px; opacity: .6; margin-bottom: 10px; }
+.empty > svg { width: 54px; height: 54px; opacity: .6; margin-bottom: 10px; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100; padding: 11px 20px; border-radius: 22px; font-size: 14px; font-weight: 600; animation: fade .2s; }
 .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .err { color: var(--error); }

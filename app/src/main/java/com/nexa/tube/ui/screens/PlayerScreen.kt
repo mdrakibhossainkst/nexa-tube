@@ -94,14 +94,13 @@ fun VideoSurface(modifier: Modifier = Modifier, zoom: Boolean = false, texture: 
                 useController = false
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 setKeepContentOnPlayerReset(true)
-                player = PlayerController.player
+                com.nexa.tube.player.VideoSurfaces.attach(this)
             }
         },
         update = { v ->
             v.resizeMode = if (zoom) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
-            if (v.player !== PlayerController.player) v.player = PlayerController.player
         },
-        onRelease = { it.player = null },
+        onRelease = { com.nexa.tube.player.VideoSurfaces.detach(it) },
     )
 }
 

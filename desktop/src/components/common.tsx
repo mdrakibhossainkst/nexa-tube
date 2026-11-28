@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import type { VideoItem } from "../lib/innertube";
 import { formatDuration } from "../lib/innertube";
@@ -138,7 +138,18 @@ export function VideoRow({ v, list, square, right, onPlay }: { v: VideoItem; lis
 }
 
 export function Loading() { return <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner dark" /></div>; }
+let lastAutoRetry = 0;
 export function ErrorBox({ msg, retry }: { msg: string; retry?: () => void }) {
+  // 1.0.4: a short network hiccup at start-up no longer leaves the error on screen — try again by
+  // itself after 4 s (once) and whenever the connection comes back.
+  const r = useRef(retry); r.current = retry;
+  useEffect(() => {
+    if (!retry) return;
+    const t = setTimeout(() => { if (Date.now() - lastAutoRetry > 15000) { lastAutoRetry = Date.now(); r.current?.(); } }, 4000);
+    const on = () => r.current?.();
+    window.addEventListener("online", on);
+    return () => { clearTimeout(t); window.removeEventListener("online", on); };
+  }, [msg, !!retry]);
   return (
     <div className="empty">
       <Icon name="info" /><div>{msg}</div>

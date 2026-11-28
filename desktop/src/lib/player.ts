@@ -133,8 +133,58 @@ class Controller {
     // (Calling play() right after dash.js attaches the stream was cancelled by its own source load —
     // that was why a click on a video only opened it on Windows and Mac.)
     ["loadedmetadata", "canplay"].forEach((e) => this.video.addEventListener(e, () => this.autoStart()));
-    document.addEventListener("visibilitychange", () => { this.wakeLock = null; this.syncAwake(true); });
+    document.addEventListener("visibilitychange", () => { this.wakeLock = null; this.syncAwake(true); this.wdReset(); });
     this.setupMediaSession();
+    this.startFrameWatch();
+  }
+
+  // ---- Black-screen watchdog (1.0.4, item 12) ----
+  // The picture can stop while the sound goes on: the GPU video decoder is lost (Windows WebView2
+  // after sleep / a driver reset / the window was minimised), or the video layer is not redrawn
+  // after the <video> moves between the watch page and the mini player (macOS WebKit). While a
+  // video plays on screen, new frames must keep arriving; if the time runs on for 3.5 s with no
+  // new frame, nudge the decoder with a seek to the same spot (it restarts from a key frame); if
+  // that happens again soon, reload the stream at the same position.
+  private wdFrameAt = 0; private wdTimeAt = 0; private wdLastFix = 0; private wdFixes = 0; private wdItem = "";
+  private frameCount = 0; private lastFrames = -1;
+  /** debug hook for the local test: pretend no frames arrive */
+  debugStall = false;
+  fixes = 0;
+  private wdReset() { this.wdFrameAt = performance.now(); this.wdTimeAt = this.video.currentTime; }
+  private startFrameWatch() {
+    const v: any = this.video;
+    if (typeof v.requestVideoFrameCallback === "function") {
+      const tick = () => { if (!this.debugStall) this.frameCount++; v.requestVideoFrameCallback(tick); };
+      v.requestVideoFrameCallback(tick);
+    }
+    setInterval(() => { try { this.frameWatch(); } catch { /* never break playback */ } }, 1000);
+  }
+  private framesNow(): number {
+    const v: any = this.video;
+    if (typeof v.requestVideoFrameCallback === "function") return this.frameCount;
+    const q = v.getVideoPlaybackQuality?.(); return q ? (this.debugStall ? this.lastFrames : q.totalVideoFrames - q.droppedVideoFrames) : -1;
+  }
+  private onScreen(): boolean {
+    const v = this.video;
+    if (!v.isConnected || v.parentElement?.id === "video-park" || document.visibilityState !== "visible") return false;
+    const r = v.getBoundingClientRect();
+    return r.width >= 80 && r.height >= 45 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  }
+  private frameWatch() {
+    const n = this.now; const v = this.video; const t = performance.now();
+    if (!n || n.item.id !== this.wdItem) { this.wdItem = n?.item.id ?? ""; this.wdFixes = 0; this.wdReset(); }
+    const expected = !!n && !n.audioOnly && !n.loading && !n.error && !n.info?.isLive && !v.paused && !v.seeking && v.readyState >= 3 && this.onScreen();
+    const frames = this.framesNow();
+    if (!expected || frames < 0) { this.lastFrames = frames; this.wdReset(); return; }
+    if (frames !== this.lastFrames) { this.lastFrames = frames; this.wdReset(); return; }
+    if (t - this.wdFrameAt < 3500 || v.currentTime - this.wdTimeAt < 3 || this.wdFixes >= 4) return;
+    this.wdFixes++; this.fixes++;
+    const again = t - this.wdLastFix < 20000 && document.hasFocus(); this.wdLastFix = t;
+    const at = v.currentTime;
+    console.warn(`[NexaTube] no new video frame for ${Math.round(t - this.wdFrameAt)} ms -> ${again ? "reload" : "seek"} at ${at.toFixed(1)} s`);
+    if (again) this.load(n!.item, false, at, n!.height);
+    else v.currentTime = at + 0.05;
+    this.wdReset();
   }
 
   subscribe(l: Listener) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
@@ -206,7 +256,7 @@ class Controller {
       p.updateSettings({
         debug: { logLevel: 0 },
         streaming: {
-          buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 30, bufferTimeAtTopQualityLongForm: 60, stableBufferTime: 20 },
+          buffer: { fastSwitchEnabled: false /* replacing already-buffered video caused black frames on WebKit */, bufferTimeAtTopQuality: 30, bufferTimeAtTopQualityLongForm: 60, stableBufferTime: 20 },
           // fixed quality = one representation, no switching; Auto = adapts to the connection
           abr: { autoSwitchBitrate: { video: height <= 0, audio: false }, initialBitrate: { video: height <= 0 ? 2500 : -1, audio: -1 }, limitBitrateByPortal: false },
           retryAttempts: { MediaSegment: 4, InitializationSegment: 4, IndexSegment: 4 },

@@ -75,7 +75,7 @@ export async function pingStats() {
   const info = await appInfo(); if (info.installKind === "dev") return;
   try {
     const r = await http("POST", "https://nexatube-stats.nexa-tg-drive.workers.dev/stats/ping", { "Content-Type": "application/json", "User-Agent": `NexaTube/${info.version}` },
-      JSON.stringify({ install_id: s.installId, os: info.os, app_version: info.version, version_code: 8, os_version: info.osVersion.replace(/[^A-Za-z0-9 ._()-]/g, "").slice(0, 40), arch: info.arch, lang: s.language }));
+      JSON.stringify({ install_id: s.installId, os: info.os, app_version: info.version, version_code: 9, os_version: info.osVersion.replace(/[^A-Za-z0-9 ._()-]/g, "").slice(0, 40), arch: info.arch, lang: s.language }));
     if (r.status >= 200 && r.status < 300) settings.set((x) => ({ ...x, lastPingDay: today }));
   } catch { /* offline: try again next start */ }
 }

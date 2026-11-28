@@ -69,6 +69,6 @@ let infoCache: AppInfo | null = null;
 export async function appInfo(): Promise<AppInfo> {
   if (infoCache) return infoCache;
   infoCache = isTauri ? await invoke<AppInfo>("app_info")
-    : { version: "1.0.4", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
+    : { version: "1.0.5", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
   return infoCache;
 }

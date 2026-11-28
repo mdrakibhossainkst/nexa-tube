@@ -213,6 +213,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        PlayerController.uiVisible = true
         // Owner rule (1.0.3): the update popup shows on EVERY app open until the latest version is installed.
         com.nexa.tube.update.Updater.onAppOpened()
     }
@@ -240,6 +241,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        PlayerController.uiVisible = false
         updateTimer?.cancel(); updateTimer = null
         lastBackground = System.currentTimeMillis()
         // Background play turned off: pause when the app leaves the screen (PiP is still "on screen").

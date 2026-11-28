@@ -85,7 +85,10 @@ object PlayerController {
         if (::player.isInitialized) return
         appCtx = context.applicationContext
         audioSessionId = Util.generateAudioSessionIdV21(appCtx)
-        player = ExoPlayer.Builder(appCtx)
+        // Decoder fallback (1.0.4): if the phone's first video decoder can't start, use the next one
+        // instead of failing (some phones list a hardware decoder that refuses certain streams).
+        val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(appCtx).setEnableDecoderFallback(true)
+        player = ExoPlayer.Builder(appCtx, renderers)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -107,6 +110,17 @@ object PlayerController {
             override fun onPlayerError(error: PlaybackException) {
                 android.util.Log.w("NexaPlay", "player error ${error.errorCodeName}: ${error.cause?.message}")
                 val cur = _now.value ?: return
+                // Video decoder failed (black picture / stop): rebuild the stream at the same spot once,
+                // and at most 720p if the phone said the video is beyond what it can decode.
+                if (error.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED &&
+                    cur.info != null && !cur.audioOnly && decoderRetries < 2) {
+                    decoderRetries++
+                    val lower = if (error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES && cur.height > 720) 720 else cur.manualHeight
+                    android.util.Log.w("NexaPlay", "decoder recovery ${error.errorCodeName} -> rebuild h=$lower")
+                    rebuild(cur.copy(error = null, loading = false), false, lower, cur.audioTrackId)
+                    player.playWhenReady = true
+                    return
+                }
                 // Stream URLs expire after some hours: refresh once and continue from the same spot.
                 // If YouTube refuses one client's URLs mid-stream (HTTP 403), the next client is tried.
                 if (error.errorCode in listOf(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED) &&
@@ -234,11 +248,53 @@ object PlayerController {
     }
 
     private var streamRetries = 0
+    private var decoderRetries = 0
+
+    /** Set by MainActivity: true while the app's screen is visible (started), incl. picture-in-picture. */
+    @Volatile var uiVisible = false
+
+    // Black-screen watchdog (1.0.4, item 12): while a video plays on screen, the number of frames
+    // really drawn must keep growing. If the time runs on (sound plays) but no new frame is drawn
+    // for 4 s, the picture is stuck/black: first hand the surface over again and seek to the same
+    // spot (decoder restarts from a key frame); if it happens again soon, rebuild the stream.
+    private var wdFrames = -1
+    private var wdFrameAt = 0L
+    private var wdPosAt = 0L
+    private var wdLastFix = 0L
+    private var wdFixes = 0
+    private var wdItem: String? = null
+
+    private fun watchReset(nowMs: Long) { wdFrames = -1; wdFrameAt = nowMs; wdPosAt = player.currentPosition }
+
+    private fun renderedFrames(): Int {
+        val c = player.videoDecoderCounters ?: return -1
+        c.ensureUpdated()
+        return c.renderedOutputBufferCount
+    }
+
+    private fun blackScreenWatchdog(cur: NowPlaying, nowMs: Long) {
+        if (wdItem != cur.item.id) { wdItem = cur.item.id; wdFixes = 0; watchReset(nowMs) }
+        val expected = uiVisible && !cur.audioOnly && !cur.loading && cur.error == null && player.isPlaying &&
+            player.videoFormat != null && VideoSurfaces.ownerOnScreen()
+        if (!expected) { watchReset(nowMs); return }
+        val frames = renderedFrames()
+        val pos = player.currentPosition
+        if (frames < 0) { watchReset(nowMs); return }
+        if (frames != wdFrames) { wdFrames = frames; wdFrameAt = nowMs; wdPosAt = pos; return }
+        if (nowMs - wdFrameAt < 4_000 || pos - wdPosAt < 3_500 || wdFixes >= 4) return
+        wdFixes++
+        val again = nowMs - wdLastFix < 20_000
+        wdLastFix = nowMs
+        android.util.Log.w("NexaPlay", "black-screen watchdog: no new frame for ${nowMs - wdFrameAt} ms (pos +${pos - wdPosAt} ms) -> ${if (again) "rebuild" else "rebind+seek"}")
+        if (again) rebuild(cur, false, cur.manualHeight, cur.audioTrackId)
+        else { VideoSurfaces.rebind(); player.seekTo(pos) }
+        watchReset(nowMs)
+    }
 
     private fun load(item0: VideoItem, startMs: Long = -1, forceAudio: Boolean? = null, forceHeight: Int? = null, client: Int = 0, isRetry: Boolean = false) {
         // Shared links carry only the id: use YouTube's standard thumbnail so the mini player / notification never show an empty box.
         val item = if (item0.thumbnail.isBlank()) item0.copy(thumbnail = "https://i.ytimg.com/vi/${item0.id}/hqdefault.jpg") else item0
-        if (!isRetry) streamRetries = 0
+        if (!isRetry) { streamRetries = 0; decoderRetries = 0 }
         loadJob?.cancel()
         ensureService()
         val s = NexaApp.settings.value
@@ -483,6 +539,7 @@ object PlayerController {
                 val nowMs = System.currentTimeMillis()
                 val dt = nowMs - lastTick; lastTick = nowMs
                 val cur = _now.value ?: continue
+                runCatching { blackScreenWatchdog(cur, nowMs) }
                 if (!player.isPlaying) continue
                 val pos = player.currentPosition
                 if (nowMs - lastSave > 5000) {
