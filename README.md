@@ -1,89 +1,268 @@
 <p align="center">
-  <img src="assets/nexatube-logo.png" width="300" alt="NexaTube">
+  <img src="assets/readme/banner.png" width="100%" alt="NexaTube — YouTube and YouTube Music, without the ads">
 </p>
 
-<p align="center"><b>YouTube and YouTube Music — without ads, without an account, without tracking.</b></p>
-
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-E5252A?style=flat-square&labelColor=15171E" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/Ads-None-E5252A?style=flat-square&labelColor=15171E" alt="No ads">
-  <img src="https://img.shields.io/badge/Login-Not%20needed-E5252A?style=flat-square&labelColor=15171E" alt="No login">
-  <img src="https://img.shields.io/badge/Language-বাংলা%20·%20English-E5252A?style=flat-square&labelColor=15171E" alt="Bangla and English">
+  <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/github/v/release/mdrakibhossainkst/nexa-tube?style=flat-square&label=Latest&color=FF2D2D&labelColor=09090E" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-FF2D2D?style=flat-square&labelColor=09090E" alt="Android 8.0 or newer">
+  <img src="https://img.shields.io/badge/Ads-None-FF2D2D?style=flat-square&labelColor=09090E" alt="No ads">
+  <img src="https://img.shields.io/badge/Login-Not%20needed-FF2D2D?style=flat-square&labelColor=09090E" alt="No login">
+  <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF2D2D?style=flat-square&labelColor=09090E" alt="Website"></a>
 </p>
 
 <p align="center">
   <a href="https://nexatube.pages.dev/">Website</a> &nbsp;·&nbsp;
+  <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">Download</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#requirements">Requirements</a> &nbsp;·&nbsp;
-  <a href="#privacy">Privacy</a> &nbsp;·&nbsp;
-  <a href="#support">Support</a>
+  <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a> &nbsp;·&nbsp;
+  <a href="#privacy">Privacy</a>
 </p>
 
 <br>
 
-**NexaTube** is a clean, fast YouTube and YouTube Music player for Android. Watch, listen, download and keep your own library — all on your phone, with no Google account and nothing sent anywhere.
+<p align="center">
+  <img src="assets/readme/screens/home-dark.jpg" width="230" alt="NexaTube home feed with subscribed-channel circles, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/mini-player.jpg" width="230" alt="Floating mini player docked above the tab bar while browsing">
+  &nbsp;
+  <img src="assets/readme/screens/music-dark.jpg" width="230" alt="Music tab with Daily Mix and quick picks">
+</p>
+<p align="center"><sub>Home &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Music</sub></p>
+
+<br>
+
+**NexaTube** is a clean, fast YouTube and YouTube Music app for Android. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your phone.
 
 <table>
   <tr>
-    <td width="25%" valign="top"><b>No ads</b><br><sub>Videos and music start straight away.</sub></td>
-    <td width="25%" valign="top"><b>No login</b><br><sub>Your history, favourites and playlists stay on your phone.</sub></td>
-    <td width="25%" valign="top"><b>Keeps playing</b><br><sub>Background play and picture-in-picture.</sub></td>
-    <td width="25%" valign="top"><b>Saves to Gallery</b><br><sub>Download any video — or just its audio.</sub></td>
+    <td width="25%" valign="top"><img src="assets/readme/icons/play.svg" width="40" alt=""><br><b>No ads</b><br><sub>Videos and music start straight away.</sub></td>
+    <td width="25%" valign="top"><img src="assets/readme/icons/shield.svg" width="40" alt=""><br><b>No login</b><br><sub>No Google account. Your library stays on your phone.</sub></td>
+    <td width="25%" valign="top"><img src="assets/readme/icons/mini.svg" width="40" alt=""><br><b>Keeps playing</b><br><sub>Mini player, background play, locked screen.</sub></td>
+    <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
 
+## How it works
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>1&nbsp;&nbsp;Install</b><br><sub>Download the APK from the website or the latest release and open it.</sub></td>
+    <td width="33%" valign="top"><b>2&nbsp;&nbsp;Bring your channels</b><br><sub>Tap <b>Import from YouTube</b> once, or subscribe to channels inside the app.</sub></td>
+    <td width="33%" valign="top"><b>3&nbsp;&nbsp;Watch and listen</b><br><sub>No ads, no sign-in. Swipe down for the mini player and keep browsing.</sub></td>
+  </tr>
+</table>
+
+## Screenshots
+
+The same Ember Glass look on every screen, in dark and light.
+
+<p align="center">
+  <img src="assets/readme/screens/home-light.jpg" width="230" alt="Home feed in the light theme">
+  &nbsp;
+  <img src="assets/readme/screens/settings-light.jpg" width="230" alt="Settings in the light theme">
+  &nbsp;
+  <img src="assets/readme/screens/settings-dark.jpg" width="230" alt="Settings in the dark theme, grouped sections">
+</p>
+<p align="center"><sub>Light theme &nbsp;·&nbsp; Settings</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/library-dark.jpg" width="230" alt="Library with history, liked videos, downloads and playlists">
+  &nbsp;
+  <img src="assets/readme/screens/downloads.jpg" width="230" alt="Downloads screen with live progress">
+  &nbsp;
+  <img src="assets/readme/screens/about-dark.jpg" width="230" alt="About screen">
+</p>
+<p align="center"><sub>Library &nbsp;·&nbsp; Downloads &nbsp;·&nbsp; About</sub></p>
+
 ## Features
 
-**Watching**
-- Background playback and picture-in-picture
-- Speed from 0.25× to 2×, chapters, subtitles, sleep timer
-- Gestures: brightness and volume swipes, double-tap to skip 10 seconds
-- SponsorBlock skips sponsor segments; Return YouTube Dislike; DeArrow honest titles
-- Shorts feed
-- Audio-only mode and data saver (lower quality on mobile data)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/play.svg" width="36" alt=""><br>
+      <b>A better player</b>
+      <ul>
+        <li>No ads before, during or after videos</li>
+        <li>Starts in 1080p on Wi-Fi and 720p on mobile data — change quality any time while watching</li>
+        <li>Speed 0.25×–2×, chapters, subtitles, sleep timer</li>
+        <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
+        <li>Picture-in-picture</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/mini.svg" width="36" alt=""><br>
+      <b>Mini player and background play</b>
+      <ul>
+        <li>Swipe the player down — the video keeps playing in a floating window above the tab bar</li>
+        <li>Tap to open it again, drag it to another corner, × to close</li>
+        <li>Keeps playing when you leave the app or lock the screen</li>
+        <li>Audio-only mode to save data</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/download.svg" width="36" alt=""><br>
+      <b>Downloads</b>
+      <ul>
+        <li>Videos up to 1080p, saved straight to your Gallery (Movies/NexaTube)</li>
+        <li>Any video as MP3 — or M4A — in Music/NexaTube</li>
+        <li>Live progress in the notification: %, MB, speed, Pause and Cancel</li>
+        <li>Resumes by itself after a network drop · Retry on failure</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/subs.svg" width="36" alt=""><br>
+      <b>Your channels, no account</b>
+      <ul>
+        <li><b>Import from YouTube</b> — sign in once inside the app; your list is read on the phone, then the sign-in is wiped</li>
+        <li>Subscribed channels as round circles at the top of Home</li>
+        <li>History, liked videos and your own playlists</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/music.svg" width="36" alt=""><br>
+      <b>Music</b>
+      <ul>
+        <li>YouTube Music with Daily Mix, quick picks and a queue</li>
+        <li>Synced lyrics</li>
+        <li>Equalizer</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/skip.svg" width="36" alt=""><br>
+      <b>Skip the filler</b>
+      <ul>
+        <li>SponsorBlock skips sponsors and intros</li>
+        <li>DeArrow for honest titles and thumbnails</li>
+        <li>Return YouTube Dislike counts</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/cast.svg" width="36" alt=""><br>
+      <b>Cast to TV</b>
+      <ul>
+        <li>Send the video to a smart TV on the same Wi-Fi (DLNA)</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/lock.svg" width="36" alt=""><br>
+      <b>Family and privacy</b>
+      <ul>
+        <li>App lock with PIN or fingerprint</li>
+        <li>Kids mode with a daily time limit</li>
+        <li>No tracking — recommendations are worked out on the phone</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/update.svg" width="36" alt=""><br>
+      <b>Updates itself</b>
+      <ul>
+        <li>A pop-up inside the app when a new version is out</li>
+        <li>Check and update from Settings · What's New after each update</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/icons/theme.svg" width="36" alt=""><br>
+      <b>Made for you</b>
+      <ul>
+        <li>Dark and light themes, five accent colours</li>
+        <li>English interface with a Bengali option</li>
+        <li>Its own font, so it looks the same on every phone</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-**Music**
-- YouTube Music search, home shelves and endless radio queue
-- Synced lyrics, queue editing, equalizer and bass boost
+## Download
 
-**Your library — on your phone only**
-- Recommendations made on the device from what you watch
-- History with resume, favourites, playlists and channel subscriptions — no account
-- Downloads go straight to the Gallery (Movies/NexaTube) and Music (Music/NexaTube), in MP4 or audio-only M4A
+<p align="center">
+  <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/badge/Download-APK%20for%20Android-FF2D2D?style=for-the-badge&logo=android&logoColor=white&labelColor=09090E" alt="Download the APK for Android"></a>
+  &nbsp;
+  <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF7A1A?style=for-the-badge&labelColor=09090E" alt="Website"></a>
+</p>
 
-**Family and privacy**
-- App lock with PIN or fingerprint
-- Kids mode with a daily time limit, protected by a parent PIN
-- Full Bangla interface with an English switch
-- Dark and light mode with five colour themes
+<p align="center"><sub>Android 8.0 or newer · one APK for every phone · free</sub></p>
 
-## Requirements
+## Get started
 
-- Android 8.0 (Oreo) or newer
-- Internet connection for streaming
+1. Open <a href="https://nexatube.pages.dev/">nexatube.pages.dev</a> on your phone and tap <b>Download for Android</b> (or take the APK from the <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">latest release</a>).
+2. Open the downloaded file. If Android asks, allow <b>Install unknown apps</b> for your browser once.
+3. If Play Protect shows a warning, tap <b>More details › Install anyway</b>.
+4. Open NexaTube. Tap <b>Import from YouTube</b> on Home to bring your subscriptions — or just start watching.
+
+Updating later? Install the new APK over the old one — your library stays.
+
+## FAQ
+
+<details>
+<summary><b>Is it really free?</b></summary>
+<br>Yes. No ads, no paywall, no premium tier.
+</details>
+
+<details>
+<summary><b>Do I need a Google account?</b></summary>
+<br>No. You only sign in if you choose <b>Import from YouTube</b>, inside the app, once. NexaTube reads your subscription list on the phone and then wipes that sign-in. Nothing is sent to us.
+</details>
+
+<details>
+<summary><b>Where do downloads go?</b></summary>
+<br>Videos go to your Gallery (Movies/NexaTube). Audio goes to Music/NexaTube as MP3 (or M4A if you pick it).
+</details>
+
+<details>
+<summary><b>Why isn't it on the Play Store?</b></summary>
+<br>Ad-free YouTube apps are not allowed there. Install the APK from the website or the releases page — every release is signed with the same key.
+</details>
+
+<details>
+<summary><b>A video won't play.</b></summary>
+<br>Tap <b>Retry</b>. If it keeps happening, switch between Wi-Fi and mobile data, update to the latest version, and tell us through <b>About › Report an issue</b>.
+</details>
+
+## Support the developer
+
+NexaTube is free, with no ads — and it always will be. If it helps you, a small gift keeps it growing.
+
+<table align="center">
+  <tr>
+    <td align="center" width="33%"><img src="assets/readme/donate/bkash.svg" width="180" alt="bKash logo"><br><b>bKash</b><br><sub>Personal · Send Money</sub><br><code>01920363264</code></td>
+    <td align="center" width="33%"><img src="assets/readme/donate/nagad.svg" width="180" alt="Nagad logo"><br><b>Nagad</b><br><sub>Personal · Send Money</sub><br><code>01920363264</code></td>
+    <td align="center" width="33%"><img src="assets/readme/donate/rocket.svg" width="180" alt="Rocket logo"><br><b>Rocket</b><br><sub>Personal · Send Money</sub><br><code>016192685013</code></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Open your bKash, Nagad or Rocket app, choose <b>Send Money</b> and paste the number. Any amount is welcome. Nobody from NexaTube will ever ask for your PIN or OTP.</sub></p>
 
 ## Privacy
 
-NexaTube has no account, no ads and no trackers. Your history, favourites, playlists and subscriptions are stored only on your phone. The app sends one anonymous daily count (app version, Android version, language; the country is read from the connection) so the developer knows how many people use it — you can turn this off in Settings › Privacy.
+- No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your phone.
+- Import from YouTube runs entirely on the phone; the sign-in cookies are wiped as soon as it finishes.
+- The app sends one anonymous daily count (app version, Android version, language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
-
-## Support
-
-NexaTube is free. If it helps you, you can support the developer with any amount (Personal · Send Money):
-
-| Method | Number |
-|---|---|
-| bKash | 01920-363264 |
-| Nagad | 01920-363264 |
-| Rocket | 0161-9268-5013 |
-
-Supporting is completely optional. Nobody from Nexa will ever ask for your PIN, OTP or password.
 
 ## Developer
 
 <p align="center">
-  <img src="assets/developer.png" width="120" alt="Md. Rakib Hossain"><br>
+  <img src="assets/developer.png" width="110" alt="Md. Rakib Hossain"><br>
   <sub>DEVELOPER</sub><br>
   <b>Md. Rakib Hossain</b>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="assets/readme/nexatube-mark.png" width="64" alt="NexaTube icon"><br>
+  <b>NexaTube</b><br>
+  <sub>Developed by Md. Rakib Hossain</sub><br>
+  <sub>© 2026 Md. Rakib Hossain · All rights reserved · <a href="https://nexatube.pages.dev/">Website</a></sub>
 </p>
