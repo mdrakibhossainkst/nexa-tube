@@ -130,7 +130,7 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
             val video = !n.audioOnly && !n.loading && n.error == null
             Box(Modifier.width(if (video) 78.dp else 44.dp).height(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
                 if (video) VideoSurface(Modifier.fillMaxSize())
-                else Thumb(n.item.thumbnail, Modifier.fillMaxSize(), corner = 14.dp)
+                else Thumb(n.item.thumbnail.ifBlank { "https://i.ytimg.com/vi/${n.item.id}/hqdefault.jpg" }, Modifier.fillMaxSize(), corner = 14.dp)
                 if (n.loading || prog.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center).size(18.dp), color = Color.White, strokeWidth = 2.dp)
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
