@@ -107,7 +107,16 @@ fun SettingsScreen(contentPadding: PaddingValues) {
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("সেটিংস", "Settings"), contentPadding)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
-            SettingsGroup(tr("ভাষা ও চেহারা", "Language & look")) {
+            // header: app logo + name + version
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.nexa.tube.R.drawable.nexatube_mark), null, Modifier.size(52.dp))
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                    Text(tr("ভার্সন ", "Version ") + num(com.nexa.tube.BuildConfig.VERSION_NAME) + tr(" · বিজ্ঞাপন নেই, লগইন নেই", " · no ads, no login"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            SettingsGroup(tr("ভাষা ও চেহারা", "Appearance")) {
                 SettingRow(Icons.Rounded.Translate, tr("ভাষা", "Language"), if (s.language == "bn") "বাংলা" else "English", onClick = { dialog = "lang" })
                 SettingRow(Icons.Rounded.DarkMode, tr("থিম মোড", "Theme mode"), when (s.themeMode) { ThemeMode.SYSTEM -> tr("ফোনের মতো", "Follow phone"); ThemeMode.LIGHT -> tr("লাইট", "Light"); ThemeMode.DARK -> tr("ডার্ক", "Dark") }, onClick = { dialog = "mode" })
                 SettingRow(Icons.Rounded.Palette, tr("রঙের থিম", "Colour theme"), paletteName(s.palette), onClick = { dialog = "palette" })
@@ -120,7 +129,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 }
                 SettingRow(Icons.Rounded.Public, tr("অঞ্চল (কনটেন্ট)", "Content region"), s.region, onClick = { dialog = "region" })
             }
-            SettingsGroup(tr("প্লেয়ার", "Player")) {
+            SettingsGroup(tr("প্লেয়ার", "Playback")) {
                 SettingRow(Icons.Rounded.HighQuality, tr("ওয়াই-ফাইতে ভিডিওর মান", "Video quality on Wi-Fi"), num(s.quality) + "p", onClick = { dialog = "quality" })
                 SwitchRow(Icons.Rounded.DataSaverOn, tr("মোবাইল ডেটায় আলাদা মান", "Separate quality on mobile data"), tr("মোবাইল ডেটায় ${num(s.dataSaverQuality)}p থেকে শুরু হবে", "Starts at ${s.dataSaverQuality}p on mobile data"), s.dataSaver) { v -> upd { it.copy(dataSaver = v) } }
                 if (s.dataSaver) SettingRow(Icons.Rounded.SignalCellularAlt, tr("মোবাইল ডেটায় মান", "Quality on mobile data"), num(s.dataSaverQuality) + "p", onClick = { dialog = "dsq" })
@@ -148,7 +157,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingsGroup(tr("ডাউনলোড", "Downloads")) {
                 SettingRow(Icons.Rounded.Download, tr("ডাউনলোড ফাইল", "Downloaded files"), tr("ভিডিও → গ্যালারি (Movies/NexaTube), অডিও → Music/NexaTube", "Video → Gallery (Movies/NexaTube), audio → Music/NexaTube"), onClick = { Nav.go(Screen.Downloads) })
             }
-            SettingsGroup(tr("নিরাপত্তা ও পরিবার", "Security & family")) {
+            SettingsGroup(tr("নিরাপত্তা ও পরিবার", "Privacy & lock · Kids mode")) {
                 SwitchRow(Icons.Rounded.Lock, tr("অ্যাপ লক", "App lock"), tr("খুলতে PIN বা আঙুলের ছাপ লাগবে", "PIN or fingerprint needed to open"), s.appLock) { v ->
                     when {
                         !v -> dialog = "unlockoff"
@@ -184,7 +193,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.FileUpload, tr("উন্নত: ফাইল থেকে সাবস্ক্রিপশন আনুন (ঐচ্ছিক)", "Advanced: import subscriptions from a file (optional)"),
                     tr("Google Takeout-এর subscriptions.csv — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Google Takeout subscriptions.csv — ${lib.subscriptions.size} channels now"), onClick = importSubs)
             }
-            SettingsGroup(tr("অ্যাপ আপডেট", "App updates")) {
+            SettingsGroup(tr("অ্যাপ আপডেট", "Updates")) {
                 com.nexa.tube.update.UpdateSettingsCard()
             }
             SettingsGroup(tr("অ্যাপ", "App")) {
