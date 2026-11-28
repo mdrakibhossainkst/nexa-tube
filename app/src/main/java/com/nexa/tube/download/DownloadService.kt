@@ -78,6 +78,7 @@ class DownloadService : Service() {
     private fun summary(active: List<DownloadTask>): Notification {
         val b = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_download)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(openApp())
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT).setCategory(NotificationCompat.CATEGORY_PROGRESS)
         if (active.isEmpty()) return b.setContentTitle(tr("ডাউনলোড প্রস্তুত হচ্ছে…", "Preparing download…")).setProgress(0, 0, true).build()
         val t = active.first()
         val line = statusLine(t)
@@ -115,7 +116,10 @@ class DownloadService : Service() {
 
     companion object {
         private const val ID = 4201
-        private const val CHANNEL = "downloads"
+        // New channel id: Android never lets an app raise an existing channel's importance, and the
+        // old "downloads" channel (LOW) hid the status-bar icon. DEFAULT shows the icon; sound and
+        // vibration are switched off so it stays silent.
+        private const val CHANNEL = "downloads_v2"
         const val ACT_PAUSE = "com.nexa.tube.dl.PAUSE"; const val ACT_RESUME = "com.nexa.tube.dl.RESUME"
         const val ACT_CANCEL = "com.nexa.tube.dl.CANCEL"; const val ACT_RETRY = "com.nexa.tube.dl.RETRY"
         private val ACTIVE = setOf(DlState.RUNNING, DlState.QUEUED, DlState.MUXING)
@@ -138,7 +142,10 @@ class DownloadService : Service() {
         fun channel(c: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
                 val nm = c.getSystemService(NotificationManager::class.java)
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("ডাউনলোড", "Downloads"), NotificationManager.IMPORTANCE_LOW))
+                runCatching { nm.deleteNotificationChannel("downloads") }
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("ডাউনলোড", "Downloads"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    setSound(null, null); enableVibration(false); vibrationPattern = longArrayOf(0); setShowBadge(true)
+                })
             }
         }
         fun start(c: Context) {

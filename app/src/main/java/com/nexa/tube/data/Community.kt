@@ -9,25 +9,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
-data class Segment(val startMs: Long, val endMs: Long, val category: String)
-
 data class Dislikes(val likes: Long, val dislikes: Long, val rating: Double)
 
 data class DeArrowInfo(val title: String?, val thumbTimeSec: Double?)
 
 /**
  * Community services used without accounts:
- *  - SponsorBlock (sponsor.ajay.app) - k-anonymous hash prefix lookup, so the
+ *  - DeArrow (sponsor.ajay.app) - community titles, k-anonymous hash prefix lookup so the
  *    server never learns the exact video id.
- *  - DeArrow (same server) - community titles/thumbnails.
  *  - Return YouTube Dislike (returnyoutubedislikeapi.com).
  *  - LRCLIB (lrclib.net) - synced lyrics.
  */
 object Community {
     private val http get() = InnerTube.http
     private const val UA = "NexaTube/1.0 (Android; https://github.com/mdrakibhossainkst/nexa-tube)"
-
-    val SB_CATEGORIES = listOf("sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "music_offtopic", "filler")
 
     private fun sha256(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -38,26 +33,6 @@ object Community {
                 if (r.isSuccessful) r.body?.string() else null
             }
         }.getOrNull()
-    }
-
-    suspend fun sponsorSegments(videoId: String, categories: Collection<String>): List<Segment> {
-        if (categories.isEmpty()) return emptyList()
-        val prefix = sha256(videoId).take(4)
-        val url = "https://sponsor.ajay.app/api/skipSegments/$prefix".toHttpUrl().newBuilder()
-            .addQueryParameter("categories", JSONArray(categories.toList()).toString())
-            .addQueryParameter("actionTypes", JSONArray(listOf("skip")).toString())
-            .build().toString()
-        val txt = getText(url) ?: return emptyList()
-        return runCatching {
-            JSONArray(txt).objects().filter { it.optString("videoID") == videoId }
-                .flatMap { it.optJSONArray("segments").objects() }
-                .mapNotNull { s ->
-                    val a = s.optJSONArray("segment") ?: return@mapNotNull null
-                    Segment((a.optDouble(0) * 1000).toLong(), (a.optDouble(1) * 1000).toLong(), s.optString("category"))
-                }
-                .filter { it.endMs > it.startMs }
-                .sortedBy { it.startMs }
-        }.getOrDefault(emptyList())
     }
 
     suspend fun dislikes(videoId: String): Dislikes? {

@@ -88,6 +88,16 @@ data class StreamFormat(
     val audioOnly: Boolean,
     val videoOnly: Boolean,
     val qualityLabel: String?,
+    /** Dubbed / multi-language audio: YouTube's track id (e.g. "en-US.4"), its name and whether it is the original. */
+    val audioTrackId: String? = null,
+    val audioTrackName: String? = null,
+    val audioIsDefault: Boolean = true,
+    /** Byte ranges of the init + index (sidx) boxes: lets the player stream in small adaptive DASH segments. */
+    val initRange: LongRange? = null,
+    val indexRange: LongRange? = null,
+    val codecs: String = "",
+    val approxDurationMs: Long = 0,
+    val isDrc: Boolean = false,
 ) {
     val isMp4 get() = mime.startsWith("video/mp4") || mime.startsWith("audio/mp4")
     val isAvc get() = mime.contains("avc1")

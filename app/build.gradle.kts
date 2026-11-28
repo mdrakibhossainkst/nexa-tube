@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersionName = "1.0.0"
-val appVersionCode = 4
+val appVersionName = "1.0.1"
+val appVersionCode = 5
 
 android {
     namespace = "com.nexa.tube"
@@ -78,6 +78,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.4.1")
+    // Liquid Glass background blur (Apache-2.0)
+    implementation("dev.chrisbanes.haze:haze-android:1.0.2")
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("io.coil-kt:coil-compose:2.7.0")

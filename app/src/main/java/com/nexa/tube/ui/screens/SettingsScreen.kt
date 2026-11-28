@@ -24,7 +24,6 @@ import com.nexa.tube.ui.Screen
 import com.nexa.tube.ui.components.*
 import com.nexa.tube.ui.theme.accentOf
 import com.nexa.tube.util.num
-import com.nexa.tube.util.sbCategoryName
 import com.nexa.tube.data.Community
 
 private fun upd(f: (Settings) -> Settings) = NexaApp.settings.update(f)
@@ -144,13 +143,6 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), if (s.eqEnabled) tr("চালু", "On") else tr("বন্ধ", "Off"), onClick = { Nav.go(Screen.Equalizer) })
             }
             SettingsGroup(tr("কমিউনিটি ফিচার", "Community features")) {
-                SwitchRow(Icons.Rounded.FastForward, "SponsorBlock", tr("স্পনসর ও অপ্রয়োজনীয় অংশ নিজে বাদ দেবে", "Skips sponsor and other unwanted segments"), s.sponsorBlock) { v -> upd { it.copy(sponsorBlock = v) } }
-                if (s.sponsorBlock) Community.SB_CATEGORIES.forEach { cat ->
-                    Row(Modifier.fillMaxWidth().padding(start = 66.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sbCategoryName(cat), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Checkbox(checked = cat in s.sponsorCategories, onCheckedChange = { c -> upd { it.copy(sponsorCategories = if (c) it.sponsorCategories + cat else it.sponsorCategories - cat) } })
-                    }
-                }
                 SwitchRow(Icons.Rounded.ThumbDown, tr("ডিসলাইক দেখাও", "Show dislikes"), "Return YouTube Dislike", s.showDislikes) { v -> upd { it.copy(showDislikes = v) } }
                 SwitchRow(Icons.Rounded.Title, tr("সৎ শিরোনাম (DeArrow)", "Honest titles (DeArrow)"), tr("ক্লিকবেইট শিরোনামের বদলে কমিউনিটির শিরোনাম", "Community titles instead of clickbait"), s.deArrow) { v -> upd { it.copy(deArrow = v) } }
             }
@@ -188,10 +180,10 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
                 val lib by NexaApp.library.state.collectAsState()
                 SettingRow(Icons.Rounded.Subscriptions, tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import subscriptions from YouTube"),
-                    tr("একবার সাইন ইন — তালিকা নেওয়ার পর সাইন-ইন মুছে যায়", "Sign in once — the sign-in is wiped after reading the list"),
+                    tr("Google-এ সাইন ইন অথবা Google Takeout ফাইল — সাইন-ইন ফোনে রাখা হয় না", "Sign in with Google or use your Google Takeout file — nothing stays signed in"),
                     onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true })
                 SettingRow(Icons.Rounded.FileUpload, tr("উন্নত: ফাইল থেকে সাবস্ক্রিপশন আনুন (ঐচ্ছিক)", "Advanced: import subscriptions from a file (optional)"),
-                    tr("Google Takeout-এর subscriptions.csv — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Google Takeout subscriptions.csv — ${lib.subscriptions.size} channels now"), onClick = importSubs)
+                    tr("Google Takeout-এর .zip বা subscriptions.csv — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Google Takeout .zip or subscriptions.csv — ${lib.subscriptions.size} channels now"), onClick = importSubs)
             }
             SettingsGroup(tr("অ্যাপ আপডেট", "Updates")) {
                 com.nexa.tube.update.UpdateSettingsCard()

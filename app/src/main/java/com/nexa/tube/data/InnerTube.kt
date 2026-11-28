@@ -167,6 +167,12 @@ object InnerTube {
         throw StreamException(firstError ?: "UNPLAYABLE")
     }
 
+    private fun range(o: JSONObject?): LongRange? {
+        val a = o?.optString("start")?.toLongOrNull() ?: return null
+        val b = o.optString("end").toLongOrNull() ?: return null
+        return if (b >= a) a..b else null
+    }
+
     private fun parsePlayer(j: JSONObject, videoId: String, ua: String): StreamInfo {
         val vd = j.optJSONObject("videoDetails") ?: JSONObject()
         val sd = j.optJSONObject("streamingData") ?: JSONObject()
@@ -183,6 +189,14 @@ object InnerTube {
                     contentLength = f.optString("contentLength").toLongOrNull() ?: 0L,
                     audioOnly = audio, videoOnly = adaptive && !audio,
                     qualityLabel = f.str("qualityLabel"),
+                    audioTrackId = f.optJSONObject("audioTrack")?.str("id"),
+                    audioTrackName = f.optJSONObject("audioTrack")?.str("displayName"),
+                    audioIsDefault = f.optJSONObject("audioTrack")?.optBoolean("audioIsDefault", true) ?: true,
+                    initRange = range(f.optJSONObject("initRange")),
+                    indexRange = range(f.optJSONObject("indexRange")),
+                    codecs = Regex("codecs=\"([^\"]+)\"").find(mime)?.groupValues?.get(1).orEmpty(),
+                    approxDurationMs = f.optString("approxDurationMs").toLongOrNull() ?: 0L,
+                    isDrc = f.optBoolean("isDrc"),
                 )
             }
         }
@@ -416,6 +430,53 @@ object InnerTube {
             thumbnail = "https://i.ytimg.com/vi/$id/oardefault.jpg",
             isShort = true,
         )
+    }
+
+    /**
+     * Reads the signed-in user's subscribed channels (youtube.com/feed/channels) with the
+     * cookies of a one-time sign-in. Uses YouTube's own SAPISIDHASH authorisation, the same
+     * way youtube.com does in a browser. The cookies are only kept in memory for this call.
+     */
+    suspend fun signedInSubscriptions(cookie: String, onProgress: (Int) -> Unit = {}): List<ChannelItem> = withContext(Dispatchers.IO) {
+        val jar = cookie.split(';').mapNotNull { c -> c.trim().split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+        val sapisid = jar["SAPISID"] ?: jar["__Secure-3PAPISID"] ?: throw java.io.IOException("Not signed in")
+        fun auth(): String {
+            val t = System.currentTimeMillis() / 1000
+            val h = java.security.MessageDigest.getInstance("SHA-1").digest("$t $sapisid https://www.youtube.com".toByteArray()).joinToString("") { "%02x".format(it) }
+            return "SAPISIDHASH ${t}_$h"
+        }
+        val out = LinkedHashMap<String, ChannelItem>()
+        var cont: String? = null
+        var pages = 0
+        do {
+            val body = JSONObject().put("context", JSONObject().put("client", client("WEB", WEB_VERSION)))
+            if (cont == null) body.put("browseId", "FEchannels") else body.put("continuation", cont)
+            val req = Request.Builder()
+                .url("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false")
+                .post(body.toString().toRequestBody(JSON_TYPE))
+                .header("User-Agent", WEB_UA).header("Content-Type", "application/json")
+                .header("Origin", "https://www.youtube.com").header("Referer", "https://www.youtube.com/feed/channels")
+                .header("X-Origin", "https://www.youtube.com").header("Cookie", cookie).header("Authorization", auth())
+                .header("X-Goog-AuthUser", "0").header("X-YouTube-Client-Name", "1").header("X-YouTube-Client-Version", WEB_VERSION)
+                .build()
+            val j = http.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
+                JSONObject(r.body?.string().orEmpty())
+            }
+            if (pages == 0 && j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams")?.toString()?.contains("\"logged_in\",\"value\":\"0\"") == true)
+                throw java.io.IOException("Not signed in")
+            for (c in findAll(j, "channelRenderer")) {
+                val id = c.str("channelId") ?: continue
+                val name = c.optJSONObject("title").text() ?: continue
+                var av = bestThumb(c.optJSONObject("thumbnail")?.optJSONArray("thumbnails"))
+                if (av != null && av.startsWith("//")) av = "https:$av"
+                out[id] = ChannelItem(id, name, av)
+            }
+            onProgress(out.size)
+            cont = findContinuation(j)
+            pages++
+        } while (cont != null && pages < 60)
+        out.values.toList()
     }
 
     private fun findContinuation(root: JSONObject): String? {

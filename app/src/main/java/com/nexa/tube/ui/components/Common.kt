@@ -1,6 +1,12 @@
 package com.nexa.tube.ui.components
 
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeChild
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -38,7 +44,58 @@ import com.nexa.tube.ui.theme.NexaRed
 import com.nexa.tube.util.num
 import com.nexa.tube.util.tr
 
-/** Ember Glass card: frosted fill + hairline border (theme-aware). */
+/**
+ * The page content records itself into this state (Modifier.haze in Root); floating glass on top of
+ * the page (top bar, tab bar, search button, mini player) blurs what is behind it. null = no live
+ * page behind (sheets, the player) — glass then uses a translucent fill.
+ */
+val LocalHaze = staticCompositionLocalOf<HazeState?> { null }
+
+/** Real background blur works on Android 12 (API 31) and newer; older phones get a denser translucent tint. */
+val blurSupported: Boolean get() = android.os.Build.VERSION.SDK_INT >= 31
+
+/**
+ * Liquid Glass surface: blurred backdrop (Android 12+) + tint + diagonal sheen + bright rim.
+ * [tint] defaults to the floating-bar tint; [blur] = false for glass that sits inside the page.
+ */
+@Composable
+fun Modifier.liquidGlass(
+    shape: androidx.compose.ui.graphics.Shape,
+    tint: Color? = null,
+    blur: Boolean = true,
+    elevation: Dp = 0.dp,
+    rim: Boolean = true,
+): Modifier {
+    val g = LocalGlass.current
+    val haze = LocalHaze.current
+    val t = tint ?: g.barTint
+    var m = this
+    if (elevation > 0.dp) m = m.shadow(elevation, shape, ambientColor = g.shadow, spotColor = g.shadow)
+    m = m.clip(shape)
+    m = if (blur && haze != null) {
+        // Fallback (no blur): a nearly opaque tint, so text under the glass never shows through.
+        val dense = t.copy(alpha = maxOf(t.alpha, 0.93f))
+        m.then(Modifier.hazeChildCompat(haze, t, dense))
+    } else m.background(if (blur) t.copy(alpha = maxOf(t.alpha, 0.93f)) else t)
+    val sheen = g.sheen
+    m = m.drawBehind { drawRect(sheen) }
+    if (rim) m = m.border(1.dp, g.rim, shape)
+    return m
+}
+
+private fun Modifier.hazeChildCompat(state: HazeState, tint: Color, fallback: Color): Modifier =
+    hazeChild(
+        state,
+        HazeStyle(
+            backgroundColor = Color.Transparent,
+            tints = listOf(HazeTint(tint)),
+            blurRadius = 24.dp,
+            noiseFactor = 0.06f,
+            fallbackTint = HazeTint(fallback),
+        ),
+    ) { blurEnabled = blurSupported }
+
+/** Liquid Glass card (inside the page): translucent fill + sheen + rim. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -53,9 +110,7 @@ fun GlassCard(
     CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
         Column(
             modifier
-                .clip(shape)
-                .background(g.glass)
-                .border(1.dp, g.glassLine, shape)
+                .liquidGlass(shape, tint = g.glass, blur = false)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(padding),
             content = content,
@@ -63,26 +118,35 @@ fun GlassCard(
     }
 }
 
-/** Theme background with the soft ember glow in the top-left corner. */
+/** Theme background. [ambient] = the player's soft teal / ember / violet light behind the glass. */
 @Composable
-fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
+fun GlassBackground(ambient: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     val g = LocalGlass.current
     CompositionLocalProvider(LocalContentColor provides cs.onBackground) {
         Box(Modifier.fillMaxSize().background(cs.background).drawBehind {
-            drawRect(Brush.radialGradient(listOf(g.glow, Color.Transparent), center = Offset(0f, 0f), radius = size.width * 1.1f))
+            if (ambient) {
+                drawRect(Brush.radialGradient(listOf(g.ambient1, Color.Transparent), center = Offset(0f, size.height * 0.40f), radius = size.width * 0.75f))
+                drawRect(Brush.radialGradient(listOf(g.ambient2, Color.Transparent), center = Offset(size.width, size.height * 0.62f), radius = size.width * 0.72f))
+                drawRect(Brush.radialGradient(listOf(g.ambient3, Color.Transparent), center = Offset(size.width * 0.3f, size.height * 0.95f), radius = size.width * 0.75f))
+            } else {
+                drawRect(Brush.radialGradient(listOf(g.glow, Color.Transparent), center = Offset(0f, 0f), radius = size.width * 1.1f))
+            }
         }, content = content)
     }
 }
 
-/** Round frosted icon button (top bars). */
+/** Round glass icon button (top bar). [onVideo] = light glass over the video picture. */
 @Composable
-fun GlassIconButton(icon: ImageVector, label: String, size: Dp = 38.dp, tint: Color? = null, onClick: () -> Unit) {
+fun GlassIconButton(icon: ImageVector, label: String, size: Dp = 38.dp, tint: Color? = null, onVideo: Boolean = false, onClick: () -> Unit) {
     val g = LocalGlass.current
-    Box(
-        Modifier.size(size).clip(CircleShape).background(g.glass).border(1.dp, g.glassLine, CircleShape).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, Modifier.size(size * 0.52f), tint = tint ?: MaterialTheme.colorScheme.onSurface) }
+    val mod = if (onVideo) Modifier.size(size).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+        .drawBehind { drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent), end = Offset(this.size.width, this.size.height))) }
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.25f))), CircleShape)
+        else Modifier.size(size).liquidGlass(CircleShape, tint = g.glass, blur = false)
+    Box(mod.clickable(onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(size * 0.52f), tint = tint ?: if (onVideo) Color.White else MaterialTheme.colorScheme.onSurface)
+    }
 }
 
 @Composable
@@ -216,21 +280,21 @@ fun VideoRow(
     }
 }
 
-/** Ember capsule chip: frosted when idle, red → orange gradient with white text when selected. */
+/** Liquid Glass chip: clear glass when idle; soft red → orange tinted glass with red text when selected. */
 @Composable
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector? = null) {
     val cs = MaterialTheme.colorScheme
     val g = LocalGlass.current
     val shape = RoundedCornerShape(50)
-    val fg = if (selected) Color.White else cs.onSurface
+    val fg = if (selected) g.accent else cs.onSurface
     Row(
-        Modifier.height(34.dp).clip(shape)
-            .then(if (selected) Modifier.background(g.grad) else Modifier.background(g.glass).border(1.dp, g.glassLine, shape))
+        Modifier.height(34.dp)
+            .then(if (selected) Modifier.clip(shape).background(g.selGrad).border(1.dp, g.selLine, shape) else Modifier.liquidGlass(shape, tint = g.glass, blur = false))
             .clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = fg); Spacer(Modifier.width(6.dp)) }
-        Text(text, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = fg, maxLines = 1)
+        Text(text, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
     }
 }
 
@@ -241,10 +305,10 @@ fun ActionPill(icon: ImageVector, label: String, active: Boolean = false, onClic
     val g = LocalGlass.current
     Column(Modifier.width(62.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape)
-                .then(if (active) Modifier.background(g.grad) else Modifier.background(g.glass).border(1.dp, g.glassLine, CircleShape)),
+            Modifier.size(50.dp)
+                .then(if (active) Modifier.clip(CircleShape).background(g.selGrad).border(1.dp, g.selLine, CircleShape) else Modifier.liquidGlass(CircleShape, tint = g.glass, blur = false)),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, label, Modifier.size(22.dp), tint = if (active) Color.White else cs.onSurface) }
+        ) { Icon(icon, label, Modifier.size(22.dp), tint = if (active) g.accent else cs.onSurface) }
         Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -336,7 +400,7 @@ fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     val inset = with(androidx.compose.ui.platform.LocalDensity.current) { 62.dp.toPx() }
     val stroke = with(androidx.compose.ui.platform.LocalDensity.current) { 0.8.dp.toPx() }
     val ys = remember { mutableListOf<Int>() }
-    Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(shape).background(g.glass).border(1.dp, g.glassLine, shape)) {
+    Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().liquidGlass(shape, tint = g.glass, blur = false)) {
         val scope = this
         androidx.compose.ui.layout.Layout(
             content = { scope.content() },

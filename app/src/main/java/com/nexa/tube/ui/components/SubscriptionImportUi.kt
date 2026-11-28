@@ -16,6 +16,27 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The Takeout .zip itself works too: the subscriptions file is taken from inside it. */
+private fun readImportText(bytes: ByteArray): String {
+    if (bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
+            var e = z.nextEntry
+            var fallback: String? = null
+            while (e != null) {
+                val n = e.name.lowercase()
+                if (!e.isDirectory && (n.endsWith(".csv") || n.endsWith(".json") || n.endsWith(".opml"))) {
+                    val t = z.readBytes().toString(Charsets.UTF_8)
+                    if (n.contains("subscri")) return t
+                    if (fallback == null && Regex("UC[A-Za-z0-9_-]{22}").containsMatchIn(t)) fallback = t
+                }
+                e = z.nextEntry
+            }
+            return fallback.orEmpty()
+        }
+    }
+    return bytes.toString(Charsets.UTF_8)
+}
+
 /** Remembers a "pick a file → import subscriptions" action. Call the returned lambda to open the dialog. */
 @Composable
 fun rememberSubscriptionImport(): () -> Unit {
@@ -27,7 +48,7 @@ fun rememberSubscriptionImport(): () -> Unit {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val list = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }
+                runCatching { ctx.contentResolver.openInputStream(uri)!!.use { readImportText(it.readBytes()) } }
                     .map { SubscriptionImport.parse(it) }.getOrNull()
             }
             result = when {
@@ -50,7 +71,7 @@ fun rememberSubscriptionImport(): () -> Unit {
                     tr("১. ব্রাউজারে takeout.google.com খুলুন", "1. Open takeout.google.com in a browser"),
                     tr("২. 'Deselect all' চেপে শুধু 'YouTube and YouTube Music' বেছে নিন", "2. Tap 'Deselect all', then pick only 'YouTube and YouTube Music'"),
                     tr("৩. 'All YouTube data included' থেকে শুধু 'subscriptions' রাখুন", "3. Under 'All YouTube data included' keep only 'subscriptions'"),
-                    tr("৪. Export করে zip খুলুন — subscriptions.csv ফাইলটি এখানে বেছে নিন", "4. Export, unzip, and choose subscriptions.csv here"),
+                    tr("৪. Export করে ডাউনলোড হওয়া .zip (বা subscriptions.csv) এখানে বেছে নিন", "4. Export, then choose the downloaded .zip (or subscriptions.csv) here"),
                 ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Text(tr("NewPipe-এর JSON বা OPML ফাইলও চলবে।", "NewPipe JSON and OPML files work too."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

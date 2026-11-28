@@ -78,6 +78,7 @@ fun AboutScreen(contentPadding: PaddingValues) {
     val ctx = LocalContext.current
     var support by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    var licence by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("অ্যাপ সম্পর্কে", "About"), contentPadding)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
@@ -112,6 +113,10 @@ fun AboutScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.Favorite, tr("ডেভেলপারকে সহায়তা করুন", "Support the developer"), tr("বিকাশ · নগদ · রকেট", "bKash · Nagad · Rocket"), onClick = { support = true })
                 SettingRow(Icons.Rounded.BugReport, tr("সমস্যা জানান", "Report an issue"), tr("কী ভুল হয়েছে আমাদের জানান", "Tell us what went wrong"), onClick = { openUrl(ctx, ISSUES_URL) }) { Icon(Icons.Rounded.OpenInNew, null, Modifier.size(18.dp)) }
             }
+            SettingsGroup(tr("ওপেন-সোর্স লাইসেন্স", "Open-source licences")) {
+                SettingRow(Icons.Rounded.Gavel, tr("MP3 এনকোডার (jump3r · LAME)", "MP3 encoder (jump3r · LAME)"), "GNU LGPL 2.1", onClick = { licence = "lgpl" })
+                SettingRow(Icons.Rounded.Description, tr("অন্যান্য লাইব্রেরি", "Other libraries"), "Apache 2.0", onClick = { licence = "apache" })
+            }
             SettingsGroup(tr("ডায়াগনস্টিক", "Diagnostics")) {
                 SettingRow(if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, tr("ডায়াগনস্টিক কপি করুন", "Copy diagnostics"), tr("অ্যাপ ভার্সন ও ফোনের তথ্য", "App version and phone info"), onClick = {
                     val s = com.nexa.tube.NexaApp.settings.value
@@ -129,6 +134,43 @@ fun AboutScreen(contentPadding: PaddingValues) {
         }
     }
     if (support) SupportSheet { support = false }
+    licence?.let { LicenceSheet(it) { licence = null } }
+}
+
+/**
+ * Licence notices. The MP3 encoder (jump3r, a Java port of LAME) is LGPL 2.1: its notice, the
+ * full licence text and where to get its source are shown here, as the licence asks.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LicenceSheet(which: String, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val lgplText = remember { runCatching { ctx.assets.open("licenses/LGPL-2.1.txt").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+            if (which == "lgpl") {
+                Text("jump3r 1.0.5 — MP3 encoder", style = MaterialTheme.typography.titleMedium)
+                Text(tr("NexaTube \"MP3 হিসেবে ডাউনলোড\" করার সময় এই এনকোডার ব্যবহার করে। এটি LAME (lame.sourceforge.io)-এর জাভা পোর্ট, GNU Lesser General Public License 2.1-এর অধীনে। লাইব্রেরিটি পরিবর্তন ছাড়াই আলাদা মডিউল হিসেবে যুক্ত; এর সোর্স কোড পাওয়া যাবে:",
+                    "NexaTube uses this encoder for \"Download as MP3\". It is a Java port of LAME (lame.sourceforge.io), licensed under the GNU Lesser General Public License 2.1. The library is included unmodified as a separate module; its source code is available at:"),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Text("github.com/Sciss/jump3r", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(vertical = 6.dp).clickable { openUrl(ctx, "https://github.com/Sciss/jump3r") })
+                Text("© The LAME project contributors · jump3r port by Hanns Holger Rutz (Sciss)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(Modifier.padding(vertical = 14.dp))
+                Text(lgplText, style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(tr("অন্যান্য ওপেন-সোর্স লাইব্রেরি", "Other open-source libraries"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("নিচের সবগুলো Apache License 2.0-এর অধীনে:", "All of the following are licensed under the Apache License 2.0:"),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                listOf("AndroidX (Compose, Media3 / ExoPlayer, Core, Activity, Lifecycle, Biometric) — Google", "Coil — Coil Contributors", "OkHttp — Square, Inc.",
+                    "Kotlin & kotlinx.coroutines — JetBrains", "Haze (glass blur) — Chris Banes").forEach {
+                    Text("•  $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp))
+                }
+                Text("apache.org/licenses/LICENSE-2.0", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 10.dp).clickable { openUrl(ctx, "https://www.apache.org/licenses/LICENSE-2.0") })
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

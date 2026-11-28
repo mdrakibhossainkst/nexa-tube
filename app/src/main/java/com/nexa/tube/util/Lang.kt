@@ -17,14 +17,3 @@ private val bnDigits = charArrayOf('০', '১', '২', '৩', '৪', '৫', '�
 fun num(s: String): String = if (!isBangla()) s else buildString { s.forEach { c -> append(if (c in '0'..'9') bnDigits[c - '0'] else c) } }
 fun num(n: Number): String = num(n.toString())
 
-fun sbCategoryName(cat: String): String = when (cat) {
-    "sponsor" -> tr("স্পনসর", "Sponsor")
-    "selfpromo" -> tr("নিজের প্রচার", "Self-promotion")
-    "interaction" -> tr("লাইক/সাবস্ক্রাইব অনুরোধ", "Interaction reminder")
-    "intro" -> tr("শুরুর অংশ", "Intro")
-    "outro" -> tr("শেষের অংশ", "Outro")
-    "preview" -> tr("প্রিভিউ/রিক্যাপ", "Preview / recap")
-    "music_offtopic" -> tr("গানের বাইরের অংশ", "Non-music section")
-    "filler" -> tr("অপ্রয়োজনীয় অংশ", "Filler")
-    else -> cat
-}

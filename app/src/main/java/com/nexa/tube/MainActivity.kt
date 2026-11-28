@@ -6,6 +6,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.nexa.tube.ui.components.GlassIconButton
+import androidx.compose.ui.draw.drawWithContent
+import dev.chrisbanes.haze.haze
 import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -224,10 +226,10 @@ private data class Tab(val screen: Screen, val icon: ImageVector, val label: () 
 @Composable
 private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip: () -> Unit) {
     val kidsOn = NexaApp.settings.state.collectAsState().value.kidsMode
+    // Liquid Glass tab bar: Home, Music, Subs, Library + a separate round search button (Shorts lives in the Home chips).
     val tabs = listOf(
         Tab(Screen.Home, Icons.Rounded.Home) { tr("হোম", "Home") },
-        Tab(Screen.Shorts, Icons.Rounded.Bolt) { tr("শর্টস", "Shorts") },
-        Tab(Screen.Music, Icons.Rounded.LibraryMusic) { tr("মিউজিক", "Music") },
+        Tab(Screen.Music, Icons.Rounded.MusicNote) { tr("মিউজিক", "Music") },
         Tab(Screen.Subscriptions, Icons.Rounded.Subscriptions) { tr("সাবস্ক্রিপশন", "Subs") },
         Tab(Screen.Library, Icons.Rounded.VideoLibrary) { tr("লাইব্রেরি", "Library") },
     ).filter { !(it.screen == Screen.Subscriptions && kidsOn) }
@@ -240,101 +242,154 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
     val g = LocalGlass.current
     val isShorts = current is Screen.Shorts
     val showTopBar = current is Screen.Home || current is Screen.Subscriptions
+    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
 
+    CompositionLocalProvider(LocalHaze provides hazeState) {
     Box(Modifier.fillMaxSize()) {
-        GlassBackground {
-            Scaffold(
-                containerColor = Color.Transparent,
-                topBar = {
-                    if (showTopBar) Row(
-                        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.height(30.dp).width(38.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, letterSpacing = (-0.4).sp),
-                            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                        GlassIconButton(Icons.Rounded.Cast, tr("টিভিতে দেখুন", "Cast to TV")) {
-                            if (PlayerController.now.value != null) { Nav.playerExpanded.value = true; Nav.castRequest.value = true }
-                            else Nav.toast.value = tr("আগে একটি ভিডিও চালান, তারপর Cast চাপুন", "Play a video first, then tap Cast")
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        GlassIconButton(Icons.Rounded.Search, tr("খুঁজুন", "Search")) { SearchCache.music = false; Nav.go(Screen.Search) }
-                        Spacer(Modifier.width(8.dp))
-                        GlassIconButton(Icons.Rounded.Settings, tr("সেটিংস", "Settings")) { Nav.go(Screen.Settings) }
-                    }
-                },
-                bottomBar = {
-                    // Ember Glass: compact floating capsule, low on the screen, with the glass mini player above it.
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
-                        if (now != null && !isShorts && !expanded && now!!.audioOnly) { MiniPlayer(); Spacer(Modifier.height(8.dp)) }
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = { if (showTopBar) GlassTopBar(home = current is Screen.Home && !kidsOn) },
+            bottomBar = {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                    if (now != null && !isShorts && !expanded) { MiniPlayer(); Spacer(Modifier.height(10.dp)) }
+                    Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
                         val cs = MaterialTheme.colorScheme
-                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(29.dp)
+                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
                         Row(
-                            Modifier.fillMaxWidth().height(58.dp)
-                                .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                                .clip(shape).background(if (isShorts) Color(0xF0121212) else g.glass)
-                                .border(1.dp, if (isShorts) Color.White.copy(alpha = 0.12f) else g.glassLine, shape)
-                                .padding(horizontal = 6.dp),
+                            Modifier.weight(1f).fillMaxHeight()
+                                .liquidGlass(shape, tint = if (isShorts) Color(0xB3121216) else g.barTint, elevation = 14.dp)
+                                .padding(horizontal = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             tabs.forEach { t ->
                                 val sel = Nav.stack.isEmpty() && Nav.tab.value == t.screen
                                 val fg = when {
                                     sel -> g.accent
-                                    isShorts -> Color.White.copy(alpha = 0.72f)
+                                    isShorts -> Color.White.copy(alpha = 0.75f)
                                     else -> cs.onSurfaceVariant
                                 }
+                                val pill = androidx.compose.foundation.shape.RoundedCornerShape(27.dp)
                                 Column(
-                                    Modifier.weight(1f).fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                                    Modifier.weight(1f).height(54.dp).clip(pill)
+                                        .then(if (sel) Modifier.background(g.selGrad).border(1.dp, g.selLine, pill) else Modifier)
                                         .clickable { Nav.go(t.screen) }.semantics { contentDescription = t.label() },
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (sel) Box(Modifier.size(30.dp).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(g.glow, Color.Transparent)), androidx.compose.foundation.shape.CircleShape))
-                                        Icon(t.icon, null, Modifier.size(23.dp), tint = fg)
-                                    }
+                                    Icon(t.icon, null, Modifier.size(23.dp), tint = fg)
+                                    Spacer(Modifier.height(2.dp))
                                     Text(t.label(), maxLines = 1, fontSize = 10.5.sp, color = fg,
-                                        fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium)
+                                        fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.SemiBold)
                                 }
                             }
                         }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier.size(64.dp).liquidGlass(androidx.compose.foundation.shape.CircleShape, tint = if (isShorts) Color(0xB3121216) else g.barTint, elevation = 14.dp)
+                                .clickable { SearchCache.music = current is Screen.Music; Nav.go(Screen.Search) }
+                                .semantics { contentDescription = tr("খুঁজুন", "Search") },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.Search, null, Modifier.size(28.dp), tint = if (isShorts) Color.White else MaterialTheme.colorScheme.onSurface) }
                     }
-                },
-                snackbarHost = { SnackbarHost(snack) },
-            ) { pad ->
-                AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { scr ->
-                    when (scr) {
-                        Screen.Home -> HomeScreen(pad)
-                        Screen.Shorts -> ShortsScreen(pad)
-                        Screen.Music -> MusicScreen(pad)
-                        Screen.Library -> LibraryScreen(pad)
-                        Screen.Search -> SearchScreen(pad)
-                        is Screen.Channel -> ChannelScreen(scr.id, scr.name, pad)
-                        is Screen.Playlist -> PlaylistScreen(scr.id, pad)
-                        Screen.History -> HistoryScreen(pad)
-                        Screen.Favorites -> FavoritesScreen(pad)
-                        Screen.Subscriptions -> SubscriptionsScreen(pad)
-                        Screen.Downloads -> DownloadsScreen(pad)
-                        Screen.Settings -> SettingsScreen(pad)
-                        Screen.About -> AboutScreen(pad)
-                        Screen.Equalizer -> EqualizerScreen(pad)
+                }
+            },
+            snackbarHost = { SnackbarHost(snack) { d -> GlassSnackbar(d.visuals.message) } },
+        ) { pad ->
+            // The page records itself for the glass blur (top bar, tab bar, search, mini player float over it).
+            Box(Modifier.fillMaxSize().haze(hazeState)) {
+                GlassBackground {
+                    AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { scr ->
+                        when (scr) {
+                            Screen.Home -> HomeScreen(pad)
+                            Screen.Shorts -> ShortsScreen(pad)
+                            Screen.Music -> MusicScreen(pad)
+                            Screen.Library -> LibraryScreen(pad)
+                            Screen.Search -> SearchScreen(pad)
+                            is Screen.Channel -> ChannelScreen(scr.id, scr.name, pad)
+                            is Screen.Playlist -> PlaylistScreen(scr.id, pad)
+                            Screen.History -> HistoryScreen(pad)
+                            Screen.Favorites -> FavoritesScreen(pad)
+                            Screen.Subscriptions -> SubscriptionsScreen(pad)
+                            Screen.Downloads -> DownloadsScreen(pad)
+                            Screen.Settings -> SettingsScreen(pad)
+                            Screen.About -> AboutScreen(pad)
+                            Screen.Equalizer -> EqualizerScreen(pad)
+                        }
                     }
                 }
             }
         }
-        // YouTube-style floating video mini player docked above the capsule bar (video only; music keeps the strip)
-        if (now != null && !isShorts && !expanded && !now!!.audioOnly) FloatingMiniPlayer(bottomInset = 78.dp)
         AnimatedVisibility(expanded && now != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                PlayerScreen(fullscreen, setFullscreen, enterPip)
+            CompositionLocalProvider(LocalHaze provides null) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    PlayerScreen(fullscreen, setFullscreen, enterPip)
+                }
             }
         }
-        ItemMenuSheet()
-        PlaylistPickerSheet()
-        com.nexa.tube.update.UpdatePopup()
-        com.nexa.tube.update.WhatsNewDialog()
-        com.nexa.tube.ui.components.YouTubeImport.Window()
-        KidsLimitDialog()
+        CompositionLocalProvider(LocalHaze provides null) {
+            ItemMenuSheet()
+            PlaylistPickerSheet()
+            com.nexa.tube.update.UpdatePopup()
+            com.nexa.tube.update.WhatsNewDialog()
+            com.nexa.tube.ui.components.YouTubeImport.Window()
+            KidsLimitDialog()
+        }
+    }
+    }
+}
+
+/** Frosted Liquid Glass top bar: logo + round Cast / Search / Settings buttons, and the topic chips on Home. */
+@Composable
+private fun GlassTopBar(home: Boolean) {
+    val g = LocalGlass.current
+    val line = g.glassLine
+    Column(
+        Modifier.fillMaxWidth()
+            .liquidGlass(androidx.compose.ui.graphics.RectangleShape, tint = g.topTint, rim = false)
+            .drawWithContent { drawContent(); drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.Image(painterResource(R.drawable.nexatube_mark), null, Modifier.height(28.dp).width(36.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, letterSpacing = (-0.3).sp),
+                color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+            GlassIconButton(Icons.Rounded.Cast, tr("টিভিতে দেখুন", "Cast to TV")) {
+                if (PlayerController.now.value != null) { Nav.playerExpanded.value = true; Nav.castRequest.value = true }
+                else Nav.toast.value = tr("আগে একটি ভিডিও চালান, তারপর Cast চাপুন", "Play a video first, then tap Cast")
+            }
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(Icons.Rounded.Search, tr("খুঁজুন", "Search")) { SearchCache.music = false; Nav.go(Screen.Search) }
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(Icons.Rounded.Settings, tr("সেটিংস", "Settings")) { Nav.go(Screen.Settings) }
+        }
+        if (home) {
+            val topic = HomeCache.topic
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item { Pill(tr("আপনার জন্য", "For you"), topic == null, { HomeCache.topic = null }) }
+                item { Pill(tr("শর্টস", "Shorts"), false, { Nav.go(Screen.Shorts) }, Icons.Rounded.Bolt) }
+                items(homeTopics.size) { i -> val (bn, en, q) = homeTopics[i]; Pill(tr(bn, en), topic == q, { HomeCache.topic = q }) }
+            }
+        } else Spacer(Modifier.height(4.dp))
+    }
+}
+
+/** In-app note (e.g. "Download started"): a floating glass capsule instead of a flat snackbar. */
+@Composable
+private fun GlassSnackbar(message: String) {
+    val g = LocalGlass.current
+    Row(
+        Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+            .liquidGlass(androidx.compose.foundation.shape.RoundedCornerShape(22.dp), tint = if (g.isDark) Color(0xE61C1E2A) else Color(0xF2FFFFFF), blur = false, elevation = 10.dp)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.hGrad))
+        Spacer(Modifier.width(10.dp))
+        Text(message, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
     }
 }

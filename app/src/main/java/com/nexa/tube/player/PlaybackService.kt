@@ -44,8 +44,18 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         session = MediaSession.Builder(this, queued).setSessionActivity(open).build()
-        // Our own logo in the status bar while playing.
-        setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).build().apply {
+        // Our own logo in the status bar while playing. The channel is created here first with DEFAULT
+        // importance (silent): Media3's own channel is LOW, and phones hide the status-bar icon of
+        // LOW ("silent") notifications.
+        if (android.os.Build.VERSION.SDK_INT >= 26) runCatching {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, com.nexa.tube.util.tr("চলমান ভিডিও ও গান", "Now playing"),
+                android.app.NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null); enableVibration(false); vibrationPattern = longArrayOf(0); setShowBadge(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            })
+        }
+        setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider.Builder(this).setChannelId(CHANNEL).build().apply {
             setSmallIcon(com.nexa.tube.R.drawable.ic_stat_nexatube)
         })
     }
@@ -60,6 +70,8 @@ class PlaybackService : MediaSessionService() {
             stopSelf()
         }
     }
+
+    companion object { const val CHANNEL = "playback_v2" }
 
     override fun onDestroy() {
         session?.release()

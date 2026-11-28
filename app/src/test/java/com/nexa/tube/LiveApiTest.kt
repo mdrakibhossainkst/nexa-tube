@@ -13,7 +13,7 @@ import org.junit.BeforeClass
 import org.junit.Test
 
 /**
- * Live end-to-end checks against YouTube / YouTube Music / SponsorBlock / RYD / lrclib.
+ * Live end-to-end checks against YouTube / YouTube Music / RYD / lrclib.
  * Runs only when NEXATUBE_LIVE=1 (CI sets it), so offline builds are not blocked.
  */
 class LiveApiTest {
@@ -121,8 +121,6 @@ class LiveApiTest {
         val d = Community.dislikes(VID)
         println("RYD: $d")
         assertNotNull(d)
-        val seg = Community.sponsorSegments("dQw4w9WgXcQ", Community.SB_CATEGORIES)
-        println("SponsorBlock segments: ${seg.size}")
         val l = Community.lyrics("Coldplay", "Yellow", 266)
         println("lyrics synced lines: ${l?.synced?.size}")
         assertNotNull(l)
@@ -133,5 +131,10 @@ class LiveApiTest {
         val v = StreamPicker.bestVideo(info, 720)
         println("bestVideo: ${v?.itag} ${v?.mime} ${v?.height}p")
         if (v != null) assertTrue(!v.isAv1)
+        // DASH index ranges + original-language audio (1.0.1 streaming / audio-track picker)
+        val a = StreamPicker.bestAudio(info)
+        println("bestAudio: ${a?.itag} ${a?.mime} track=${a?.audioTrackId} default=${a?.audioIsDefault} init=${a?.initRange} index=${a?.indexRange}")
+        println("audio tracks: ${StreamPicker.audioTracks(info).map { it.name + (if (it.original) "*" else "") }}")
+        if (a != null) assertTrue(a.audioIsDefault)
     }
 }

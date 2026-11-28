@@ -25,8 +25,6 @@ data class Settings(
     val autoPip: Boolean = true,
     val autoplayNext: Boolean = true,
     val defaultSpeed: Float = 1f,
-    val sponsorBlock: Boolean = true,
-    val sponsorCategories: Set<String> = setOf("sponsor", "selfpromo", "interaction"),
     val deArrow: Boolean = false,
     val showDislikes: Boolean = true,
     val subtitles: Boolean = false,
@@ -76,8 +74,6 @@ class SettingsStore(context: Context) {
             autoPip = p.getBoolean("autoPip", d.autoPip),
             autoplayNext = p.getBoolean("autoplayNext", d.autoplayNext),
             defaultSpeed = p.getFloat("defaultSpeed", d.defaultSpeed),
-            sponsorBlock = p.getBoolean("sponsorBlock", d.sponsorBlock),
-            sponsorCategories = p.getStringSet("sponsorCategories", d.sponsorCategories)!!.toSet(),
             deArrow = p.getBoolean("deArrow", d.deArrow),
             showDislikes = p.getBoolean("showDislikes", d.showDislikes),
             subtitles = p.getBoolean("subtitles", d.subtitles),
@@ -107,8 +103,8 @@ class SettingsStore(context: Context) {
             putString("region", n.region); putInt("quality", n.quality); putBoolean("dataSaver", n.dataSaver)
             putInt("dataSaverQuality", n.dataSaverQuality); putBoolean("audioOnly", n.audioOnly)
             putBoolean("backgroundPlay", n.backgroundPlay); putBoolean("autoPip", n.autoPip); putBoolean("autoplayNext", n.autoplayNext)
-            putFloat("defaultSpeed", n.defaultSpeed); putBoolean("sponsorBlock", n.sponsorBlock)
-            putStringSet("sponsorCategories", n.sponsorCategories); putBoolean("deArrow", n.deArrow)
+            putFloat("defaultSpeed", n.defaultSpeed)
+            putBoolean("deArrow", n.deArrow)
             putBoolean("showDislikes", n.showDislikes); putBoolean("subtitles", n.subtitles); putString("subtitleLang", n.subtitleLang)
             putBoolean("gestures", n.gestures); putBoolean("resumePlayback", n.resumePlayback); putInt("downloadQuality", n.downloadQuality)
             putBoolean("appLock", n.appLock); putBoolean("biometric", n.biometric); putString("pinHash", n.pinHash)

@@ -37,7 +37,12 @@ data class NowPlaying(
     val error: String? = null,
     val audioOnly: Boolean = false,
     val height: Int = 0,
-    val segments: List<Segment> = emptyList(),
+    /** null = automatic quality (adapts to the connection, up to the Wi-Fi / mobile-data limit); else the fixed height the user picked. */
+    val manualHeight: Int? = null,
+    /** Dubbed-audio language id the user picked; null = the video's ORIGINAL language (always the default). */
+    val audioTrackId: String? = null,
+    /** True when this video plays through our adaptive DASH manifest (small segments, auto quality). */
+    val adaptive: Boolean = false,
     val dislikes: Dislikes? = null,
     val deArrowTitle: String? = null,
     val captions: List<LyricLine> = emptyList(),
@@ -65,8 +70,6 @@ object PlayerController {
     val queue: StateFlow<List<VideoItem>> = _queue.asStateFlow()
     private val _index = MutableStateFlow(0)
     val index: StateFlow<Int> = _index.asStateFlow()
-    private val _skipped = MutableStateFlow<String?>(null)
-    val skipped: StateFlow<String?> = _skipped.asStateFlow()
     private val _kidsLimitHit = MutableStateFlow(false)
     val kidsLimitHit: StateFlow<Boolean> = _kidsLimitHit.asStateFlow()
 
@@ -88,6 +91,13 @@ object PlayerController {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
+            // Bigger, steadier buffer than the default: start after ~1 s of data, keep up to 2 min ahead.
+            .setLoadControl(
+                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(30_000, 120_000, 1_000, 2_500)
+                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .build()
+            )
             .build()
         player.audioSessionId = audioSessionId
         player.addListener(object : Player.Listener {
@@ -95,6 +105,7 @@ object PlayerController {
                 if (state == Player.STATE_ENDED) onEnded()
             }
             override fun onPlayerError(error: PlaybackException) {
+                android.util.Log.w("NexaPlay", "player error ${error.errorCodeName}: ${error.cause?.message}")
                 val cur = _now.value ?: return
                 // Stream URLs expire after some hours: refresh once and continue from the same spot.
                 // If YouTube refuses one client's URLs mid-stream (HTTP 403), the next client is tried.
@@ -102,7 +113,7 @@ object PlayerController {
                     cur.info != null && streamRetries < InnerTube.playerClientCount) {
                     streamRetries++
                     val pos = player.currentPosition
-                    load(cur.item, startMs = pos, forceAudio = cur.audioOnly, forceHeight = cur.height, client = streamRetries - 1, isRetry = true)
+                    load(cur.item, startMs = pos, forceAudio = cur.audioOnly, forceHeight = cur.manualHeight, client = streamRetries - 1, isRetry = true)
                 } else {
                     _now.value = cur.copy(loading = false, error = error.errorCodeName)
                 }
@@ -112,11 +123,25 @@ object PlayerController {
         startTicker()
     }
 
+    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>? = null
+
+    /**
+     * Starts [PlaybackService] and connects to its MediaSession. Media3 only shows the media
+     * notification (thumbnail, title, previous / play-pause / next, lock-screen card) and keeps
+     * the service in the foreground while a controller is connected — without this connection
+     * playback stopped when the app was left or the phone locked.
+     */
     private fun ensureService() {
-        val i = Intent(appCtx, PlaybackService::class.java)
-        // Plain start (app is in the foreground when the user taps play); the
-        // MediaSessionService promotes itself to foreground once playback runs.
-        runCatching { appCtx.startService(i) }
+        runCatching { appCtx.startService(Intent(appCtx, PlaybackService::class.java)) }
+        if (controllerFuture == null) runCatching {
+            val token = androidx.media3.session.SessionToken(appCtx, ComponentName(appCtx, PlaybackService::class.java))
+            controllerFuture = androidx.media3.session.MediaController.Builder(appCtx, token).buildAsync()
+        }
+    }
+
+    private fun releaseController() {
+        controllerFuture?.let { androidx.media3.session.MediaController.releaseFuture(it) }
+        controllerFuture = null
     }
 
     // ------------------------------------------------------------------ queue
@@ -203,7 +228,9 @@ object PlayerController {
     // ------------------------------------------------------------------- load
     fun reloadCurrent(audio: Boolean? = null, height: Int? = null) {
         val cur = _now.value ?: return
-        load(cur.item, startMs = player.currentPosition, forceAudio = audio ?: cur.audioOnly, forceHeight = height)
+        // Already loaded and healthy: switch audio-only / video from the same response (instant, same spot).
+        if (cur.info != null && cur.error == null && !cur.loading) { rebuild(cur, audio ?: cur.audioOnly, height ?: cur.manualHeight, cur.audioTrackId); return }
+        load(cur.item, startMs = player.currentPosition, forceAudio = audio ?: cur.audioOnly, forceHeight = height ?: cur.manualHeight)
     }
 
     private var streamRetries = 0
@@ -214,6 +241,8 @@ object PlayerController {
         ensureService()
         val s = NexaApp.settings.value
         val audio = forceAudio ?: (s.audioOnly || item.isMusic)
+        val keepManual = if (isRetry) _now.value?.manualHeight else null
+        val keepTrack = if (isRetry) _now.value?.audioTrackId else null
         _now.value = NowPlaying(item = item, audioOnly = audio)
         player.stop()
         loadJob = scope.launch {
@@ -225,20 +254,25 @@ object PlayerController {
                     channelId = item.channelId ?: info.channelId,
                     durationSec = if (item.durationSec > 0) item.durationSec else info.lengthSec,
                 )
-                val height = StreamPicker.targetHeight(appCtx, s, forceHeight)
-                val (source, usedHeight) = buildSource(info, audio, height, full)
-                player.setMediaSource(source)
+                val manual = forceHeight ?: keepManual
+                val height = StreamPicker.targetHeight(appCtx, s, manual)
+                val built = buildSource(info, audio, height, full, keepTrack, manual)
+                android.util.Log.i("NexaPlay", "load ${item.id} client=$client formats=${info.formats.size} adaptive=${built.adaptive} h=${built.height} audio=$audio")
+                applyTrackLimits(built.adaptive, height, manual)
+                player.setMediaSource(built.source)
                 player.playbackParameters = PlaybackParameters(s.defaultSpeed)
                 player.prepare()
                 val resume = if (startMs >= 0) startMs else if (s.resumePlayback && !full.isMusic) NexaApp.library.positionOf(item.id) else 0
                 if (resume > 5000 && (info.lengthSec == 0 || resume < info.lengthSec * 1000L - 10_000)) player.seekTo(resume)
                 player.playWhenReady = true
-                _now.value = NowPlaying(item = full, info = info, loading = false, audioOnly = audio, height = usedHeight)
+                _now.value = NowPlaying(item = full, info = info, loading = false, audioOnly = audio, height = built.height,
+                    manualHeight = manual, audioTrackId = keepTrack, adaptive = built.adaptive)
                 NexaApp.library.addHistory(full)
                 loadExtras(full, info)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                android.util.Log.w("NexaPlay", "load ${item.id} client=$client failed: ${e.javaClass.simpleName}: ${e.message}")
                 _now.value = NowPlaying(item = item, loading = false, error = e.message ?: "Error", audioOnly = audio)
                 // A shared link carries only the id: still show the real title / channel even when playback failed.
                 if (item.title.isBlank()) {
@@ -256,48 +290,105 @@ object PlayerController {
     private fun httpFactory(info: StreamInfo) = DefaultHttpDataSource.Factory()
         .setUserAgent(info.userAgent)
         .setAllowCrossProtocolRedirects(true)
-        .setConnectTimeoutMs(20_000)
-        .setReadTimeoutMs(30_000)
+        .setConnectTimeoutMs(15_000)
+        .setReadTimeoutMs(20_000)
 
-    private fun buildSource(info: StreamInfo, audio: Boolean, height: Int, item: VideoItem): Pair<MediaSource, Int> {
+    private class Built(val source: MediaSource, val height: Int, val adaptive: Boolean)
+
+    private fun buildSource(info: StreamInfo, audio: Boolean, height: Int, item: VideoItem, trackId: String?, manual: Int?): Built {
         val meta = MediaMetadata.Builder()
-            .setTitle(item.title).setArtist(item.channel)
+            .setTitle(item.title).setArtist(item.channel).setDisplayTitle(item.title)
             .setArtworkUri(Uri.parse(item.thumbnail.ifEmpty { info.thumbnail }))
             .build()
         val f = httpFactory(info)
         fun mi(url: String) = MediaItem.Builder().setUri(url).setMediaId(info.id).setMediaMetadata(meta).build()
         if (info.isLive && info.hlsUrl != null) {
-            return HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)) to 0
+            return Built(HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)), 0, true)
         }
         // The iOS client's direct URLs stop after ~1 MB without an iOS attestation token,
         // but its HLS manifest plays through, so prefer HLS whenever that client gave one.
         if (info.userAgent == InnerTube.IOS_UA && info.hlsUrl != null) {
-            return HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)) to 0
+            return Built(HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)), 0, true)
         }
-        val prog = ProgressiveMediaSource.Factory(f)
         val lowData = NexaApp.settings.value.let { it.dataSaver && it.dataSaverQuality <= 360 } && StreamPicker.isMetered(appCtx)
-        val a = StreamPicker.bestAudio(info, lowData && audio)
-        if (audio && a != null) return prog.createMediaSource(mi(a.url)) to 0
+        // 1) Adaptive DASH: small segments + automatic quality (fixes the buffering).
+        runCatching { Dash.build(info, audio, height, trackId, lowData && audio) }.getOrNull()?.let { manifest ->
+            val src = androidx.media3.exoplayer.dash.DashMediaSource.Factory(f)
+                .createMediaSource(manifest, MediaItem.Builder().setUri("https://www.youtube.com/watch?v=" + info.id)
+                    .setMediaId(info.id).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_MPD).setMediaMetadata(meta).build())
+            return Built(src, if (audio) 0 else (manual ?: height), true)
+        }
+        // 2) Fallback: progressive streams read in 10 MB range chunks.
+        val prog = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(f))
+        val a = StreamPicker.bestAudio(info, lowData && audio, trackId)
+        if (audio && a != null) return Built(prog.createMediaSource(mi(a.url)), 0, false)
         val v = StreamPicker.bestVideo(info, height)
         if (v != null && a != null && v.height > 360) {
-            val src = MergingMediaSource(true, prog.createMediaSource(mi(v.url)), prog.createMediaSource(mi(a.url)))
-            return src to v.height
+            return Built(MergingMediaSource(true, prog.createMediaSource(mi(v.url)), prog.createMediaSource(mi(a.url))), v.height, false)
         }
         val m = StreamPicker.muxed(info)
-        if (m != null) return prog.createMediaSource(mi(m.url)) to m.height
-        if (v != null && a != null) return MergingMediaSource(true, prog.createMediaSource(mi(v.url)), prog.createMediaSource(mi(a.url))) to v.height
-        if (a != null) return prog.createMediaSource(mi(a.url)) to 0
+        if (m != null) return Built(prog.createMediaSource(mi(m.url)), m.height, false)
+        if (v != null && a != null) return Built(MergingMediaSource(true, prog.createMediaSource(mi(v.url)), prog.createMediaSource(mi(a.url))), v.height, false)
+        if (a != null) return Built(prog.createMediaSource(mi(a.url)), 0, false)
         throw IllegalStateException("No playable stream")
+    }
+
+    /** Auto: any quality up to [cap] (the player picks from the connection). Manual: exactly that height. */
+    private fun applyTrackLimits(adaptive: Boolean, cap: Int, manual: Int?) {
+        val b = player.trackSelectionParameters.buildUpon()
+        if (adaptive && manual != null) b.setMaxVideoSize(Int.MAX_VALUE, manual).setMinVideoSize(0, manual)
+        else b.setMaxVideoSize(Int.MAX_VALUE, if (adaptive) cap else Int.MAX_VALUE).setMinVideoSize(0, 0)
+        player.trackSelectionParameters = b.build()
+    }
+
+    /**
+     * Quality picker. null = Auto. Inside the same codec family the change is instant (no reload,
+     * same position); a height only offered as VP9 (1440p / 4K) rebuilds the stream at the same spot.
+     */
+    fun setQuality(height: Int?) {
+        val cur = _now.value ?: return
+        val info = cur.info ?: return
+        if (cur.adaptive && !info.isLive) {
+            val cap = StreamPicker.targetHeight(appCtx, NexaApp.settings.value, height)
+            val sameFamily = Dash.videoFamily(info, cap).map { it.height }.let { hs -> height == null || height in hs } &&
+                Dash.videoFamily(info, cap).firstOrNull()?.mime == Dash.videoFamily(info, cur.manualHeight ?: StreamPicker.targetHeight(appCtx, NexaApp.settings.value, null)).firstOrNull()?.mime
+            if (sameFamily) {
+                applyTrackLimits(true, cap, height)
+                _now.value = cur.copy(manualHeight = height, height = height ?: cap)
+                return
+            }
+        }
+        rebuild(cur, cur.audioOnly, height, cur.audioTrackId)
+    }
+
+    /** Dubbed-audio picker: switches the language and keeps the position. null = original. */
+    fun setAudioTrack(trackId: String?) {
+        val cur = _now.value ?: return
+        val info = cur.info ?: return
+        val orig = StreamPicker.originalTrackId(info)
+        rebuild(cur, cur.audioOnly, cur.manualHeight, trackId?.takeIf { it != orig })
+    }
+
+    /** Re-creates the stream from the already-loaded player response (fast: no new request). */
+    private fun rebuild(cur: NowPlaying, audio: Boolean, manual: Int?, trackId: String?) {
+        val info = cur.info ?: return
+        val pos = player.currentPosition
+        val wasPlaying = player.playWhenReady
+        runCatching {
+            val height = StreamPicker.targetHeight(appCtx, NexaApp.settings.value, manual)
+            val built = buildSource(info, audio, height, cur.item, trackId, manual)
+            applyTrackLimits(built.adaptive, height, manual)
+            player.setMediaSource(built.source, pos)
+            player.prepare()
+            player.playWhenReady = wasPlaying
+            _now.value = cur.copy(audioOnly = audio, height = built.height, manualHeight = manual, audioTrackId = trackId, adaptive = built.adaptive)
+        }.onFailure { load(cur.item, startMs = pos, forceAudio = audio, forceHeight = manual) }
     }
 
     private fun loadExtras(item: VideoItem, info: StreamInfo) {
         val s = NexaApp.settings.value
         val id = item.id
         fun upd(f: (NowPlaying) -> NowPlaying) { _now.value?.let { if (it.item.id == id) _now.value = f(it) } }
-        if (s.sponsorBlock) scope.launch {
-            val seg = withContext(Dispatchers.IO) { Community.sponsorSegments(id, s.sponsorCategories) }
-            upd { it.copy(segments = seg) }
-        }
         if (s.showDislikes) scope.launch {
             val d = withContext(Dispatchers.IO) { Community.dislikes(id) }
             upd { it.copy(dislikes = d) }
@@ -346,6 +437,7 @@ object PlayerController {
         _now.value?.let { NexaApp.library.savePosition(it.item.id, player.currentPosition) }
         loadJob?.cancel(); player.stop(); player.clearMediaItems()
         _now.value = null; _queue.value = emptyList(); _index.value = 0
+        releaseController()
         appCtx.stopService(Intent(appCtx, PlaybackService::class.java))
     }
 
@@ -356,8 +448,6 @@ object PlayerController {
         _sleepAt.value = at
         sleepJob = scope.launch { delay(minutes * 60_000L); player.pause(); _sleepAt.value = null }
     }
-
-    fun clearSkipped() { _skipped.value = null }
 
     // ------------------------------------------------------- equalizer
     fun equalizerInfo(): Equalizer? = equalizer
@@ -379,8 +469,8 @@ object PlayerController {
         }
     }
 
-    // ------------------------------------------------- ticker: SponsorBlock,
-    // saved position and kids-mode daily limit.
+    // ------------------------------------------------- ticker: saved position
+    // and kids-mode daily limit.
     private fun startTicker() {
         tickJob?.cancel()
         tickJob = scope.launch {
@@ -393,13 +483,13 @@ object PlayerController {
                 val cur = _now.value ?: continue
                 if (!player.isPlaying) continue
                 val pos = player.currentPosition
-                val seg = cur.segments.firstOrNull { pos >= it.startMs && pos < it.endMs - 500 }
-                if (seg != null) {
-                    player.seekTo(seg.endMs)
-                    _skipped.value = seg.category
-                }
-                if (nowMs - lastSave > 5000 && !cur.item.isMusic) {
+                if (nowMs - lastSave > 5000) {
                     lastSave = nowMs
+                    // One short line every 5 s while playing (no personal data): lets the CI emulator test
+                    // prove that playback really advances in the background and with the screen locked.
+                    android.util.Log.i("NexaPos", "id=${cur.item.id} pos=$pos h=${cur.height} adaptive=${cur.adaptive}")
+                }
+                if (lastSave == nowMs && !cur.item.isMusic) {
                     NexaApp.library.savePosition(cur.item.id, pos)
                 }
                 val s = NexaApp.settings.value

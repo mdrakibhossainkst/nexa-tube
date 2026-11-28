@@ -3,6 +3,9 @@ package com.nexa.tube.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -94,6 +97,23 @@ fun LibraryScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+        if (!NexaApp.settings.value.kidsMode) item {
+            // Prominent "Import from YouTube" card (owner's 1.0.1 request).
+            val g = com.nexa.tube.ui.theme.LocalGlass.current
+            GlassCard(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth(), corner = 22.dp, padding = PaddingValues(0.dp), onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.selGrad)
+                        .border(1.dp, g.selLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Subscriptions, null, tint = g.accent)
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import from YouTube"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = cs.onSurface)
+                        Text(tr("আপনার সাবস্ক্রাইব করা চ্যানেলগুলো এক চাপে নিয়ে আসুন", "Bring all your subscribed channels in one go"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
+                }
+            }
+        }
         item { SmallHeading(tr("আপনার কনটেন্ট", "Your content")) }
         item { SettingRow(Icons.Rounded.History, tr("দেখার ইতিহাস", "History"), tr("${num(lib.history.size)}টি ভিডিও", "${lib.history.size} videos"), onClick = { Nav.go(Screen.History) }) }
         item { SettingRow(Icons.Rounded.Favorite, tr("প্রিয়", "Liked videos & music"), tr("${num(lib.favorites.size)}টি", "${lib.favorites.size} items"), onClick = { Nav.go(Screen.Favorites) }) }
@@ -106,6 +126,8 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             SettingRow(Icons.Rounded.QueueMusic, p.name, tr("${num(p.items.size)}টি ভিডিও", "${p.items.size} videos"), onClick = { Nav.go(Screen.Playlist(p.id)) })
         }
         item { SettingRow(Icons.Rounded.Add, tr("নতুন প্লেলিস্ট", "New playlist"), onClick = { newName = "" }) }
+        item { SmallHeading(tr("অ্যাপ আপডেট", "App update")) }
+        item { Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().liquidGlass(androidx.compose.foundation.shape.RoundedCornerShape(20.dp), tint = com.nexa.tube.ui.theme.LocalGlass.current.glass, blur = false)) { com.nexa.tube.update.UpdateSettingsCard() } }
         item { SmallHeading(tr("সেটিংস ও তথ্য", "Settings & data")) }
         item { SettingRow(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tr("থিম, ভাষা, প্লেব্যাক, অ্যাপ লক, কিডস মোড", "Theme, playback, app lock, kids mode"), onClick = { Nav.go(Screen.Settings) }) }
         item { SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), tr("শব্দ নিজের মতো করে নিন", "Shape the sound"), onClick = { Nav.go(Screen.Equalizer) }) }

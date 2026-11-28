@@ -21,8 +21,34 @@ object StreamPicker {
         return if (s.dataSaver && isMetered(context)) s.dataSaverQuality else s.quality
     }
 
-    fun bestAudio(info: StreamInfo, lowData: Boolean = false): StreamFormat? {
-        val audios = info.formats.filter { it.audioOnly }
+    /** One selectable audio language of a dubbed video. */
+    data class AudioTrack(val id: String, val name: String, val original: Boolean)
+
+    /**
+     * Audio languages of this video (only when YouTube gives more than one). The original
+     * language comes first; dubbed tracks follow in YouTube's order.
+     */
+    fun audioTracks(info: StreamInfo): List<AudioTrack> {
+        val t = info.formats.filter { it.audioOnly && it.audioTrackId != null }
+            .distinctBy { it.audioTrackId }
+            .map { AudioTrack(it.audioTrackId!!, it.audioTrackName ?: it.audioTrackId!!, it.audioIsDefault) }
+        return if (t.size < 2) emptyList() else t.sortedByDescending { it.original }
+    }
+
+    /** Id of the ORIGINAL audio language (never the app language, never a random dub). */
+    fun originalTrackId(info: StreamInfo): String? = audioTracks(info).firstOrNull { it.original }?.id
+
+    /** Audio formats of one language: [trackId] or, when null, the original language. Never DRC duplicates. */
+    fun audioPool(info: StreamInfo, trackId: String? = null): List<StreamFormat> {
+        val all = info.formats.filter { it.audioOnly }
+        val clean = all.filter { !it.isDrc }.ifEmpty { all }
+        val id = trackId ?: originalTrackId(info)
+        val lang = if (id == null) clean.filter { it.audioIsDefault }.ifEmpty { clean } else clean.filter { it.audioTrackId == id }.ifEmpty { clean.filter { it.audioIsDefault } }.ifEmpty { clean }
+        return lang
+    }
+
+    fun bestAudio(info: StreamInfo, lowData: Boolean = false, trackId: String? = null): StreamFormat? {
+        val audios = audioPool(info, trackId)
         val m4a = audios.filter { it.mime.startsWith("audio/mp4") }
         val pool = if (m4a.isNotEmpty()) m4a else audios
         return if (lowData) pool.minByOrNull { it.bitrate } else pool.maxByOrNull { it.bitrate }
@@ -30,7 +56,7 @@ object StreamPicker {
 
     /** AAC/m4a only (for files that must open everywhere). */
     fun bestM4a(info: StreamInfo): StreamFormat? =
-        info.formats.filter { it.audioOnly && it.mime.startsWith("audio/mp4") }.maxByOrNull { it.bitrate }
+        audioPool(info).filter { it.mime.startsWith("audio/mp4") }.maxByOrNull { it.bitrate }
 
     fun muxed(info: StreamInfo): StreamFormat? = info.formats.filter { !it.audioOnly && !it.videoOnly }.maxByOrNull { it.height }
 

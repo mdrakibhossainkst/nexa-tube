@@ -56,11 +56,20 @@ def media_state():
     g = m.groups()
     return (g[0], int(g[-1]))
 
+def app_pos():
+    """Last position the app itself logged (NexaPos, every 5 s while playing) - ground truth, unlike the
+    media-session snapshot, whose position only refreshes on state changes."""
+    lines = sh("logcat", "-d", "-s", "NexaPos:I").decode("utf-8", "ignore").splitlines()
+    for l in reversed(lines):
+        m = re.search(r"id=(\S+) pos=(\d+)", l)
+        if m: return (m.group(1), int(m.group(2)))
+    return (None, -1)
+
 def check_playing(label, wait=12):
-    s1 = media_state(); time.sleep(wait); s2 = media_state()
+    s1 = media_state(); p1 = app_pos(); time.sleep(wait); s2 = media_state(); p2 = app_pos()
     ok = s2[0].startswith("PLAYING") or s2[0] == "3"
-    adv = s2[1] - s1[1]
-    note(f"PLAYBACK {label}: state={s2[0]} position {s1[1]} -> {s2[1]} ms (advanced {adv} ms) => {'OK' if ok and adv > wait * 500 else 'FAIL'}")
+    adv = p2[1] - p1[1] if p1[0] == p2[0] and p1[1] >= 0 else (p2[1] if p2[1] >= 0 else -1)
+    note(f"PLAYBACK {label}: session state={s2[0]}, app position {p1[1]} -> {p2[1]} ms (advanced {adv} ms in {wait} s) => {'OK' if ok and adv >= (wait - 6) * 1000 * 0.8 else 'FAIL'}")
 
 start(nexaTheme="DARK", nexaTab="home"); time.sleep(6)
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", PKG)
@@ -81,17 +90,23 @@ v2 = music_vol(); x = ui(); shot("play-01c-fullscreen-swipe-down")
 note("FULLSCREEN swipe-down (right edge): volume %s -> %s => %s; normal player back = %s" % (v1, v2, "OK" if v1 == v2 else "FAIL (volume changed)", 'text="Subscribe"' in x or 'text="Subscribed"' in x))
 # swipe DOWN on the video area -> in-app mini player (Home stays visible)
 sh("shell", "input", "swipe", "540", "450", "540", "1500", "250"); time.sleep(3); shot("play-02-swipe-down-mini")
-x = ui(); note("after swipe-down: mini player shown = %s" % ('content-desc="Close"' in x and 'text="Home"' in x))
+x = ui(); note("after swipe-down: mini player shown = %s" % ('content-desc="Mini player"' in x and 'Home' in x))
 check_playing("mini player", 8)
 # leave the app (Home key) -> background play continues
-sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); check_playing("app in background", 15)
+sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); check_playing("app in background", 20)
+sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(3); shot("play-06-notification-shade")
+nd = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
+note("media notification present = %s, channel playback_v2 = %s" % ("MediaStyle" in nd or "mediaSession" in nd, "playback_v2" in nd))
+sh("shell", "cmd", "statusbar", "collapse"); time.sleep(1)
 # lock the phone (screen off) -> keeps playing
-sh("shell", "input", "keyevent", "KEYCODE_POWER"); time.sleep(3); check_playing("screen locked", 15)
-sh("shell", "input", "keyevent", "KEYCODE_WAKEUP"); time.sleep(1); sh("shell", "wm", "dismiss-keyguard"); time.sleep(2)
+sh("shell", "input", "keyevent", "KEYCODE_POWER"); time.sleep(3); check_playing("screen locked", 20)
+sh("shell", "input", "keyevent", "KEYCODE_WAKEUP"); time.sleep(2); shot("play-07-lock-screen")
+sh("shell", "wm", "dismiss-keyguard"); time.sleep(2)
 start(); time.sleep(3); shot("play-03-back-in-app")
 # a second, longer video in 1080p-capable quality, then back to normal walk-through
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=kJQP7kiw5Fk", PKG)
-time.sleep(30); shot("play-04-second-video"); check_playing("second video")
+time.sleep(30); shot("play-04-second-video"); check_playing("second video", 15)
+note("player log: " + " | ".join(sh("logcat", "-d", "-s", "NexaPlay:*").decode("utf-8", "ignore").splitlines()[-8:]))
 # MP3 (1): convert a local test M4A with the exact "Download as MP3" code path (no network needed)
 here = os.path.dirname(os.path.abspath(__file__))
 sh("shell", "mkdir", "-p", f"/sdcard/Android/data/{PKG}/files")
@@ -172,6 +187,8 @@ for mode in ("DARK", "LIGHT"):
     back(2)
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
     time.sleep(25); shot(f"{m}-09-player")
+    sh("shell", "input", "tap", "540", "420"); time.sleep(1); shot(f"{m}-09c-player-controls")
+    if tap_text("Settings"): time.sleep(2); shot(f"{m}-09d-player-settings"); back(); time.sleep(1)
     sh("shell", "input", "swipe", "540", "1800", "540", "1100", "300"); time.sleep(2); shot(f"{m}-09b-player-related")
     ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
     note(f"{m} media session states: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms))

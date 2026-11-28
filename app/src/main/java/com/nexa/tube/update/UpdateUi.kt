@@ -17,6 +17,18 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.1" to listOf(
+            "New Liquid Glass design in dark and light: frosted top bar, floating glass tab bar and mini player (real blur on Android 12 and newer).",
+            "Background and lock-screen playback with a media notification: picture, title, play/pause, next and previous.",
+            "Smoother streaming: videos load in small pieces, a bigger buffer and Auto quality that follows your connection.",
+            "Audio track picker for dubbed videos — videos always start in their original language.",
+            "Import from YouTube works again: sign in with Google, or use your Google Takeout file (.zip or .csv).",
+            "Import from YouTube and update check are now in Library too.",
+            "Download notifications show the NexaTube icon in the status bar, and the app tells you when a download starts.",
+            "Home is lighter and faster: the channel circles row is gone and Shorts moved to the topic chips.",
+            "Second video in a row starts reliably.",
+            "Open-source licences (including the MP3 encoder's LGPL notice) in About.",
+        ),
         "1.0.0" to listOf(
             "New Ember Glass design: big rounded video cards, floating glass bottom bar and mini player, and your subscribed channels in a row at the top of Home.",
             "Download any video as a real MP3 (or M4A in original quality).",
