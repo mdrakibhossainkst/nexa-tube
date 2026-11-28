@@ -119,7 +119,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     TextButton(onClick = { NexaApp.library.clearSearches() }, modifier = Modifier.padding(start = 10.dp)) { Text(tr("সার্চ ইতিহাস মুছুন", "Clear search history")) }
                 }
                 if (SearchCache.query.isBlank() && lib.searches.isEmpty() && SearchCache.submitted.isEmpty()) item {
-                    EmptyState(Icons.Rounded.Search, tr("কী দেখতে চান?", "What do you want to watch?"), tr("কোনো বিজ্ঞাপন নেই, কোনো লগইন নেই।", "No ads, no login."))
+                    EmptyState(Icons.Rounded.Search, tr("কী দেখতে চান?", "What do you want to watch?"), tr("কোনো বিজ্ঞাপন নেই, অ্যাকাউন্ট লাগে না।", "No ads, no account needed."))
                 }
             } else when {
                 loading -> item { Loading() }

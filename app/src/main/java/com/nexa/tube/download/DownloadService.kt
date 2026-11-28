@@ -78,7 +78,7 @@ class DownloadService : Service() {
     private fun openApp(): PendingIntent = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("openDownloads", true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun summary(active: List<DownloadTask>): Notification {
-        val b = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_download)
+        val b = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_nexatube)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setContentIntent(openApp())
             .setPriority(NotificationCompat.PRIORITY_DEFAULT).setCategory(NotificationCompat.CATEGORY_PROGRESS)
         if (active.isEmpty()) return b.setContentTitle(tr("ডাউনলোড প্রস্তুত হচ্ছে…", "Preparing download…")).setProgress(0, 0, true).build()

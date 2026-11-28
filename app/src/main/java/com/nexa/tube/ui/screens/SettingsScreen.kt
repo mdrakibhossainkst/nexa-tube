@@ -112,7 +112,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.nexa.tube.R.drawable.nexatube_mark), null, Modifier.size(52.dp))
                 Column(Modifier.padding(start = 14.dp)) {
                     Text("NexaTube", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-                    Text(tr("ভার্সন ", "Version ") + num(com.nexa.tube.BuildConfig.VERSION_NAME) + tr(" · বিজ্ঞাপন নেই, লগইন নেই", " · no ads, no login"),
+                    Text(tr("ভার্সন ", "Version ") + num(com.nexa.tube.BuildConfig.VERSION_NAME) + tr(" · বিজ্ঞাপন নেই, অ্যাকাউন্ট লাগে না", " · no ads, no account needed"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
