@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./components/Icon";
 import { MenuHost, PlaylistPickerHost, ToastHost } from "./components/common";
 import { MiniPlayer, PlayerPage, usePlayer } from "./components/Player";
-import { ChannelScreen, HomeScreen, LibraryScreen, MusicScreen, PlaylistScreen, SearchScreen, ShortsScreen, SubsScreen } from "./screens/Screens";
+import { libraryOpen, ChannelScreen, HomeScreen, LibraryScreen, MusicScreen, PlaylistScreen, SearchScreen, ShortsScreen, SubsScreen } from "./screens/Screens";
 import { AboutScreen, SettingsScreen, UpdatePopup, WhatsNew, checkUpdate } from "./screens/Settings";
 import { nav, TABS, Tab, useNav } from "./lib/nav";
 import { tr } from "./lib/i18n";
@@ -55,7 +55,7 @@ function Page() {
     case "shorts": return <ShortsScreen />;
     case "music": return <MusicScreen />;
     case "subs": return <SubsScreen />;
-    case "library": return <LibraryScreen />;
+    case "library": return <LibraryScreen key={libraryOpen.tab} />;
     case "search": return <SearchScreen key={r.q + r.music} q={r.q} music={r.music} />;
     case "channel": return <ChannelScreen key={r.id} id={r.id} title={r.title} />;
     case "playlist": return <PlaylistScreen id={r.id} />;
@@ -74,9 +74,10 @@ function title(): string {
 }
 
 export default function App() {
-  useTheme(); useStore(settings);
+  useTheme(); const s = useStore(settings);
   const n = useNav(); const p = usePlayer();
-  useEffect(() => { initDownloads(); checkUpdate(); pingStats(); }, []);
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => { initDownloads(); checkUpdate(); pingStats(); const t = setInterval(() => checkUpdate(), 6 * 3600_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.altKey && e.key === "ArrowLeft") n.back(); };
     const m = (e: MouseEvent) => { if (e.button === 3) n.back(); };
@@ -84,31 +85,54 @@ export default function App() {
     return () => { window.removeEventListener("keydown", k); window.removeEventListener("mouseup", m); };
   }, []);
   const onShorts = n.current.name === "shorts";
+  const watching = !!p.now && p.expanded;
   const t = title();
+  // Hamburger: wide guide <-> slim rail (like youtube.com). On the watch page the guide slides in over the page.
+  const burger = () => { if (watching) setDrawer(!drawer); else settings.set((x) => ({ ...x, guideOpen: !x.guideOpen })); };
+  const goto = (f: () => void) => { p.expanded = false; p.emit(); setDrawer(false); f(); };
+  const wide = watching ? drawer : s.guideOpen;
+  const item = (key: string, icon: string, label: string, on: boolean, action: () => void) => (
+    <button key={key} className={`g-item${on ? " on" : ""}`} onClick={() => goto(action)} title={label}><Icon name={icon} /><span>{label}</span></button>
+  );
+  const isTab = (TABS as string[]).includes(n.current.name);
+  const guide = (
+    <nav className={`guide${wide ? " wide" : " slim"}${watching ? (drawer ? " drawer open" : " drawer") : ""}`}>
+      {watching && <div className="g-brand"><button className="icon-btn" onClick={() => setDrawer(false)}><Icon name="menu" /></button><img src={mark} alt="" /><b>NexaTube</b></div>}
+      {TABS.map((tab) => item(tab, TAB_LABEL[tab][2], tr(TAB_LABEL[tab][0], TAB_LABEL[tab][1]), !watching && n.tab === tab && isTab, () => n.tabTo(tab)))}
+      {wide && <div className="g-sep" />}
+      {wide && <div className="g-title">{tr("আপনার", "You")}</div>}
+      {wide && item("hist", "history", tr("ইতিহাস", "History"), false, () => { libraryOpen.tab = "history"; n.tabTo("library"); })}
+      {wide && item("dl", "download", tr("ডাউনলোড", "Downloads"), false, () => { libraryOpen.tab = "downloads"; n.tabTo("library"); })}
+      <span className="spacer" />
+      {wide && <div className="g-sep" />}
+      {item("settings", "settings", tr("সেটিংস", "Settings"), !watching && n.current.name === "settings", () => n.go({ name: "settings" }))}
+      {item("about", "info", tr("সম্পর্কে", "About"), !watching && n.current.name === "about", () => n.go({ name: "about" }))}
+    </nav>
+  );
   return (
     <>
       <div className="ambient"><i /><i /><i /></div>
-      <div className="app">
-        <nav className="rail glass">
-          <img className="logo" src={mark} alt="NexaTube" />
-          {TABS.map((tab) => (
-            <button key={tab} className={`rail-btn${n.tab === tab && (TABS as string[]).includes(n.current.name) ? " on" : ""}`} onClick={() => { p.expanded = false; p.emit(); n.tabTo(tab); }}>
-              <Icon name={TAB_LABEL[tab][2]} /><span>{tr(TAB_LABEL[tab][0], TAB_LABEL[tab][1])}</span>
-            </button>
-          ))}
-          <span className="spacer" />
-          <button className={`rail-btn${n.current.name === "settings" ? " on" : ""}`} onClick={() => { p.expanded = false; p.emit(); n.go({ name: "settings" }); }}><Icon name="settings" /><span>{tr("সেটিংস", "Settings")}</span></button>
-          <button className={`rail-btn${n.current.name === "about" ? " on" : ""}`} onClick={() => { p.expanded = false; p.emit(); n.go({ name: "about" }); }}><Icon name="info" /><span>{tr("সম্পর্কে", "About")}</span></button>
-        </nav>
-        <main className="main">
-          <header className="topbar glass">
-            {n.stack.length > 1 && <button className="icon-btn" onClick={() => n.back()} title={tr("পেছনে", "Back")}><Icon name="back" /></button>}
-            {t ? <h1>{t}</h1> : n.stack.length <= 1 ? <h1>NexaTube</h1> : null}
-            <SearchBox />
-          </header>
-          <Page />
-          {p.now && p.expanded && <PlayerPage />}
-        </main>
+      <div className={`app${watching ? " watching" : ""}`}>
+        <header className="masthead glass">
+          <div className="mh-start">
+            <button className="icon-btn" onClick={burger} title={tr("মেনু", "Menu")}><Icon name="menu" /></button>
+            {n.stack.length > 1 && !watching && <button className="icon-btn" onClick={() => n.back()} title={tr("পেছনে (Alt+←)", "Back (Alt+←)")}><Icon name="back" /></button>}
+            <button className="brand" onClick={() => goto(() => n.tabTo("home"))} title="NexaTube"><img src={mark} alt="" /><span>NexaTube</span></button>
+          </div>
+          <div className="mh-center"><SearchBox /></div>
+          <div className="mh-end">
+            {t && !watching && <span className="mh-title">{t}</span>}
+            <button className="icon-btn" onClick={() => goto(() => n.go({ name: "settings" }))} title={tr("সেটিংস", "Settings")}><Icon name="settings" /></button>
+          </div>
+        </header>
+        <div className="body">
+          {guide}
+          {watching && drawer && <div className="g-scrim" onClick={() => setDrawer(false)} />}
+          <main className="main">
+            <Page />
+            {watching && <PlayerPage />}
+          </main>
+        </div>
       </div>
       {!(onShorts && p.now?.item.isShort) && <MiniPlayer />}
       <div id="video-park" style={{ position: "fixed", width: 1, height: 1, left: -10, top: -10, overflow: "hidden", opacity: 0, pointerEvents: "none" }} />

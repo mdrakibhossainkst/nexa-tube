@@ -1,6 +1,6 @@
 [package]
 name = "nexatube-desktop"
-version = "1.0.3"
+version = "1.0.4"
 description = "NexaTube for Windows, Mac and Linux — YouTube and YouTube Music without ads."
 authors = ["Md. Rakib Hossain"]
 edition = "2021"
@@ -27,6 +27,8 @@ bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 url = "2"
 nexa_media = { path = "../media" }
+# 1.0.4: keep the screen on / computer awake while a video plays (Windows, macOS, Linux)
+keepawake = "0.5"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

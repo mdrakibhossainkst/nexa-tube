@@ -61,7 +61,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             try {
                 if (SearchCache.music) { SearchCache.results = InnerTube.musicSearch(query); SearchCache.continuation = null }
                 else { val p = InnerTube.search(if (kids) "$query for kids" else query); SearchCache.results = p.items; SearchCache.continuation = p.continuation }
-            } catch (e: Exception) { error = e.message ?: "Error" }
+            } catch (e: Exception) { error = com.nexa.tube.util.Net.message(e) }
             loading = false
         }
     }

@@ -153,9 +153,13 @@ export function SubsScreen() {
 }
 
 // ------------------------------------------------------------------ Library (history, favourites, playlists, downloads, channels, import)
+export type LibTab = "downloads" | "history" | "favorites" | "playlists" | "channels";
+/** Which Library tab opens next (the left guide's History / Downloads entries set it). */
+export const libraryOpen: { tab: LibTab } = { tab: "downloads" };
 export function LibraryScreen() {
   const lib = useStore(library);
-  const [tab, setTab] = useState<"downloads" | "history" | "favorites" | "playlists" | "channels">("downloads");
+  const [tab, setTab0] = useState<LibTab>(libraryOpen.tab);
+  const setTab = (t: LibTab) => { libraryOpen.tab = t; setTab0(t); };
   const [importing, setImporting] = useState<string | null>(null);
   const doImport = async () => {
     try {

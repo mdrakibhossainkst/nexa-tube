@@ -17,7 +17,7 @@ export async function http(method: string, url: string, headers: Record<string, 
 let proxyBase: string | null = null;
 /** Local stream relay (127.0.0.1) — adds CORS + Range support for the video element / MSE player. */
 export async function streamUrl(url: string, ua: string): Promise<string> {
-  if (!proxyBase) proxyBase = isTauri ? await invoke<string>("proxy_base") : "/__nexa_stream";
+  if (!proxyBase) proxyBase = isTauri ? await invoke<string>("proxy_base") : location.origin + "/__nexa_stream"; // absolute: dash.js resolves BaseURL against the blob: MPD
   return `${proxyBase}/s?u=${encodeURIComponent(url)}&ua=${encodeURIComponent(ua)}`;
 }
 
@@ -69,6 +69,6 @@ let infoCache: AppInfo | null = null;
 export async function appInfo(): Promise<AppInfo> {
   if (infoCache) return infoCache;
   infoCache = isTauri ? await invoke<AppInfo>("app_info")
-    : { version: "1.0.3", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
+    : { version: "1.0.4", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
   return infoCache;
 }

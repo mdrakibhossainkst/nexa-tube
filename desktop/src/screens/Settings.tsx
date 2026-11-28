@@ -36,8 +36,13 @@ const updEmit = () => updSubs.forEach((f) => f());
 function useUpdate() { const [, f] = useState(0); useEffect(() => { const s = () => f((n) => n + 1); updSubs.add(s); return () => { updSubs.delete(s); }; }, []); return updateState; }
 
 export async function checkUpdate(): Promise<Release | null> {
+  if (updateState.checking) return updateState.latest;
   updateState.checking = true; updateState.error = null; updEmit();
-  try { updateState.latest = await latestRelease(); } catch (e: any) { updateState.error = e?.message ?? "Error"; }
+  // 1.0.4: retried a few times so a slow network at start-up does not hide the update popup
+  for (let i = 0; i < 3; i++) {
+    try { updateState.latest = await latestRelease(); updateState.error = null; break; }
+    catch (e: any) { updateState.error = e?.message ?? "Error"; await new Promise((r) => setTimeout(r, 4000 * (i + 1))); }
+  }
   updateState.checking = false; updEmit();
   return updateState.latest;
 }
@@ -61,8 +66,18 @@ export async function installUpdate(r: Release) {
 /** Shown on EVERY app start while a newer version exists (1.0.3: no "once only"). */
 export function UpdatePopup() {
   const u = useUpdate(); const info = useInfo();
-  const [closed, setClosed] = useState(false);
-  if (closed || !u.latest || !info || !newer(u.latest.version, info.version)) return null;
+  // "Later" hides it for this session only; it comes back on the next app start, and at once if an even newer version appears.
+  const [closed, setClosed0] = useState<string | null>(null);
+  const setClosed = (_: boolean) => setClosed0(u.latest?.version ?? null);
+  useEffect(() => {
+    // 1.0.4: also checks while the app stays open (every 45 minutes and when the window comes back to the front)
+    let last = Date.now();
+    const again = () => { if (Date.now() - last > 10 * 60_000) { last = Date.now(); checkUpdate(); } };
+    const t = setInterval(() => { last = Date.now(); checkUpdate(); }, 45 * 60_000);
+    window.addEventListener("focus", again); window.addEventListener("online", () => checkUpdate());
+    return () => { clearInterval(t); window.removeEventListener("focus", again); };
+  }, []);
+  if (!u.latest || !info || closed === u.latest.version || !newer(u.latest.version, info.version)) return null;
   return (
     <Dialog onClose={() => setClosed(true)}>
       <h2>{tr("নতুন আপডেট এসেছে", "A new update is available")}</h2>
@@ -78,12 +93,12 @@ export function UpdatePopup() {
 }
 
 const WHATS_NEW: [string, string][] = [
-  ["নতুন: Windows, Mac (Apple Silicon ও Intel) এবং Linux-এর জন্য NexaTube", "New: NexaTube for Windows, Mac (Apple Silicon and Intel) and Linux"],
-  ["একই Liquid Glass ডিজাইন, ডার্ক ও লাইট মোড", "The same Liquid Glass design, dark and light mode"],
-  ["বিজ্ঞাপন ছাড়া ভিডিও, শর্টস ও মিউজিক; ছোট ভাসমান প্লেয়ার", "Videos, Shorts and Music without ads; small floating player"],
-  ["ভিডিও (MP4), MP3 ও M4A ডাউনলোড", "Download videos (MP4), MP3 and M4A"],
-  ["YouTube থেকে সাবস্ক্রিপশন ইমপোর্ট", "Import your YouTube subscriptions"],
-  ["নতুন ভার্সন এলে প্রতিবার অ্যাপ খুললেই আপডেট দেখাবে", "When a new version is out, the update shows every time you open the app"],
+  ["কম্পিউটারের জন্য নতুন লেআউট — YouTube ওয়েবসাইটের মতো, ওপরে সার্চ, বাঁয়ে পাতলা মেনু", "New computer layout — like the YouTube website, search on top, slim menu on the left"],
+  ["ভিডিওতে ক্লিক করলেই সাথে সাথে চালু হয়", "Videos start playing as soon as you click them"],
+  ["প্লেয়ারে মাউস নিলেই সব কন্ট্রোল — কোয়ালিটি, গতি, অডিও, থিয়েটার, মিনি প্লেয়ার, ফুল স্ক্রিন", "All player controls on mouse-over — quality, speed, audio, theater, mini player, full screen"],
+  ["সত্যিকারের 1080p — বেছে নেওয়া কোয়ালিটিতেই চলে", "Real 1080p — videos play in the quality you choose"],
+  ["ভিডিও চলার সময় স্ক্রিন বন্ধ বা কম্পিউটার স্লিপ হয় না", "The screen stays on and the computer stays awake while a video plays"],
+  ["নতুন সুন্দর Mac DMG ও Windows ইনস্টলার", "A new, nicer Mac DMG and Windows installer"],
 ];
 export function WhatsNew() {
   const s = useStore(settings); const info = useInfo();
@@ -118,7 +133,7 @@ export function SettingsScreen() {
       </div>
       <div className="group-title">{tr("প্লেব্যাক", "Playback")}</div>
       <div className="group glass">
-        <Row icon="hd" title={tr("ভিডিও কোয়ালিটি", "Video quality")} sub={`${num(s.quality)}p`} onClick={(e) => openMenu(e, [2160, 1440, 1080, 720, 480, 360, 240].map((h) => ({ label: `${num(h)}p`, on: s.quality === h, action: () => set({ quality: h }) })))} />
+        <Row icon="hd" title={tr("ভিডিও কোয়ালিটি", "Video quality")} sub={s.quality ? `${num(s.quality)}p` : tr("অটো (নেটওয়ার্ক অনুযায়ী)", "Auto (follows your connection)")} onClick={(e) => openMenu(e, [{ label: tr("অটো (নেটওয়ার্ক অনুযায়ী)", "Auto (follows your connection)"), on: s.quality === 0, action: () => set({ quality: 0 }) }, ...[2160, 1440, 1080, 720, 480, 360, 240].map((h) => ({ label: `${num(h)}p`, on: s.quality === h, action: () => set({ quality: h }) }))])} />
         <Row icon="autoplay" title={tr("অটোপ্লে", "Autoplay")} sub={tr("ভিডিও শেষ হলে পরেরটা চালাবে", "Play the next video when one ends")} onClick={() => set({ autoplay: !s.autoplay })} right={<Switch on={s.autoplay} />} />
       </div>
       <div className="group-title">{tr("ডাউনলোড", "Downloads")}</div>

@@ -7,10 +7,11 @@ import dashjs from "dashjs";
 import Hls from "hls.js";
 import * as yt from "./innertube";
 import type { StreamFormat, StreamInfo, VideoItem } from "./innertube";
-import { streamUrl } from "./bridge";
+import { call, isTauri, streamUrl } from "./bridge";
 import { addHistory, library, savePosition, settings } from "./store";
 
-export interface NowPlaying { item: VideoItem; info: StreamInfo | null; audioOnly: boolean; loading: boolean; error: string | null; height: number }
+/** height: the quality the user chose (0 = Auto, follows the connection). */
+export interface NowPlaying { item: VideoItem; info: StreamInfo | null; audioOnly: boolean; loading: boolean; error: string | null; height: number; blocked?: boolean }
 type Listener = () => void;
 
 const isAv1 = (f: StreamFormat) => f.codecs.startsWith("av01");
@@ -36,26 +37,42 @@ export function bestAudio(info: StreamInfo, m4aOnly = false, trackId?: string | 
   const use = m4a.length || m4aOnly ? m4a : pool;
   return use.sort((a, b) => b.bitrate - a.bitrate)[0] ?? null;
 }
+/** Quality class of a format as YouTube names it ("1080p" for 1920x1080, 1920x960 AND a vertical 1080x1920). */
+export function qh(f: StreamFormat): number {
+  const m = /^(\d{3,4})p/.exec(f.qualityLabel ?? ""); if (m) return +m[1];
+  return f.width > 0 && f.height > 0 ? Math.min(f.width, f.height) : f.height;
+}
 export function bestVideo(info: StreamInfo, height: number, mp4Only = false): StreamFormat | null {
   const vids = info.formats.filter((f) => f.videoOnly && !isAv1(f) && (!mp4Only || f.mime.startsWith("video/mp4")));
   if (!vids.length) return null;
-  const under = vids.filter((f) => f.height > 0 && f.height <= height);
-  const pool = under.length ? under : [vids.sort((a, b) => a.height - b.height)[0]];
-  const maxH = Math.max(...pool.map((f) => f.height)); const top = pool.filter((f) => f.height === maxH);
+  const under = vids.filter((f) => qh(f) > 0 && qh(f) <= height);
+  const pool = under.length ? under : [vids.sort((a, b) => qh(a) - qh(b))[0]];
+  const maxH = Math.max(...pool.map(qh)); const top = pool.filter((f) => qh(f) === maxH);
   return top.find((f) => isAvc(f) && f.fps <= 30) ?? top.find(isAvc) ?? top.sort((a, b) => b.bitrate - a.bitrate)[0];
 }
 export const availableHeights = (info: StreamInfo) =>
-  [...new Set(info.formats.filter((f) => f.videoOnly && !isAv1(f) && f.height > 0).map((f) => f.height))].sort((a, b) => b - a);
+  [...new Set(info.formats.filter((f) => f.videoOnly && !isAv1(f) && f.height > 0).map(qh))].sort((a, b) => b - a);
 
 /** Video formats of ONE codec family (H.264 if it reaches the wanted height, else VP9), one per height. */
 function videoFamily(info: StreamInfo, maxHeight: number): StreamFormat[] {
   const v = info.formats.filter((f) => f.videoOnly && !isAv1(f) && f.height > 0);
   const avc = v.filter(isAvc), vp9 = v.filter(isVp9);
-  const avcMax = Math.max(0, ...avc.map((f) => f.height)), vp9Max = Math.max(0, ...vp9.map((f) => f.height));
+  const avcMax = Math.max(0, ...avc.map(qh)), vp9Max = Math.max(0, ...vp9.map(qh));
   const canVp9 = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported('video/webm; codecs="vp9"');
   const fam = !avc.length ? vp9 : maxHeight > avcMax && vp9Max > avcMax && canVp9 ? vp9 : avc;
-  const byH = new Map<number, StreamFormat[]>(); fam.forEach((f) => byH.set(f.height, [...(byH.get(f.height) ?? []), f]));
-  return [...byH.values()].map((same) => same.find((f) => f.fps <= 30) ?? same[0]).filter((f) => f.height <= Math.max(maxHeight, 144)).sort((a, b) => a.height - b.height);
+  const byH = new Map<number, StreamFormat[]>(); fam.forEach((f) => byH.set(qh(f), [...(byH.get(qh(f)) ?? []), f]));
+  const reps = [...byH.values()].map((same) => same.find((f) => f.fps <= 30) ?? same[0]).sort((a, b) => qh(a) - qh(b));
+  if (maxHeight <= 0) return reps; // Auto: every quality, the player adapts
+  // Fixed quality (1.0.4): ONLY the chosen height (or the nearest one below it), so the picture really is
+  // 1080p when 1080p is chosen — no automatic step-down to a blurry 360p/480p.
+  const under = reps.filter((f) => qh(f) <= maxHeight);
+  return [under.length ? under[under.length - 1] : reps[0]].filter(Boolean);
+}
+/** Heights the video really has, highest first (for the Quality menu). */
+export function pickHeight(info: StreamInfo, wanted: number): number {
+  if (wanted <= 0) return 0;
+  const hs = availableHeights(info); const under = hs.filter((h) => h <= wanted);
+  return under.length ? under[0] : hs[hs.length - 1] ?? wanted;
 }
 
 async function buildMpd(info: StreamInfo, audioOnly: boolean, maxHeight: number, trackId?: string | null): Promise<string | null> {
@@ -96,6 +113,10 @@ class Controller {
   private clientIdx = 0;
   private relatedCache = new Map<string, VideoItem[]>();
   private lastSave = 0;
+  /** true once the user paused on purpose (autoplay never overrides that). */
+  private userPaused = false;
+  private awake = false;
+  private wakeLock: any = null;
 
   constructor() {
     this.video = document.createElement("video");
@@ -107,7 +128,12 @@ class Controller {
       const t = Date.now();
       if (this.now && t - this.lastSave > 5000) { this.lastSave = t; savePosition(this.now.item.id, this.video.currentTime); }
     });
-    ["play", "pause", "waiting", "playing", "loadedmetadata", "durationchange", "volumechange", "ratechange"].forEach((e) => this.video.addEventListener(e, () => this.emit()));
+    ["play", "pause", "waiting", "playing", "loadedmetadata", "durationchange", "volumechange", "ratechange", "resize"].forEach((e) => this.video.addEventListener(e, () => { this.emit(); this.syncAwake(); }));
+    // Autoplay (1.0.4): start as soon as the stream can play, unless the user paused on purpose.
+    // (Calling play() right after dash.js attaches the stream was cancelled by its own source load —
+    // that was why a click on a video only opened it on Windows and Mac.)
+    ["loadedmetadata", "canplay"].forEach((e) => this.video.addEventListener(e, () => this.autoStart()));
+    document.addEventListener("visibilitychange", () => { this.wakeLock = null; this.syncAwake(true); });
     this.setupMediaSession();
   }
 
@@ -120,7 +146,7 @@ class Controller {
     else if (!this.queue.some((v) => v.id === item.id)) this.queue = [item];
     this.index = this.queue.findIndex((v) => v.id === item.id);
     this.expanded = opts.expand ?? !item.isMusic;
-    this.clientIdx = 0;
+    this.clientIdx = 0; this.userPaused = false;
     await this.load(item, opts.audioOnly ?? !!item.isMusic);
   }
 
@@ -147,7 +173,7 @@ class Controller {
       await this.attach(info, audioOnly, h, start, trackId);
       if (token !== this.loadToken) return;
       this.video.playbackRate = settings.value.speed;
-      await this.video.play().catch(() => {});
+      this.autoStart();
       this.now = { ...this.now!, loading: false };
       this.updateMediaSession();
       this.emit();
@@ -181,12 +207,13 @@ class Controller {
         debug: { logLevel: 0 },
         streaming: {
           buffer: { fastSwitchEnabled: true, bufferTimeAtTopQuality: 30, bufferTimeAtTopQualityLongForm: 60, stableBufferTime: 20 },
-          abr: { autoSwitchBitrate: { video: true, audio: false }, initialBitrate: { video: -1, audio: -1 }, limitBitrateByPortal: false },
+          // fixed quality = one representation, no switching; Auto = adapts to the connection
+          abr: { autoSwitchBitrate: { video: height <= 0, audio: false }, initialBitrate: { video: height <= 0 ? 2500 : -1, audio: -1 }, limitBitrateByPortal: false },
           retryAttempts: { MediaSegment: 4, InitializationSegment: 4, IndexSegment: 4 },
         },
       } as any);
       p.on(dashjs.MediaPlayer.events.ERROR, (e: any) => { if (e?.error?.code !== 25 /* download errors are retried */) this.onMediaError(); });
-      p.initialize(this.video, mpd, false, start);
+      p.initialize(this.video, mpd, true, start);
       this.dash = p;
       return;
     }
@@ -195,6 +222,7 @@ class Controller {
     if (!f) throw new Error("No playable stream");
     this.video.src = await streamUrl(f.url, info.userAgent);
     if (start > 0) this.video.currentTime = start;
+    this.video.autoplay = true;
   }
 
   /** Stream failed mid-way (expired / refused URL): try the next player client, keep the position. */
@@ -213,9 +241,35 @@ class Controller {
   }
   setAudioOnly(audioOnly: boolean) { if (this.now) this.load(this.now.item, audioOnly, this.video.currentTime, this.now.height); }
   setAudioTrack(id: string) { if (this.now) this.load(this.now.item, this.now.audioOnly, this.video.currentTime, this.now.height, id); }
-  toggle() { if (this.video.paused) this.video.play().catch(() => {}); else this.video.pause(); }
+  toggle() {
+    if (this.video.paused) { this.userPaused = false; if (this.now?.blocked) { this.now = { ...this.now, blocked: false }; } this.video.play().catch(() => {}); }
+    else { this.userPaused = true; this.video.pause(); }
+    this.emit();
+  }
+  /** Starts playback when the stream is ready (autoplay). If the system web view refuses
+   *  sound without a click, the big play button stays on screen (one click starts it). */
+  private autoStart() {
+    if (!this.now || this.userPaused || !this.video.paused || this.video.ended) return;
+    if (!this.video.currentSrc && !this.video.src) return;
+    this.video.play().then(() => { if (this.now?.blocked) { this.now = { ...this.now, blocked: false }; this.emit(); } }).catch((e: any) => {
+      if (e?.name === "NotAllowedError" && this.now) { this.now = { ...this.now, blocked: true }; this.emit(); }
+    });
+  }
+  /** Keep the screen on and the computer awake while a VIDEO plays (not audio-only / music) — owner rule 1.0.4. */
+  syncAwake(force = false) {
+    const v = this.video;
+    const want = !!this.now && !this.now.audioOnly && !this.now.error && !v.paused && !v.ended;
+    if (want === this.awake && !force) return;
+    this.awake = want;
+    if (isTauri) call("keep_awake", { on: want }).catch(() => {});
+    const wl = (navigator as any).wakeLock;
+    if (want && wl && !this.wakeLock && document.visibilityState === "visible") wl.request("screen").then((l: any) => { this.wakeLock = l; }).catch(() => {});
+    if (!want && this.wakeLock) { this.wakeLock.release?.().catch?.(() => {}); this.wakeLock = null; }
+  }
+  /** Resolution actually on screen (for the Quality menu). */
+  playingHeight() { return this.video.videoHeight || 0; }
   seek(t: number) { this.video.currentTime = Math.max(0, t); }
-  stop() { this.loadToken++; this.teardown(); this.now = null; this.queue = []; this.index = -1; this.expanded = false; this.emit(); }
+  stop() { this.loadToken++; this.teardown(); this.now = null; this.queue = []; this.index = -1; this.expanded = false; this.syncAwake(); this.emit(); }
 
   hasNext() { return this.index + 1 < this.queue.length || (!!this.now && settings.value.autoplay && !!this.relatedCache.get(this.now.item.id)?.length); }
   async next() {
@@ -257,3 +311,5 @@ class Controller {
 }
 
 export const player = new Controller();
+// debugging hook (dev preview and diagnostics)
+(globalThis as any).__nexaPlayer = player;

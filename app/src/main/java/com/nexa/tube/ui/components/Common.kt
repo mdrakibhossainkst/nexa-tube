@@ -354,7 +354,14 @@ fun Loading(modifier: Modifier = Modifier) {
 
 @Composable
 fun ErrorBox(message: String, onRetry: () -> Unit) {
-    EmptyState(Icons.Rounded.WifiOff, tr("লোড করা যায়নি", "Couldn't load"), message) {
+    // 1.0.4: retries by itself — once a few seconds after the error, and again the moment the network comes back.
+    val online by com.nexa.tube.util.Net.online.collectAsState()
+    val retry by rememberUpdatedState(onRetry)
+    var autoTried by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (!autoTried) { kotlinx.coroutines.delay(3000); autoTried = true; if (com.nexa.tube.util.Net.check()) retry() } }
+    var wasOffline by remember { mutableStateOf(!online) }
+    LaunchedEffect(online) { if (!online) wasOffline = true else if (wasOffline) { wasOffline = false; retry() } }
+    EmptyState(if (online) Icons.Rounded.CloudOff else Icons.Rounded.WifiOff, tr("লোড করা যায়নি", "Couldn't load"), message) {
         GradientButton(tr("আবার চেষ্টা করুন", "Try again"), onClick = onRetry)
     }
 }

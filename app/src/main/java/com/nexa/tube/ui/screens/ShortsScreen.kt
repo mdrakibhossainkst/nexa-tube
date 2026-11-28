@@ -52,7 +52,7 @@ fun ShortsScreen(contentPadding: PaddingValues) {
                 val ids = ShortsState.items.map { it.id }.toSet(); ShortsState.items = ShortsState.items + more.filter { it.id !in ids }
                 error = if (ShortsState.items.isEmpty()) tr("এখন কোনো শর্টস পাওয়া যায়নি", "No Shorts found right now") else null
             }
-            .onFailure { if (ShortsState.items.isEmpty()) error = it.message ?: "Error" }
+            .onFailure { if (ShortsState.items.isEmpty()) error = com.nexa.tube.util.Net.message(it) }
     }
     LaunchedEffect(Unit) { if (ShortsState.items.isEmpty()) loadMore() }
 

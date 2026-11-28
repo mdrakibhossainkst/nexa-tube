@@ -4,6 +4,7 @@
 //! downloads + MP4 merge + MP3 encode, JSON storage, YouTube sign-in for "Import from YouTube"
 //! and downloading app updates.
 
+mod awake;
 mod downloads;
 mod proxy;
 
@@ -259,6 +260,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            awake::keep_awake,
             http_request,
             proxy_base,
             store_get,

@@ -42,7 +42,7 @@ fun MusicScreen(contentPadding: PaddingValues) {
 
     fun load() = scope.launch {
         error = null
-        runCatching { InnerTube.musicHome() }.onSuccess { shelves = it; MusicCache.shelves = it }.onFailure { error = it.message ?: "Error" }
+        runCatching { InnerTube.musicHome() }.onSuccess { shelves = it; MusicCache.shelves = it }.onFailure { error = com.nexa.tube.util.Net.message(it) }
         // Quick picks from what you listened to (on-device).
         val seed = lib.history.firstOrNull { it.item.isMusic }?.item
         val q = runCatching {

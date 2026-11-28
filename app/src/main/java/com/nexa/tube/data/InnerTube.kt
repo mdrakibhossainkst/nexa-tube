@@ -36,6 +36,8 @@ object InnerTube {
         .readTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
         .retryOnConnectionFailure(true)
+        // 1.0.4: retry on network errors right after start / wake (the false "No internet")
+        .addInterceptor(com.nexa.tube.util.Net.RetryInterceptor { InnerTube.http.connectionPool.evictAll() })
         .build()
 
     private val JSON_TYPE = "application/json".toMediaType()

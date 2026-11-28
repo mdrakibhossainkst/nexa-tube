@@ -20,6 +20,7 @@ class NexaApp : Application(), coil.ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.nexa.tube.util.Net.init(this)
         settings = SettingsStore(this)
         library = Library(this)
         recommender = Recommender(library, settings)

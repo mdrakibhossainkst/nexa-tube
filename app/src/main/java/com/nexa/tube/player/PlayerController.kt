@@ -275,7 +275,7 @@ object PlayerController {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("NexaPlay", "load ${item.id} client=$client failed: ${e.javaClass.simpleName}: ${e.message}")
-                _now.value = NowPlaying(item = item, loading = false, error = e.message ?: "Error", audioOnly = audio)
+                _now.value = NowPlaying(item = item, loading = false, error = com.nexa.tube.util.Net.message(e), audioOnly = audio)
                 // A shared link carries only the id: still show the real title / channel even when playback failed.
                 if (item.title.isBlank()) {
                     val ex = runCatching { InnerTube.next(item.id) }.getOrNull()

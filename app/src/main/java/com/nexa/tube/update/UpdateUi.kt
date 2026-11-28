@@ -17,6 +17,11 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.4" to listOf(
+            "Fixed: the app sometimes showed \"Couldn't load\" / no internet when opening, although the internet was on. It now retries by itself and loads as soon as the network is ready.",
+            "While a video or a Short plays, the screen no longer turns off by itself. With audio only or Music, your phone's normal screen timeout applies.",
+            "Computer version (Windows, Mac, Linux): new YouTube-website layout, videos start on the first click, all player controls on mouse-over, real 1080p, the screen stays on while a video plays, update pop-up, new Mac DMG and Windows installer design.",
+        ),
         "1.0.3" to listOf(
             "New bottom bar order: Home, Shorts, Music, Subs, Library.",
             "No more vibration when a video, the next video, a Short or a song starts — playback notifications are now completely silent.",

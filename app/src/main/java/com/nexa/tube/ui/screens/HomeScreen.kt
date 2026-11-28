@@ -74,7 +74,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     if (force || HomeCache.topicFeeds[t] == null) HomeCache.topicFeeds[t] = InnerTube.search(t).items.filter { !it.isShort && it.id !in lib.hiddenIds }
                     topicFeed = HomeCache.topicFeeds[t]
                 }
-            } catch (e: Exception) { error = e.message ?: "Error" }
+            } catch (e: Exception) { error = com.nexa.tube.util.Net.message(e) }
             refreshing = false
         }
     }

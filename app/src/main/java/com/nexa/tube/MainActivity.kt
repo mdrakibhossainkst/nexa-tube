@@ -68,6 +68,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         PlayerController.init(this)
+        startKeepScreenOn()
         com.nexa.tube.ui.components.YouTubeImport.init(this)
         locked = NexaApp.settings.value.appLock && NexaApp.settings.value.pinHash != null
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -102,6 +103,35 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * 1.0.4 owner rule: while a VIDEO or a SHORT plays inside the app, the screen never turns off by
+     * itself (only when he switches it off). Audio only / Music: the phone's normal screen timeout.
+     * Outside the app the flag has no effect (it belongs to this window), so the normal timeout applies.
+     */
+    private var keepOn = false
+    private val keepScope = kotlinx.coroutines.MainScope()
+    private fun syncKeepScreenOn() {
+        val n = PlayerController.now.value
+        val want = n != null && !n.audioOnly && n.error == null && PlayerController.player.isPlaying
+        if (want == keepOn) return
+        keepOn = want
+        if (want) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+    private val keepListener = object : androidx.media3.common.Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) { syncKeepScreenOn() }
+    }
+    private fun startKeepScreenOn() {
+        PlayerController.player.addListener(keepListener)
+        keepScope.launch { PlayerController.now.collect { syncKeepScreenOn() } }
+    }
+
+    override fun onDestroy() {
+        keepScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        runCatching { PlayerController.player.removeListener(keepListener) }
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

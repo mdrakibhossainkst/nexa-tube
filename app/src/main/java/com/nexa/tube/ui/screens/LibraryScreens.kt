@@ -309,7 +309,7 @@ fun ChannelScreen(id: String, name: String, contentPadding: PaddingValues) {
         loading = true; error = null
         runCatching { InnerTube.channel(id, shorts = shorts) }
             .onSuccess { (i, p) -> if (i != null && i.name.isNotEmpty()) info = i; videos = p.items; cont = p.continuation }
-            .onFailure { error = it.message ?: "Error" }
+            .onFailure { error = com.nexa.tube.util.Net.message(it) }
         loading = false
     }
     LaunchedEffect(shorts) { load() }
