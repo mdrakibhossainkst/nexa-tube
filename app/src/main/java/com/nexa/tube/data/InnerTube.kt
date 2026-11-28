@@ -472,6 +472,63 @@ object InnerTube {
         out.values.toList()
     }
 
+    // ------------------------------------------------ 1.0.5: signed-in account feeds
+    /**
+     * One WEB `browse` request as the signed-in user, with exactly the same cookie + SAPISIDHASH
+     * headers as [signedInSubscriptions]. Throws [NotSignedInException] when YouTube does not
+     * accept the session (expired / signed out).
+     */
+    private suspend fun accountBrowse(cookie: String, browseId: String, continuation: String?, referer: String): JSONObject = withContext(Dispatchers.IO) {
+        val jar = cookie.split(';').mapNotNull { c -> c.trim().split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+        val auth = sidAuthorization(jar, "https://www.youtube.com") ?: throw NotSignedInException()
+        val body = JSONObject().put("context", JSONObject().put("client", client("WEB", WEB_VERSION)))
+        if (continuation != null) body.put("continuation", continuation) else body.put("browseId", browseId)
+        val req = Request.Builder()
+            .url("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false")
+            .post(body.toString().toRequestBody(JSON_TYPE))
+            .header("User-Agent", WEB_UA).header("Content-Type", "application/json")
+            .header("Origin", "https://www.youtube.com").header("Referer", referer)
+            .header("X-Origin", "https://www.youtube.com").header("Cookie", cookie).header("Authorization", auth())
+            .header("X-Goog-AuthUser", "0").header("X-Youtube-Bootstrap-Logged-In", "true")
+            .header("X-YouTube-Client-Name", "1").header("X-YouTube-Client-Version", WEB_VERSION)
+            .build()
+        val j = http.newCall(req).execute().use { r ->
+            if (r.code == 401 || r.code == 403) throw NotSignedInException()
+            if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
+            JSONObject(r.body?.string().orEmpty())
+        }
+        if (continuation == null && isLoggedOut(j)) throw NotSignedInException()
+        j
+    }
+
+    /**
+     * Token of the "load more" item at the end of a feed (continuationItemRenderer →
+     * continuationEndpoint → continuationCommand.token). [fallback] also accepts any other
+     * continuation in the page (not used for Home, where the topic chips carry their own tokens).
+     */
+    private fun feedContinuation(j: JSONObject, fallback: Boolean): String? {
+        val items = findAll(j, "continuationItemRenderer")
+        for (i in items.indices.reversed()) {
+            val cir = items[i]
+            val ep = cir.optJSONObject("continuationEndpoint") ?: cir.obj("button", "buttonRenderer", "command")
+            ep?.optJSONObject("continuationCommand")?.str("token")?.let { return it }
+            findFirstObj(ep, "continuationCommand")?.str("token")?.let { return it }
+        }
+        return if (fallback) findContinuation(j) else null
+    }
+
+    /** The signed-in account's personalised Home (youtube.com start page): browseId FEwhat_to_watch. */
+    suspend fun accountHome(cookie: String, continuation: String? = null): Page<VideoItem> {
+        val j = accountBrowse(cookie, "FEwhat_to_watch", continuation, "https://www.youtube.com/")
+        return Page(parseVideoList(j), feedContinuation(j, fallback = false))
+    }
+
+    /** The signed-in account's YouTube watch history: browseId FEhistory. */
+    suspend fun accountHistory(cookie: String, continuation: String? = null): Page<VideoItem> {
+        val j = accountBrowse(cookie, "FEhistory", continuation, "https://www.youtube.com/feed/history")
+        return Page(parseVideoList(j), feedContinuation(j, fallback = true))
+    }
+
     /** YouTube marks responses for a request it did not accept as signed in with logged_in = 0. */
     fun isLoggedOut(j: JSONObject): Boolean {
         val stp = j.optJSONObject("responseContext")?.optJSONArray("serviceTrackingParams") ?: return false

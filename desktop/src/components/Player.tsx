@@ -146,6 +146,17 @@ function Stage() {
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [flash, setFlash] = useState<{ icon: string; k: number } | null>(null);
   const timer = useRef<number>(0); const clickT = useRef<number>(0);
+  // 1.0.5: the control bar adapts to the player's real width (any window size / screen resolution);
+  // less-used buttons step aside first, and full screen / settings are never cut off.
+  const stageRef = useRef<HTMLDivElement>(null); const [w, setW] = useState(1000);
+  useEffect(() => {
+    const el = stageRef.current; if (!el) return;
+    const upd = () => setW(el.clientWidth || 1000); upd();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(upd) : null; ro?.observe(el);
+    window.addEventListener("resize", upd); document.addEventListener("fullscreenchange", upd);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", upd); document.removeEventListener("fullscreenchange", upd); };
+  }, []);
+  const size = w < 400 ? " w-xxs w-xs w-sm w-md" : w < 520 ? " w-xs w-sm w-md" : w < 660 ? " w-sm w-md" : w < 860 ? " w-md" : "";
   const wake = () => { setActive(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setActive(false), 2600); };
   useEffect(() => { wake(); return () => clearTimeout(timer.current); }, [n.item.id]);
   useEffect(() => { const h = () => setFs(!!document.fullscreenElement); document.addEventListener("fullscreenchange", h); return () => document.removeEventListener("fullscreenchange", h); }, []);
@@ -192,7 +203,7 @@ function Stage() {
       { label: "M4A (AAC)", icon: "headphones", action: () => startDownload(n.item, "m4a", 0, info ?? undefined) }]);
   };
   return (
-    <div className={`stage${n.audioOnly ? " audio" : ""}${show ? " show" : " idle"}`} onMouseMove={wake} onMouseEnter={wake} onMouseLeave={() => { if (!paused) setActive(false); }}>
+    <div ref={stageRef} className={`stage${n.audioOnly ? " audio" : ""}${show ? " show" : " idle"}${size}`} onMouseMove={wake} onMouseEnter={wake} onMouseLeave={() => { if (!paused) setActive(false); }}>
       <VideoHost />
       {n.audioOnly && <div className="art" style={{ backgroundImage: `url(${n.item.thumbnail})` }}><img src={n.item.thumbnail} alt="" /></div>}
       <div className="hit" onClick={onClick} />
@@ -206,22 +217,26 @@ function Stage() {
       <div className="controls" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
         <SeekBar />
         <div className="ctl-row">
-          <button className="pbtn" onClick={() => p.previous()} title={tr("আগের (Shift+P)", "Previous (Shift+P)")}><Icon name="prev" /></button>
+          <div className="ctl-left">
+          <button className="pbtn opt-b" onClick={() => p.previous()} title={tr("আগের (Shift+P)", "Previous (Shift+P)")}><Icon name="prev" /></button>
           <button className="pbtn big" onClick={() => p.toggle()} title={tr("চালান/থামান (K)", "Play/Pause (K)")}><Icon name={paused ? "play" : "pause"} /></button>
-          <button className="pbtn" onClick={() => p.next()} title={tr("পরের (Shift+N)", "Next (Shift+N)")}><Icon name="next" /></button>
+          <button className="pbtn opt-c" onClick={() => p.next()} title={tr("পরের (Shift+N)", "Next (Shift+N)")}><Icon name="next" /></button>
           <Volume />
           <span className="time">{info?.isLive ? <span className="live-dot">LIVE</span> : `${num(formatDuration(t))} / ${num(formatDuration(dur))}`}</span>
+          </div>
           <span className="grow" />
-          <button className={`pbtn auto${s.autoplay ? " on" : ""}`} onClick={() => { settings.set((x) => ({ ...x, autoplay: !x.autoplay })); toast(!s.autoplay ? tr("অটোপ্লে চালু", "Autoplay is on") : tr("অটোপ্লে বন্ধ", "Autoplay is off")); }} title={tr("অটোপ্লে", "Autoplay")}><span className="ap-track"><span className="ap-knob"><Icon name={s.autoplay ? "play" : "pause"} size={11} /></span></span></button>
-          <button className={`pbtn${p.repeatOne ? " lit" : ""}`} onClick={() => { p.repeatOne = !p.repeatOne; p.emit(); toast(p.repeatOne ? tr("রিপিট চালু", "Repeat on") : tr("রিপিট বন্ধ", "Repeat off")); }} title={tr("রিপিট", "Repeat")}><Icon name="repeat" /></button>
-          <button className={`pbtn${n.audioOnly ? " lit" : ""}`} onClick={() => p.setAudioOnly(!n.audioOnly)} title={n.audioOnly ? tr("ভিডিও দেখুন", "Show video") : tr("শুধু অডিও", "Audio only")}><Icon name={n.audioOnly ? "video" : "headphones"} /></button>
-          <button className="pbtn" onClick={dl} title={tr("ডাউনলোড", "Download")}><Icon name="download" /></button>
+          <div className="ctl-right">
+          <button className={`pbtn auto opt-b${s.autoplay ? " on" : ""}`} onClick={() => { settings.set((x) => ({ ...x, autoplay: !x.autoplay })); toast(!s.autoplay ? tr("অটোপ্লে চালু", "Autoplay is on") : tr("অটোপ্লে বন্ধ", "Autoplay is off")); }} title={tr("অটোপ্লে", "Autoplay")}><span className="ap-track"><span className="ap-knob"><Icon name={s.autoplay ? "play" : "pause"} size={11} /></span></span></button>
+          <button className={`pbtn opt-a${p.repeatOne ? " lit" : ""}`} onClick={() => { p.repeatOne = !p.repeatOne; p.emit(); toast(p.repeatOne ? tr("রিপিট চালু", "Repeat on") : tr("রিপিট বন্ধ", "Repeat off")); }} title={tr("রিপিট", "Repeat")}><Icon name="repeat" /></button>
+          <button className={`pbtn opt-a${n.audioOnly ? " lit" : ""}`} onClick={() => p.setAudioOnly(!n.audioOnly)} title={n.audioOnly ? tr("ভিডিও দেখুন", "Show video") : tr("শুধু অডিও", "Audio only")}><Icon name={n.audioOnly ? "video" : "headphones"} /></button>
+          <button className="pbtn opt-a" onClick={dl} title={tr("ডাউনলোড", "Download")}><Icon name="download" /></button>
           <button className={`pbtn gear${panel ? " spin" : ""}`} onClick={() => setPanel(panel ? null : "main")} title={tr("সেটিংস", "Settings")}>
             <Icon name="settings" />{!n.audioOnly && (n.height >= 720 || p.playingHeight() >= 720) && <span className="hd-badge">HD</span>}
           </button>
-          <button className="pbtn" onClick={minimise} title={tr("মিনি প্লেয়ার (I)", "Miniplayer (I)")}><Icon name="miniplayer" /></button>
-          {!fs && <button className={`pbtn${vw.theater ? " lit" : ""}`} onClick={() => vw.set(!vw.theater)} title={tr("থিয়েটার মোড (T)", "Theater mode (T)")}><Icon name="theater" /></button>}
+          <button className="pbtn opt-c" onClick={minimise} title={tr("মিনি প্লেয়ার (I)", "Miniplayer (I)")}><Icon name="miniplayer" /></button>
+          {!fs && <button className={`pbtn opt-b${vw.theater ? " lit" : ""}`} onClick={() => vw.set(!vw.theater)} title={tr("থিয়েটার মোড (T)", "Theater mode (T)")}><Icon name="theater" /></button>}
           <button className="pbtn" onClick={toggleFs} title={tr("ফুল স্ক্রিন (F)", "Full screen (F)")}><Icon name={fs ? "fullscreenExit" : "fullscreen"} /></button>
+          </div>
         </div>
       </div>
     </div>

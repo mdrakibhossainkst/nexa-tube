@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.nexa.tube.NexaApp
 import com.nexa.tube.data.ChannelItem
 import com.nexa.tube.data.InnerTube
+import com.nexa.tube.data.NotSignedInException
 import com.nexa.tube.data.VideoItem
+import com.nexa.tube.data.YouTubeAccount
 import com.nexa.tube.download.DlState
 import com.nexa.tube.download.Downloads
 import com.nexa.tube.player.PlayerController
@@ -32,6 +34,7 @@ import com.nexa.tube.ui.Screen
 import com.nexa.tube.ui.components.*
 import com.nexa.tube.util.num
 import com.nexa.tube.util.tr
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -146,22 +149,43 @@ fun LibraryScreen(contentPadding: PaddingValues) {
     }
 }
 
+/** 1.0.5: the signed-in account's YouTube watch history (kept while the app runs). */
+object YtHistoryCache {
+    var items by mutableStateOf<List<VideoItem>?>(null)
+    var cont: String? = null
+    fun clear() { items = null; cont = null }
+}
+
 @Composable
 fun HistoryScreen(contentPadding: PaddingValues) {
     val lib by NexaApp.library.state.collectAsState()
+    val settings by NexaApp.settings.state.collectAsState()
     var confirm by remember { mutableStateOf(false) }
+    // 1.0.5: "YouTube history" tab when signed in with Google and account use is on.
+    val ytOn = com.nexa.tube.ui.components.YouTubeImport.signedIn.value && settings.useYouTubeAccount && !settings.kidsMode
+    var tab by remember { mutableIntStateOf(0) }
+    val showYt = ytOn && tab == 1
     Column(Modifier.fillMaxSize()) {
         TopBar(tr("দেখার ইতিহাস", "History"), contentPadding) {
-            if (lib.history.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteSweep, tr("সব মুছুন", "Clear all")) }
+            if (showYt) IconButton(onClick = { YtHistoryCache.clear() }) { Icon(Icons.Rounded.Refresh, tr("আবার লোড করুন", "Reload")) }
+            else if (lib.history.isNotEmpty()) IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteSweep, tr("সব মুছুন", "Clear all")) }
         }
-        val list = lib.history
-        if (list.isEmpty()) EmptyState(Icons.Rounded.History, tr("এখনো কিছু দেখা হয়নি", "Nothing watched yet"))
-        LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-            items(list, key = { "hi" + it.item.id }) { h ->
-                VideoRow(h.item, onClick = { PlayerController.play(h.item); Nav.playerExpanded.value = true }, onMenu = null,
-                    square = h.item.isMusic,
-                    progress = if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else null,
-                    trailing = { IconButton(onClick = { NexaApp.library.removeHistory(h.item.id) }) { Icon(Icons.Rounded.Close, tr("সরান", "Remove")) } })
+        if (ytOn) Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(tr("এই ফোনে", "On this phone"), tab == 0, { tab = 0 }, Icons.Rounded.History)
+            Pill(tr("YouTube ইতিহাস", "YouTube history"), tab == 1, { tab = 1 }, Icons.Rounded.AccountCircle)
+        }
+        if (showYt) {
+            YouTubeHistoryList(contentPadding)
+        } else {
+            val list = lib.history
+            if (list.isEmpty()) EmptyState(Icons.Rounded.History, tr("এখনো কিছু দেখা হয়নি", "Nothing watched yet"))
+            LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+                items(list, key = { "hi" + it.item.id }) { h ->
+                    VideoRow(h.item, onClick = { PlayerController.play(h.item); Nav.playerExpanded.value = true }, onMenu = null,
+                        square = h.item.isMusic,
+                        progress = if (h.item.durationSec > 0) h.positionMs / (h.item.durationSec * 1000f) else null,
+                        trailing = { IconButton(onClick = { NexaApp.library.removeHistory(h.item.id) }) { Icon(Icons.Rounded.Close, tr("সরান", "Remove")) } })
+                }
             }
         }
     }
@@ -171,6 +195,90 @@ fun HistoryScreen(contentPadding: PaddingValues) {
         confirmButton = { TextButton(onClick = { NexaApp.library.clearHistory(); confirm = false }) { Text(tr("মুছুন", "Clear")) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("বাতিল", "Cancel")) } },
     )
+}
+
+/** 1.0.5: YouTube watch history of the signed-in account (FEhistory), endless with continuations. */
+@Composable
+private fun YouTubeHistoryList(contentPadding: PaddingValues) {
+    val scope = rememberCoroutineScope()
+    val hist = YtHistoryCache.items
+    var firstLoading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var needSignIn by remember { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var moreError by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+
+    fun loadFirst() {
+        if (firstLoading) return
+        firstLoading = true; error = null; needSignIn = false; moreError = null
+        scope.launch {
+            try {
+                val cookie = YouTubeAccount.cookie() ?: throw NotSignedInException()
+                val p = InnerTube.accountHistory(cookie)
+                YtHistoryCache.cont = p.continuation
+                YtHistoryCache.items = p.items.distinctBy { it.id }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                YouTubeAccount.log("history", e)
+                needSignIn = e is NotSignedInException
+                error = if (e is NotSignedInException) tr("YouTube সাইন-ইনের মেয়াদ শেষ — আবার সাইন ইন করুন", "Your YouTube sign-in has expired — please sign in again")
+                else com.nexa.tube.util.Net.message(e)
+            } finally {
+                firstLoading = false
+            }
+        }
+    }
+
+    fun loadMore() {
+        val c = YtHistoryCache.cont ?: return
+        val cur = YtHistoryCache.items ?: return
+        if (loadingMore || firstLoading || moreError != null) return
+        loadingMore = true
+        scope.launch {
+            try {
+                val cookie = YouTubeAccount.cookie() ?: throw NotSignedInException()
+                val p = InnerTube.accountHistory(cookie, c)
+                if (YtHistoryCache.items !== cur) return@launch   // reloaded meanwhile
+                val ids = cur.map { it.id }.toHashSet()
+                YtHistoryCache.items = cur + p.items.filter { ids.add(it.id) }
+                YtHistoryCache.cont = p.continuation
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                YouTubeAccount.log("history (more)", e)
+                moreError = com.nexa.tube.util.Net.message(e)
+            } finally {
+                loadingMore = false
+            }
+        }
+    }
+
+    val session = com.nexa.tube.ui.components.YouTubeImport.session.intValue
+    LaunchedEffect(hist == null, session) { if (YtHistoryCache.items == null) loadFirst() }
+    LoadMoreOnScroll(listState) { loadMore() }
+
+    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+        when {
+            hist == null && error == null -> item { Loading() }
+            hist == null && needSignIn -> item {
+                EmptyState(Icons.Rounded.AccountCircle, error ?: "", null) {
+                    Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }) { Text(tr("Google দিয়ে সাইন ইন", "Sign in with Google")) }
+                }
+            }
+            hist == null -> item { ErrorBox(error ?: "") { loadFirst() } }
+            hist.isEmpty() -> item { EmptyState(Icons.Rounded.History, tr("YouTube ইতিহাসে কিছু নেই", "Your YouTube history is empty"), tr("YouTube-এ ইতিহাস বন্ধ থাকলে এখানে কিছু দেখা যায় না।", "If watch history is paused on YouTube, nothing shows here.")) }
+            else -> {
+                items(hist, key = { "yh" + it.id }) { v ->
+                    VideoRow(v, onClick = { PlayerController.play(v); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v }, square = v.isMusic)
+                }
+                if (loadingMore || moreError != null || YtHistoryCache.cont != null) item(key = "yhmore") {
+                    FeedFooter(loadingMore, moreError) { moreError = null; loadMore() }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -238,11 +346,53 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
     var refreshing by remember { mutableStateOf(false) }
     var manage by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
-    fun load() = scope.launch {
-        refreshing = true
-        feed = runCatching { NexaApp.recommender.subscriptionFeed() }.getOrDefault(emptyList()); SubsCache.feed = feed
-        refreshing = false
+    // 1.0.5 infinite scroll
+    var loadingMore by remember { mutableStateOf(false) }
+    var moreError by remember { mutableStateOf<String?>(null) }
+    var hasMore by remember { mutableStateOf(NexaApp.recommender.subsHasMore) }
+    var generation by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    fun load() {
+        if (refreshing) return
+        generation++
+        loadingMore = false; moreError = null
+        scope.launch {
+            refreshing = true
+            try {
+                val f = runCatching { NexaApp.recommender.subscriptionFeed() }.getOrDefault(emptyList())
+                feed = f; SubsCache.feed = f
+                hasMore = NexaApp.recommender.subsHasMore
+            } finally {
+                refreshing = false
+            }
+        }
     }
+    fun loadMore() {
+        val cur = feed ?: return
+        if (cur.isEmpty() || loadingMore || refreshing || moreError != null || !hasMore) return
+        val gen = generation
+        loadingMore = true
+        scope.launch {
+            try {
+                val seen = cur.map { it.id }.toHashSet()
+                var more = NexaApp.recommender.subscriptionMore(seen)
+                // a batch can be all duplicates: try a couple more batches while there are pages left
+                var tries = 0
+                while (more.isEmpty() && NexaApp.recommender.subsHasMore && tries < 2) { tries++; more = NexaApp.recommender.subscriptionMore(seen) }
+                if (gen != generation) return@launch
+                val fresh = more.filter { seen.add(it.id) }
+                if (fresh.isNotEmpty()) { val n = cur + fresh; feed = n; SubsCache.feed = n }
+                hasMore = NexaApp.recommender.subsHasMore
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (gen == generation) moreError = com.nexa.tube.util.Net.message(e)
+            } finally {
+                if (gen == generation) loadingMore = false
+            }
+        }
+    }
+    LoadMoreOnScroll(listState) { loadMore() }
     LaunchedEffect(lib.subscriptions.size) { if (feed == null || feed!!.isEmpty() && lib.subscriptions.isNotEmpty()) load() }
     if (lib.subscriptions.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(contentPadding)) {
@@ -255,7 +405,7 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
         return
     }
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load() }, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("দ্রুত যান", "Quick access"), style = MaterialTheme.typography.titleMedium, color = cs.onBackground, modifier = Modifier.weight(1f))
@@ -285,8 +435,13 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
             when {
                 feed == null -> item { Loading() }
                 feed!!.isEmpty() -> item { EmptyState(Icons.Rounded.VideoLibrary, tr("নতুন ভিডিও পাওয়া যায়নি", "No new videos")) }
-                else -> items(feed!!.filter { it.id !in lib.hiddenIds }, key = { "sf" + it.id }) { v ->
-                    VideoCard(v, onClick = { PlayerController.play(v); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v })
+                else -> {
+                    items(feed!!.filter { it.id !in lib.hiddenIds }, key = { "sf" + it.id }) { v ->
+                        VideoCard(v, onClick = { PlayerController.play(v); Nav.playerExpanded.value = true }, onMenu = { Nav.menuFor.value = v })
+                    }
+                    if (loadingMore || moreError != null || hasMore) item(key = "sfmore") {
+                        FeedFooter(loadingMore, moreError) { moreError = null; loadMore() }
+                    }
                 }
             }
         }

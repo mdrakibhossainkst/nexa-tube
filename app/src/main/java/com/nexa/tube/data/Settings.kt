@@ -43,6 +43,8 @@ data class Settings(
     val eqBands: List<Int> = emptyList(),   // millibels per band
     val bassBoost: Int = 0,                 // 0..1000
     val usageStats: Boolean = true,         // anonymous install count (can be turned off)
+    /** 1.0.5: when signed in with Google, use the YouTube account for Home recommendations + watch history. */
+    val useYouTubeAccount: Boolean = true,
     val installId: String = "",
 )
 
@@ -92,6 +94,7 @@ class SettingsStore(context: Context) {
             eqBands = p.getString("eqBands", "")!!.split(",").mapNotNull { it.toIntOrNull() },
             bassBoost = p.getInt("bassBoost", d.bassBoost),
             usageStats = p.getBoolean("usageStats", d.usageStats),
+            useYouTubeAccount = p.getBoolean("useYouTubeAccount", d.useYouTubeAccount),
             installId = id,
         )
     }
@@ -111,6 +114,7 @@ class SettingsStore(context: Context) {
             putBoolean("kidsMode", n.kidsMode); putInt("kidsLimitMin", n.kidsLimitMin); putString("kidsPinHash", n.kidsPinHash)
             putBoolean("eqEnabled", n.eqEnabled); putInt("eqPreset", n.eqPreset); putString("eqBands", n.eqBands.joinToString(","))
             putInt("bassBoost", n.bassBoost); putBoolean("usageStats", n.usageStats)
+            putBoolean("useYouTubeAccount", n.useYouTubeAccount)
         }.apply()
         _state.value = n
     }

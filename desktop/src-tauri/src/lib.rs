@@ -2,7 +2,7 @@
 //! The UI is the same Liquid Glass design as the Android app, written in React (src/).
 //! Rust does: network requests (own User-Agent, no CORS limits), the local media relay,
 //! downloads + MP4 merge + MP3 encode, JSON storage, YouTube sign-in for "Import from YouTube"
-//! and downloading app updates.
+//! and app updates (1.0.5: signed in-app updates with automatic restart).
 
 mod awake;
 mod downloads;
@@ -189,6 +189,61 @@ async fn update_download(app: AppHandle, net: State<'_, Net>, url: String, file_
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// 1.0.5 — in-app update exactly like Nexa TG Drive: checks latest.json on the newest GitHub
+/// release (signed with NexaTube's own updater key), downloads + installs the update while the UI
+/// shows a 0→100 % progress bar ("updater-progress" events), then restarts on the new version.
+#[tauri::command]
+async fn updater_install(app: AppHandle) -> Result<(), String> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use tauri_plugin_updater::UpdaterExt;
+    static INSTALLING: AtomicBool = AtomicBool::new(false);
+    if INSTALLING.swap(true, Ordering::SeqCst) {
+        return Err("An update is already being installed.".into());
+    }
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            INSTALLING.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let _reset = Reset;
+    let update = app
+        .updater()
+        .map_err(|e| format!("updater is not configured: {e}"))?
+        .check()
+        .await
+        .map_err(|e| format!("could not check for updates: {e}"))?
+        .ok_or_else(|| "No update is available.".to_string())?;
+    let version = update.version.clone();
+    let done = Arc::new(AtomicU64::new(0));
+    let (app_p, app_f, dl) = (app.clone(), app.clone(), done.clone());
+    let (ver_p, ver_f) = (version.clone(), version.clone());
+    let _ = app.emit(
+        "updater-progress",
+        serde_json::json!({ "phase": "downloading", "version": version, "downloaded": 0, "total": null }),
+    );
+    update
+        .download_and_install(
+            move |chunk, total| {
+                let now = dl.fetch_add(chunk as u64, Ordering::Relaxed) + chunk as u64;
+                let _ = app_p.emit(
+                    "updater-progress",
+                    serde_json::json!({ "phase": "downloading", "version": ver_p, "downloaded": now, "total": total }),
+                );
+            },
+            move || {
+                // on Windows the installer takes over from here and starts the new version itself
+                let _ = app_f.emit("updater-progress", serde_json::json!({ "phase": "installing", "version": ver_f }));
+            },
+        )
+        .await
+        .map_err(|e| format!("update failed: {e}"))?;
+    let _ = app.emit("updater-progress", serde_json::json!({ "phase": "restarting", "version": version }));
+    // let the UI show 100 % for a moment, then close and open again on the new version
+    tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+    app.restart()
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
@@ -245,7 +300,8 @@ pub fn run() {
                     let _ = w.set_focus();
                 }
             }))
-            .plugin(tauri_plugin_window_state::Builder::default().build());
+            .plugin(tauri_plugin_window_state::Builder::default().build())
+            .plugin(tauri_plugin_updater::Builder::new().build());
     }
     builder
         .plugin(tauri_plugin_opener::init())
@@ -271,6 +327,7 @@ pub fn run() {
             delete_file,
             ensure_dir,
             update_download,
+            updater_install,
             quit,
             yt_login_open,
             yt_login_cookies

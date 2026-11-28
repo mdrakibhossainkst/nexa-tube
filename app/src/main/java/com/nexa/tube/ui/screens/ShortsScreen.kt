@@ -46,13 +46,32 @@ fun ShortsScreen(contentPadding: PaddingValues) {
     var error by remember { mutableStateOf<String?>(null) }
     val lib by NexaApp.library.state.collectAsState()
 
-    fun loadMore() = scope.launch {
-        runCatching { NexaApp.recommender.shorts() }
-            .onSuccess { more ->
-                val ids = ShortsState.items.map { it.id }.toSet(); ShortsState.items = ShortsState.items + more.filter { it.id !in ids }
-                error = if (ShortsState.items.isEmpty()) tr("এখন কোনো শর্টস পাওয়া যায়নি", "No Shorts found right now") else null
+    // 1.0.5: endless Shorts — one request at a time; later pages follow search continuations.
+    var loadingMore by remember { mutableStateOf(false) }
+    var moreFailed by remember { mutableStateOf(false) }
+    fun loadMore() {
+        if (loadingMore) return
+        loadingMore = true; moreFailed = false
+        scope.launch {
+            try {
+                val first = ShortsState.items.isEmpty()
+                val ids = ShortsState.items.map { it.id }.toHashSet()
+                var more = if (first) NexaApp.recommender.shorts() else emptyList()
+                if (more.none { it.id !in ids }) more = NexaApp.recommender.shortsMore(ids)
+                val now = ShortsState.items
+                val have = now.map { it.id }.toHashSet()
+                val fresh = more.filter { have.add(it.id) }
+                if (fresh.isNotEmpty()) ShortsState.items = now + fresh
+                if (ShortsState.items.isEmpty()) error = tr("এখন কোনো শর্টস পাওয়া যায়নি", "No Shorts found right now")
+                else { error = null; if (fresh.isEmpty()) moreFailed = true }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (ShortsState.items.isEmpty()) error = com.nexa.tube.util.Net.message(e) else moreFailed = true
+            } finally {
+                loadingMore = false
             }
-            .onFailure { if (ShortsState.items.isEmpty()) error = com.nexa.tube.util.Net.message(it) }
+        }
     }
     LaunchedEffect(Unit) { if (ShortsState.items.isEmpty()) loadMore() }
 
@@ -88,6 +107,13 @@ fun ShortsScreen(contentPadding: PaddingValues) {
                 if (page == pager.settledPage) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+            if (page == items.lastIndex && (loadingMore || moreFailed)) {
+                // 1.0.5: last Short — next ones are loading, or a retry button when loading failed.
+                Box(Modifier.align(Alignment.Center).padding(top = 140.dp)) {
+                    if (loadingMore) CircularProgressIndicator(Modifier.size(28.dp), color = Color.White, strokeWidth = 2.5.dp)
+                    else Button(onClick = { loadMore() }) { Text(tr("আরও শর্টস আনুন", "Load more Shorts")) }
+                }
+            }
             Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 80.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                 if (now?.item?.id == v.id && now?.item?.channel?.isNotEmpty() == true) {
                     Text("@" + now!!.item.channel, color = Color.White, fontWeight = FontWeight.SemiBold)

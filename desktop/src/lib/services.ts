@@ -120,6 +120,47 @@ export async function fetchSubscriptions(cookie: string, onProgress: (n: number)
   return [...out.values()];
 }
 
+// ------------------------------------------------------------------ 1.0.5: the signed-in account's own feed
+/** One authenticated youtube.com browse request (the same session as "Import from YouTube"). */
+async function accountBrowse(cookie: string, browseId: string, continuation?: string | null): Promise<any> {
+  const auth = await sidAuth(cookie); if (!auth) throw new NotSignedIn();
+  const body: any = { context: { client: { clientName: "WEB", clientVersion: "2.20251120.01.00", hl: settings.value.language === "bn" ? "bn" : "en", gl: settings.value.region } } };
+  if (continuation) body.continuation = continuation; else body.browseId = browseId;
+  const ref = browseId === "FEhistory" ? "https://www.youtube.com/feed/history" : "https://www.youtube.com/";
+  const r = await http("POST", "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Content-Type": "application/json", Origin: "https://www.youtube.com", Referer: ref, "X-Origin": "https://www.youtube.com",
+    Cookie: cookie, Authorization: auth, "X-Goog-AuthUser": "0", "X-Youtube-Bootstrap-Logged-In": "true", "X-YouTube-Client-Name": "1", "X-YouTube-Client-Version": "2.20251120.01.00",
+  }, JSON.stringify(body));
+  if (r.status === 401 || r.status === 403) throw new NotSignedIn();
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.body);
+  if (!continuation && JSON.stringify(j.responseContext?.serviceTrackingParams ?? []).includes('"key":"logged_in","value":"0"')) throw new NotSignedIn();
+  return j;
+}
+
+/** True when the account feed should be used (signed in + the Settings switch is on). */
+export async function accountCookie(): Promise<string | null> {
+  if (!settings.value.useAccount || !library.value.ytSignedIn) return null;
+  const c = await savedCookie(); return c || null;
+}
+
+/** The account's personalised YouTube Home (what YouTube recommends to this person), page by page. */
+export async function accountHome(cookie: string, continuation?: string | null): Promise<yt.Page<VideoItem>> {
+  const j = await accountBrowse(cookie, "FEwhat_to_watch", continuation);
+  return { items: yt.parseVideoList(j).filter((v) => !v.isShort), continuation: yt.findContinuation(j) };
+}
+
+/** The account's YouTube watch history, page by page. */
+export async function accountHistory(cookie: string, continuation?: string | null): Promise<yt.Page<VideoItem>> {
+  const j = await accountBrowse(cookie, "FEhistory", continuation);
+  return { items: yt.parseVideoList(j), continuation: yt.findContinuation(j) };
+}
+
+export async function signOutOfYouTube() {
+  await saveCookie(""); library.set((l) => ({ ...l, ytSignedIn: false }));
+}
+
 export const savedCookie = () => storeGet<string>("ytsession", "");
 export const saveCookie = (c: string) => storeSet("ytsession", c);
 

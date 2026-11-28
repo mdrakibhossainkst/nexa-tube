@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -176,6 +177,23 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                     tr("দিনে একবার শুধু অ্যাপ ভার্সন, অ্যান্ড্রয়েড ভার্সন, ভাষা ও দেশ পাঠায়। কোনো নাম, অ্যাকাউন্ট বা দেখার ইতিহাস নয়।", "Once a day sends only app version, Android version, language and country. No name, account or watch history."),
                     s.usageStats) { v -> upd { it.copy(usageStats = v) } }
                 SettingRow(Icons.Rounded.DeleteForever, tr("সব ইতিহাস, প্রিয় ও প্লেলিস্ট মুছুন", "Delete all history, favourites and playlists"), onClick = { confirmClear = true })
+            }
+            SettingsGroup(tr("YouTube অ্যাকাউন্ট", "YouTube account")) {
+                // 1.0.5: personalised Home + YouTube watch history from the Google sign-in (same sign-in as the import).
+                val ytA = com.nexa.tube.ui.components.YouTubeImport
+                val ctxA = androidx.compose.ui.platform.LocalContext.current
+                SwitchRow(Icons.Rounded.AccountCircle, tr("আমার YouTube অ্যাকাউন্ট ব্যবহার করুন (ইতিহাস ও সুপারিশ)", "Use my YouTube account (history & recommendations)"),
+                    if (ytA.signedIn.value) tr("চালু থাকলে হোমে আপনার অ্যাকাউন্টের সুপারিশ আর ইতিহাসে YouTube-এর দেখার ইতিহাস দেখাবে। বন্ধ করলে সব এই ফোনেই তৈরি হবে।",
+                        "When on, Home shows your account's recommendations and History shows your YouTube watch history. Off = everything is made on this phone.")
+                    else tr("প্রথমে নিচে Google দিয়ে সাইন ইন করুন। সাইন ইন না করলে হোমে সাধারণ জনপ্রিয় ভিডিও দেখাবে।",
+                        "Sign in with Google below first. Signed out, Home shows the normal popular feed."),
+                    s.useYouTubeAccount) { v -> upd { it.copy(useYouTubeAccount = v) } }
+                if (!ytA.signedIn.value) SettingRow(Icons.AutoMirrored.Rounded.Login, tr("Google দিয়ে সাইন ইন", "Sign in with Google"),
+                    tr("Gmail / Google অ্যাকাউন্ট দিয়ে একবার সাইন ইন — সাবস্ক্রিপশনও চলে আসবে", "Sign in once with Gmail / Google — your subscriptions come in too"),
+                    onClick = { ytA.open.value = true })
+                else SettingRow(Icons.AutoMirrored.Rounded.Logout, tr("Google থেকে সাইন আউট", "Sign out of Google"),
+                    tr("এই ফোন থেকে YouTube সাইন-ইন মুছে যাবে; হোম আবার সাধারণ ফিডে ফিরবে", "Removes the YouTube sign-in from this phone; Home goes back to the normal feed"),
+                    onClick = { ytA.signOut(ctxA); Nav.toast(tr("সাইন আউট হয়েছে", "Signed out")) })
             }
             SettingsGroup(tr("সাবস্ক্রিপশন", "Subscriptions")) {
                 val lib by NexaApp.library.state.collectAsState()

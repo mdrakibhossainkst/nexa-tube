@@ -48,6 +48,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loadingMore by remember { mutableStateOf(false) }
+    var moreError by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     val kb = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
@@ -57,7 +58,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         SearchCache.query = query; SearchCache.submitted = query; suggestions = emptyList(); kb?.hide()
         NexaApp.library.addSearch(query)
         scope.launch {
-            loading = true; error = null
+            loading = true; error = null; moreError = null
             try {
                 if (SearchCache.music) { SearchCache.results = InnerTube.musicSearch(query); SearchCache.continuation = null }
                 else { val p = InnerTube.search(if (kids) "$query for kids" else query); SearchCache.results = p.items; SearchCache.continuation = p.continuation }
@@ -72,19 +73,38 @@ fun SearchScreen(contentPadding: PaddingValues) {
             delay(250); suggestions = InnerTube.suggestions(SearchCache.query)
         } else suggestions = emptyList()
     }
-    val nearEnd by remember { derivedStateOf { val info = listState.layoutInfo; info.totalItemsCount > 0 && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4 } }
-    LaunchedEffect(nearEnd) {
+    // 1.0.5: endless results — keeps loading the next page (continuation) near the end; retry row on error.
+    fun loadMore() {
         val c = SearchCache.continuation
-        if (nearEnd && c != null && !loadingMore && !SearchCache.music) {
-            loadingMore = true
-            runCatching { InnerTube.search(SearchCache.submitted, c) }.onSuccess { p ->
-                val ids = SearchCache.results.map { it.id }.toSet()
-                SearchCache.results = SearchCache.results + p.items.filter { it.id !in ids }
-                SearchCache.continuation = p.continuation
+        if (c == null || loadingMore || loading || SearchCache.music || moreError != null) return
+        val q = SearchCache.submitted
+        if (q.isEmpty() || SearchCache.query != q) return
+        loadingMore = true
+        scope.launch {
+            try {
+                // A page can be all duplicates: read up to 3 pages until something new comes.
+                var token: String? = c
+                var tries = 0
+                while (token != null && tries < 3) {
+                    tries++
+                    val p = InnerTube.search(q, token)
+                    if (SearchCache.submitted != q) return@launch
+                    val ids = SearchCache.results.map { it.id }.toHashSet()
+                    val fresh = p.items.filter { ids.add(it.id) }
+                    SearchCache.continuation = p.continuation
+                    token = p.continuation
+                    if (fresh.isNotEmpty()) { SearchCache.results = SearchCache.results + fresh; break }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (SearchCache.submitted == q) moreError = com.nexa.tube.util.Net.message(e)
+            } finally {
+                loadingMore = false
             }
-            loadingMore = false
         }
     }
+    LoadMoreOnScroll(listState) { loadMore() }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +151,9 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         if (SearchCache.music || v.isShort) VideoRow(v, onClick = { open(v, res) }, onMenu = { Nav.menuFor.value = v }, square = SearchCache.music)
                         else VideoCard(v, onClick = { open(v, res) }, onMenu = { Nav.menuFor.value = v })
                     }
-                    if (loadingMore) item { Loading() }
+                    if (!SearchCache.music && (loadingMore || moreError != null || SearchCache.continuation != null)) item(key = "more") {
+                        FeedFooter(loadingMore, moreError) { moreError = null; loadMore() }
+                    }
                 }
             }
         }

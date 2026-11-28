@@ -4,12 +4,12 @@ import { Empty, ErrorBox, Loading, VideoCard, VideoGrid, VideoRow, openMenu, toa
 import { usePlayer } from "../components/Player";
 import * as yt from "../lib/innertube";
 import type { ChannelItem, MusicShelf, VideoItem } from "../lib/innertube";
-import { homeFeed, homeTopics, shortsFeed, subscriptionFeed } from "../lib/feeds";
+import { FeedSource, homeSource, homeTopics, querySource, shortsFeed, subsSource } from "../lib/feeds";
 import { tr, num } from "../lib/i18n";
 import { nav } from "../lib/nav";
 import { player } from "../lib/player";
 import { addSearch, isFavorite, isSubscribed, library, settings, toggleFavorite, toggleSubscribe, useStore } from "../lib/store";
-import { cancelDownload, fetchSubscriptions, NotSignedIn, removeDownload, savedCookie, signInToYouTube } from "../lib/services";
+import { accountCookie, accountHistory, accountHome, cancelDownload, fetchSubscriptions, NotSignedIn, removeDownload, savedCookie, signInToYouTube } from "../lib/services";
 import { openPath, revealPath } from "../lib/bridge";
 
 // Simple in-memory caches so switching tabs never reloads (like the Android app).
@@ -25,27 +25,74 @@ function useLoader<T>(key: string, load: () => Promise<T>, initial?: T) {
   return { data, error, busy, reload: run };
 }
 
+// ------------------------------------------------------------------ 1.0.5: endless feeds (keep loading while you scroll, like YouTube)
+interface FeedState { src: FeedSource; items: VideoItem[]; busy: boolean; error: string | null; account?: boolean }
+const feeds: Record<string, FeedState> = {};
+
+function useEndless(key: string, make: () => FeedSource | Promise<FeedSource>) {
+  const [, force] = useState(0);
+  const st = feeds[key];
+  const loadMore = async (k = key) => {
+    let f = feeds[k];
+    if (!f) { const src = await make(); f = feeds[k] = { src, items: [], busy: false, error: null, account: src.account }; }
+    if (f.busy) return;
+    f.busy = true; f.error = null; force((n) => n + 1);
+    try {
+      const more = await f.src.next();
+      const have = new Set(f.items.map((v) => v.id));
+      f.items = [...f.items, ...more.filter((v) => !have.has(v.id))];
+      f.account = f.src.account;
+    } catch (e: any) { f.error = e?.message ?? "Error"; }
+    f.busy = false; force((n) => n + 1);
+  };
+  useEffect(() => { if (!feeds[key]) loadMore(key); }, [key]);
+  const reset = () => { delete feeds[key]; force((n) => n + 1); loadMore(key); };
+  return { items: st?.items ?? [], busy: st ? st.busy : true, error: st?.error ?? null, account: !!st?.account, loadMore: () => loadMore(key), reset };
+}
+
+/** Grid that asks for more as the bottom comes near (also when the screen is taller than the first page). */
+function EndlessGrid({ feed, rows }: { feed: ReturnType<typeof useEndless>; rows?: boolean }) {
+  const lib = useStore(library);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const f = useRef(feed); f.current = feed;
+  useEffect(() => {
+    const el = sentinel.current; if (!el) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !f.current.busy && !f.current.error) f.current.loadMore(); }, { root: el.closest(".scroll"), rootMargin: "0px 0px 900px 0px" });
+    io.observe(el); return () => io.disconnect();
+  }, [feed.items.length, feed.busy]);
+  const items = feed.items.filter((v) => !lib.hiddenIds.includes(v.id));
+  if (!items.length && feed.busy) return <Loading />;
+  if (!items.length && feed.error) return <ErrorBox msg={feed.error} retry={feed.reset} />;
+  return (
+    <>
+      {rows ? <div className="row-list">{items.map((v) => <VideoRow key={v.id} v={v} list={items} />)}</div> : <VideoGrid items={items} />}
+      <div ref={sentinel} className="feed-foot">
+        {feed.busy ? <div className="spinner dark" style={{ width: 32, height: 32, borderWidth: 3 }} />
+          : feed.error ? <button className="btn" onClick={() => feed.loadMore()}><Icon name="refresh" />{tr("আরও আনা যায়নি — আবার চেষ্টা করুন", "Could not load more — try again")}</button> : null}
+      </div>
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ Home
 export function HomeScreen() {
   const [topic, setTopic] = useState<string | null>(homeState.topic);
-  const lib = useStore(library);
-  const key = topic ?? "__home";
-  const { data, error, busy, reload } = useLoader(key,
-    async () => {
-      if (!topic) return (cache.home = await homeFeed());
-      return (cache.topic[topic] = (await yt.search(topic)).items.filter((v) => !v.isShort && !lib.hiddenIds.includes(v.id)));
-    }, topic ? cache.topic[topic] : cache.home);
-  const items = (data ?? []).filter((v) => !lib.hiddenIds.includes(v.id));
+  const s = useStore(settings); const lib = useStore(library);
+  // the "For you" feed is per account mode, so switching the account option / signing in reloads it
+  const acc = s.useAccount && lib.ytSignedIn;
+  const key = topic ? "topic:" + topic : "home:" + (acc ? "account" : "device");
+  const feed = useEndless(key, async () => topic ? querySource(topic) : homeSource({ cookie: await accountCookie(), page: accountHome }));
   return (
     <>
       <div className="chips">
         <button className={`chip${!topic ? " on" : ""}`} onClick={() => { setTopic(null); homeState.topic = null; }}>{tr("আপনার জন্য", "For you")}</button>
         {homeTopics.map(([bn, en, q]) => <button key={q} className={`chip${topic === q ? " on" : ""}`} onClick={() => { setTopic(q); homeState.topic = q; }}>{tr(bn, en)}</button>)}
         <span className="grow" />
-        <button className="chip" onClick={() => { if (topic) delete cache.topic[topic]; else cache.home = undefined; reload(); }} title={tr("রিফ্রেশ", "Refresh")}><Icon name="refresh" size={15} /></button>
+        <button className="chip" onClick={() => feed.reset()} title={tr("রিফ্রেশ", "Refresh")}><Icon name="refresh" size={15} /></button>
       </div>
       <div className="scroll">
-        {busy && !items.length ? <Loading /> : error && !items.length ? <ErrorBox msg={error} retry={reload} /> : <VideoGrid items={items} />}
+        {!topic && feed.account && feed.items.length > 0 && <div className="feed-note"><Icon name="account" size={16} />{tr("আপনার YouTube অ্যাকাউন্টের সুপারিশ", "Recommended from your YouTube account")}</div>}
+        <EndlessGrid feed={feed} />
       </div>
     </>
   );
@@ -140,16 +187,48 @@ export function MusicScreen() {
 // ------------------------------------------------------------------ Subscriptions
 export function SubsScreen() {
   const lib = useStore(library);
-  const { data, error, busy, reload } = useLoader("subs" + lib.subscriptions.length, async () => (cache.subs = await subscriptionFeed()), cache.subs);
+  const feed = useEndless("subs:" + lib.subscriptions.length, () => subsSource());
   if (!lib.subscriptions.length) return (
     <div className="scroll"><div className="empty"><Icon name="subs" /><div>{tr("এখনো কোনো সাবস্ক্রিপশন নেই। চ্যানেলে সাবস্ক্রাইব করুন বা YouTube থেকে ইমপোর্ট করুন।", "No subscriptions yet. Subscribe to channels or import them from YouTube.")}</div>
       <button className="btn primary" style={{ marginTop: 16 }} onClick={() => nav.tabTo("library")}><Icon name="import" />{tr("YouTube থেকে ইমপোর্ট", "Import from YouTube")}</button></div></div>);
   return (
     <div className="scroll">
-      <div className="section-title">{tr("নতুন ভিডিও", "Latest videos")}<span className="grow" /><button className="icon-btn" onClick={() => { cache.subs = undefined; reload(); }}><Icon name="refresh" /></button></div>
-      {busy && !data ? <Loading /> : error && !data ? <ErrorBox msg={error} retry={reload} /> : <VideoGrid items={data ?? []} />}
+      <div className="section-title">{tr("নতুন ভিডিও", "Latest videos")}<span className="grow" /><button className="icon-btn" onClick={() => feed.reset()}><Icon name="refresh" /></button></div>
+      <EndlessGrid feed={feed} />
     </div>
   );
+}
+
+/** 1.0.5: "On this computer" / "YouTube history" switch (only when signed in and the account option is on). */
+function HistoryHeader({ which, set }: { which: "local" | "yt"; set: (w: "local" | "yt") => void }) {
+  const lib = useStore(library); const st = useStore(settings);
+  if (!lib.ytSignedIn || !st.useAccount) return null;
+  return (
+    <div className="tabs" style={{ marginBottom: 10 }}>
+      <button className={`chip${which === "local" ? " on" : ""}`} onClick={() => set("local")}>{tr("এই কম্পিউটারে", "On this computer")}</button>
+      <button className={`chip${which === "yt" ? " on" : ""}`} onClick={() => set("yt")}><Icon name="account" size={15} />{tr("YouTube ইতিহাস", "YouTube history")}</button>
+    </div>
+  );
+}
+
+function YtHistory() {
+  const [expired, setExpired] = useState(false);
+  const feed = useEndless("ythistory", async () => {
+    const cookie = await savedCookie();
+    let cont: string | null | undefined = undefined;
+    return { async next() {
+      if (cont === null) return [];
+      try { const p = await accountHistory(cookie, cont); cont = p.continuation; return p.items; }
+      catch (e) { if (e instanceof NotSignedIn) setExpired(true); throw e; }
+    } };
+  });
+  if (expired) return (
+    <div className="empty"><Icon name="account" /><div>{tr("YouTube সাইন-ইনের মেয়াদ শেষ। আবার সাইন ইন করুন।", "Your YouTube sign-in has expired. Please sign in again.")}</div>
+      <button className="btn primary" style={{ marginTop: 16 }} onClick={async () => { const c = await signInToYouTube(); if (c) { setExpired(false); feed.reset(); } }}><Icon name="account" />{tr("Google দিয়ে সাইন ইন", "Sign in with Google")}</button></div>);
+  return <>
+    <button className="btn" style={{ marginBottom: 10 }} onClick={() => feed.reset()}><Icon name="refresh" />{tr("রিলোড", "Reload")}</button>
+    {!feed.busy && !feed.error && !feed.items.length ? <Empty icon="history" text={tr("YouTube ইতিহাস খালি", "Your YouTube history is empty")} /> : <EndlessGrid feed={feed} rows />}
+  </>;
 }
 
 // ------------------------------------------------------------------ Library (history, favourites, playlists, downloads, channels, import)
@@ -161,6 +240,9 @@ export function LibraryScreen() {
   const [tab, setTab0] = useState<LibTab>(libraryOpen.tab);
   const setTab = (t: LibTab) => { libraryOpen.tab = t; setTab0(t); };
   const [importing, setImporting] = useState<string | null>(null);
+  const st = useStore(settings);
+  const [histWhich0, setHistWhich] = useState<"local" | "yt">("local");
+  const histWhich = lib.ytSignedIn && st.useAccount ? histWhich0 : "local";
   const doImport = async () => {
     try {
       let cookie = await savedCookie();
@@ -209,7 +291,9 @@ export function LibraryScreen() {
               { label: tr("তালিকা থেকে সরান", "Remove from list"), icon: "close", action: () => removeDownload(d, false) },
               ...(d.path ? [{ label: tr("ফাইলও মুছে ফেলুন", "Delete the file too"), icon: "delete", action: () => removeDownload(d, true) }] : [])]); }}><Icon name="more" /></button>}
         </div>))}</div> : <Empty icon="download" text={tr("কোনো ডাউনলোড নেই। ভিডিওর ⋮ মেনু বা প্লেয়ার থেকে ডাউনলোড করুন।", "No downloads yet. Download from a video's ⋮ menu or from the player.")} />)}
-      {tab === "history" && (lib.history.length ? <>
+      {tab === "history" && <HistoryHeader which={histWhich} set={setHistWhich} />}
+      {tab === "history" && histWhich === "yt" && <YtHistory />}
+      {tab === "history" && histWhich === "local" && (lib.history.length ? <>
         <button className="btn" style={{ marginBottom: 10 }} onClick={() => library.set((l) => ({ ...l, history: [] }))}><Icon name="delete" />{tr("ইতিহাস মুছুন", "Clear history")}</button>
         <div className="row-list">{lib.history.map((h) => <VideoRow key={h.item.id} v={h.item} square={!!h.item.isMusic} onPlay={() => player.play(h.item, undefined, { audioOnly: !!h.item.isMusic, expand: !h.item.isMusic })} />)}</div>
       </> : <Empty icon="history" text={tr("দেখার ইতিহাস খালি", "Your watch history is empty")} />)}

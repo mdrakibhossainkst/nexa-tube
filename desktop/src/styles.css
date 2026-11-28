@@ -321,3 +321,45 @@ img { -webkit-user-drag: none; }
 .search-in { width: 100%; height: 42px; border-radius: 12px; padding: 0 14px; background: var(--surface-hi); border: 1px solid var(--line); color: var(--on-bg); font: inherit; outline: none; }
 .search-in:focus { border-color: var(--accent); }
 .center-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; text-align: center; padding: 20px; }
+
+/* ===================== 1.0.5 — fully responsive desktop (any screen resolution / window size) ===================== */
+.mh-start, .mh-end { min-width: 0; flex-shrink: 0; }
+.mh-start { min-width: 200px; }
+.mh-end { min-width: 120px; }
+.nav-btn:disabled { opacity: .32; cursor: default; background: none !important; }
+.nav-btn { width: 36px; height: 36px; }
+.nav-btn svg { width: 20px; height: 20px; }
+@media (max-width: 1100px) { .mh-start { min-width: 0; } .mh-end { min-width: 0; } .mh-title { display: none; } }
+@media (max-width: 860px) { .brand span { display: none; } .masthead { gap: 6px; padding: 0 10px 0 8px; } .mh-center { padding: 0 4px; } }
+@media (max-width: 560px) { .brand { display: none; } }
+/* player control bar: the right group (settings, mini player, theater, full screen) never shrinks */
+.ctl-row { min-width: 0; overflow: hidden; }
+.ctl-left { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.ctl-right { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.ctl-row .grow { flex: 1 1 0; min-width: 0; }
+.ctl-row .time { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.stage.w-md .opt-a { display: none; }
+.stage.w-sm .opt-b { display: none; }
+.stage.w-sm .vol:hover input[type=range], .stage.w-sm .vol input[type=range]:focus { width: 56px; }
+.stage.w-xs .opt-c { display: none; }
+.stage.w-xs .ctl-row .time { font-size: 12px; margin-left: 4px; }
+.stage.w-xs .pbtn { width: 38px; height: 38px; }
+.stage.w-xxs .ctl-row .time, .stage.w-xxs .vol input[type=range] { display: none; }
+.stage.w-xs .spanel { width: min(300px, calc(100% - 24px)); right: 12px; bottom: 56px; }
+.stage.w-xs .bigplay { width: 60px; height: 60px; }
+.stage.w-xs .ptop { padding: 10px 12px 30px; }
+.stage.w-xs .pt-title { font-size: 15px; }
+/* watch page: the player always fits the window height, but never gets smaller than a usable size */
+.watch-primary { max-width: max(520px, calc((100vh - 60px - 190px) * 16 / 9)); min-width: 0; }
+@media (max-width: 1100px) { .watch-primary { max-width: none; } .watch-cols { padding: 14px 16px 60px; } }
+@media (max-height: 640px) { .watch-cols { padding-top: 12px; } .vtitle { font-size: 18px; margin: 10px 0 8px; } }
+/* narrow windows: wide guide floats over the page instead of squeezing it */
+.guide.float { position: absolute; left: 0; top: 0; bottom: 0; background: var(--card); box-shadow: 0 20px 60px var(--shadow); z-index: 70; }
+.guide-ph { width: 72px; flex-shrink: 0; }
+@media (max-width: 900px) { .scroll { padding: 12px 14px 120px; } .chips { padding: 10px 14px 8px; } .grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px 12px; } }
+@media (max-width: 640px) { .mini { width: min(320px, calc(100vw - 24px)); right: 12px; bottom: 12px; } .row .thumb { width: 128px; } .quick { grid-template-columns: 1fr; } }
+@media (max-height: 640px) { .short-stage { max-height: calc(100vh - 100px); } }
+
+/* 1.0.5 endless feed */
+.feed-foot { display: flex; justify-content: center; align-items: center; min-height: 64px; padding: 16px 0 28px; }
+.feed-note { display: flex; align-items: center; gap: 8px; color: var(--muted, #aaa); font-size: 13px; margin: 0 0 10px 2px; }

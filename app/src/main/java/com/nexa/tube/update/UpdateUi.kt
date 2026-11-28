@@ -18,6 +18,8 @@ import com.nexa.tube.util.tr
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
         "1.0.5" to listOf(
+            "Endless feed like YouTube: Home, topic chips, Subscriptions, Shorts and Search results keep loading more videos as you scroll — they never stop.",
+            "Your YouTube account: signed in with Google, Home shows your account's personalised recommendations and History has a new \"YouTube history\" tab with your YouTube watch history. Turn it on or off any time in Settings › YouTube account.",
             "Fixed: the picture sometimes turned black while the sound went on. NexaTube now notices when no new picture arrives and brings it back by itself, at the same spot.",
             "Fixed: after the mini player, picture-in-picture or returning to the app, the video could stay black.",
         ),
@@ -67,7 +69,21 @@ object ReleaseNotes {
         ),
     )
 
-    fun forVersion(v: String): List<String> = bundled[v.removePrefix("v")].orEmpty()
+    /** Bengali notes (shown when the app is in Bengali); versions without them fall back to English. */
+    val bundledBn: Map<String, List<String>> = mapOf(
+        "1.0.5" to listOf(
+            "YouTube-এর মতো অসীম ফিড: হোম, টপিক চিপ, সাবস্ক্রিপশন, শর্টস আর সার্চের ফলাফল — নিচে স্ক্রল করলেই আরও ভিডিও আসতে থাকে, কখনো শেষ হয় না।",
+            "আপনার YouTube অ্যাকাউন্ট: Google দিয়ে সাইন ইন করা থাকলে হোমে আপনার অ্যাকাউন্টের নিজস্ব সুপারিশ দেখাবে, আর ইতিহাসে নতুন \"YouTube ইতিহাস\" ট্যাবে YouTube-এর দেখার ইতিহাস পাবেন। সেটিংস › YouTube অ্যাকাউন্ট থেকে যেকোনো সময় চালু বা বন্ধ করতে পারবেন।",
+            "ঠিক করা হয়েছে: কখনো কখনো শব্দ চলতে থাকলেও ছবি কালো হয়ে যেত। এখন নতুন ছবি না এলে NexaTube নিজেই বুঝে একই জায়গা থেকে ছবি ফিরিয়ে আনে।",
+            "ঠিক করা হয়েছে: মিনি প্লেয়ার, পিকচার-ইন-পিকচার বা অ্যাপে ফিরে আসার পর ভিডিও কালো হয়ে থাকতে পারত।",
+        ),
+    )
+
+    fun forVersion(v: String): List<String> {
+        val key = v.removePrefix("v")
+        if (com.nexa.tube.util.isBangla()) bundledBn[key]?.let { return it }
+        return bundled[key].orEmpty()
+    }
 
     /** GitHub release text → lines (strips "- " / "* " bullets and headings). */
     fun fromMarkdown(md: String): List<String> = md.lines().map { it.trim().removePrefix("- ").removePrefix("* ").removePrefix("#").trim() }.filter { it.isNotEmpty() }

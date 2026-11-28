@@ -11,6 +11,8 @@ export interface Settings {
   usageStats: boolean; installId: string; lastPingDay: string; seenWhatsNew: string; volume: number; speed: number;
   /** Left guide: false = slim icon rail (default), true = wide guide with names (hamburger button). */
   guideOpen: boolean;
+  /** 1.0.5: when signed in to YouTube, Home shows the account's own recommendations and Library its YouTube history. */
+  useAccount: boolean;
 }
 export interface HistoryEntry { item: VideoItem; at: number; pos: number }
 export interface Playlist { id: string; name: string; items: VideoItem[] }
@@ -29,7 +31,7 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : rnd().replace(/^(.
 
 export const defaultSettings: Settings = {
   theme: "dark", language: "en", region: "BD", quality: 1080, autoplay: true, usageStats: true, installId: uuid(),
-  lastPingDay: "", seenWhatsNew: "", volume: 1, speed: 1, guideOpen: false,
+  lastPingDay: "", seenWhatsNew: "", volume: 1, speed: 1, guideOpen: false, useAccount: true,
 };
 const defaultLibrary: LibraryState = { history: [], favorites: [], playlists: [], subscriptions: [], hiddenIds: [], downloads: [], searchHistory: [], ytSignedIn: false, lastYtSync: 0 };
 

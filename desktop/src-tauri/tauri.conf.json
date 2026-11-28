@@ -20,8 +20,8 @@
         "title": "NexaTube",
         "width": 1320,
         "height": 840,
-        "minWidth": 940,
-        "minHeight": 600,
+        "minWidth": 760,
+        "minHeight": 520,
         "backgroundColor": "#07080D"
       }
     ]
@@ -58,7 +58,7 @@
           "x": 490,
           "y": 200
         },
-        "background": "dmg-background.png"
+        "background": "dmg/dmg-background.png"
       }
     },
     "windows": {
@@ -87,6 +87,18 @@
         "depends": [
           "gstreamer1-plugins-good"
         ]
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/mdrakibhossainkst/nexa-tube/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE3NDQwRTIyMjE5QUMwNUUKUldSZXdKb2hJZzVFcDN5TDVxdnZtaGtXaXNQYVg1a3RWOGxsbXhma2tRTWFhUWJXR3FWNzZ0QWMK",
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

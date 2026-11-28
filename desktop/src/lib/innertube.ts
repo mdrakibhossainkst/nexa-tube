@@ -286,7 +286,7 @@ function parseMusicRow(r: J): VideoItem | null {
 }
 
 // ------------------------------------------------------------------ parsing
-function parseVideoList(root: J): VideoItem[] {
+export function parseVideoList(root: J): VideoItem[] {
   const out = new Map<string, VideoItem>();
   const put = (v: VideoItem | null) => { if (v && !out.has(v.id)) out.set(v.id, v); };
   findAll(root, "videoRenderer").forEach((v) => put(parseVideoRenderer(v)));

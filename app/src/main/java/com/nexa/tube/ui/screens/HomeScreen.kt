@@ -22,12 +22,14 @@ import androidx.compose.ui.unit.dp
 import com.nexa.tube.NexaApp
 import androidx.compose.ui.graphics.Color
 import com.nexa.tube.data.InnerTube
+import com.nexa.tube.data.SearchChain
 import com.nexa.tube.data.VideoItem
 import com.nexa.tube.player.PlayerController
 import com.nexa.tube.ui.Nav
 import com.nexa.tube.ui.components.*
 import com.nexa.tube.util.num
 import com.nexa.tube.util.tr
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Simple cache so going back to Home does not reload everything. */
@@ -35,7 +37,13 @@ object HomeCache {
     var feed: List<VideoItem>? = null
     var subs: List<VideoItem>? = null
     val topicFeeds = HashMap<String, List<VideoItem>>()
+    /** 1.0.5: endless paging of each topic chip (search continuations). */
+    val topicChains = HashMap<String, SearchChain>()
     var topic by mutableStateOf<String?>(null)
+    /** 1.0.5: whether [feed] was loaded with the YouTube account on (a sign-in / toggle change reloads Home). */
+    var feedAccountKey: String? = null
+    /** 1.0.5: [feed] came from the signed-in YouTube account. */
+    var feedFromAccount = false
 }
 
 /** Topic chips in the Liquid Glass top bar on Home. Label (bn, en) + English search query. */
@@ -58,29 +66,89 @@ fun HomeScreen(contentPadding: PaddingValues) {
     var feed by remember { mutableStateOf(HomeCache.feed) }
     var topicFeed by remember { mutableStateOf(HomeCache.topic?.let { HomeCache.topicFeeds[it] }) }
     var error by remember { mutableStateOf<String?>(null) }
-    var refreshing by remember { mutableStateOf(false) }
+    var activeLoads by remember { mutableIntStateOf(0) }
+    val refreshing = activeLoads > 0
+    // 1.0.5 infinite scroll
+    var loadingMore by remember { mutableStateOf(false) }
+    var moreError by remember { mutableStateOf<String?>(null) }
+    var generation by remember { mutableIntStateOf(0) }
+    var fromAccount by remember { mutableStateOf(HomeCache.feedFromAccount) }
     val lib by NexaApp.library.state.collectAsState()
     val settings by NexaApp.settings.state.collectAsState()
+    val signedIn = YouTubeImport.signedIn.value
+    val session = YouTubeImport.session.intValue
+    val accountKey = if (signedIn && settings.useYouTubeAccount && !settings.kidsMode) "on:$session" else "off"
     val state = rememberLazyListState()
     val topic = HomeCache.topic
 
     fun load(force: Boolean = false) {
+        generation++
+        loadingMore = false; moreError = null
+        val t = HomeCache.topic
+        val key = accountKey
         scope.launch {
-            refreshing = true; error = null
+            activeLoads++; error = null
             try {
-                val t = HomeCache.topic
-                if (t == null) { feed = NexaApp.recommender.homeFeed(); HomeCache.feed = feed }
-                else {
-                    if (force || HomeCache.topicFeeds[t] == null) HomeCache.topicFeeds[t] = InnerTube.search(t).items.filter { !it.isShort && it.id !in lib.hiddenIds }
-                    topicFeed = HomeCache.topicFeeds[t]
+                if (t == null) {
+                    val f = NexaApp.recommender.homeFeed()
+                    HomeCache.feed = f; HomeCache.feedAccountKey = key; HomeCache.feedFromAccount = NexaApp.recommender.homeFromAccount
+                    feed = f; fromAccount = HomeCache.feedFromAccount
+                } else {
+                    if (force || HomeCache.topicFeeds[t] == null) {
+                        val chain = SearchChain.forTopic(t)
+                        HomeCache.topicChains[t] = chain
+                        HomeCache.topicFeeds[t] = chain.next().filter { !it.isShort && it.id !in NexaApp.library.state.value.hiddenIds }.distinctBy { it.id }
+                    }
+                    if (HomeCache.topic == t) topicFeed = HomeCache.topicFeeds[t]
                 }
-            } catch (e: Exception) { error = com.nexa.tube.util.Net.message(e) }
-            refreshing = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (HomeCache.topic == t) error = com.nexa.tube.util.Net.message(e)
+            } finally {
+                activeLoads = (activeLoads - 1).coerceAtLeast(0)
+            }
         }
     }
-    LaunchedEffect(topic) {
-        if (topic == null) { if (feed == null) load() } else { topicFeed = HomeCache.topicFeeds[topic]; if (topicFeed == null) load() }
+
+    /** Appends the next page (never runs out). Duplicates are dropped by video id. */
+    fun loadMore() {
+        if (loadingMore || activeLoads > 0) return
+        val t = HomeCache.topic
+        val current = (if (t == null) feed else topicFeed) ?: return
+        if (current.isEmpty()) return
+        val gen = generation
+        loadingMore = true; moreError = null
+        scope.launch {
+            try {
+                val seen = current.map { it.id }.toHashSet()
+                val hidden = NexaApp.library.state.value.hiddenIds
+                val more = if (t == null) NexaApp.recommender.homeMore(current)
+                else HomeCache.topicChains.getOrPut(t) { SearchChain.forTopic(t) }.nextFresh(seen, { !it.isShort && it.id !in hidden })
+                if (gen != generation || HomeCache.topic != t) return@launch
+                val fresh = more.filter { !it.isShort && it.id !in seen && it.id !in hidden }.distinctBy { it.id }
+                if (fresh.isEmpty()) {
+                    moreError = tr("এই মুহূর্তে আর নতুন ভিডিও পাওয়া যায়নি", "No more new videos right now")
+                } else if (t == null) {
+                    val n = current + fresh; feed = n; HomeCache.feed = n
+                } else {
+                    val n = current + fresh; topicFeed = n; HomeCache.topicFeeds[t] = n
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (gen == generation) moreError = com.nexa.tube.util.Net.message(e)
+            } finally {
+                if (gen == generation) loadingMore = false
+            }
+        }
     }
+
+    LaunchedEffect(topic, accountKey) {
+        if (topic == null) { if (feed == null || HomeCache.feedAccountKey != accountKey) load() }
+        else { topicFeed = HomeCache.topicFeeds[topic]; if (topicFeed == null) load() }
+    }
+    LoadMoreOnScroll(state) { if (moreError == null) loadMore() }
 
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load(force = true) }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = state, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -102,12 +170,21 @@ fun HomeScreen(contentPadding: PaddingValues) {
                 list.isNullOrEmpty() -> item { EmptyState(Icons.Rounded.VideoLibrary, tr("কিছু পাওয়া যায়নি", "Nothing here yet")) }
                 else -> {
                     val all = list.orEmpty()
+                    if (topic == null && fromAccount) item(key = "acct", contentType = "label") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.AccountCircle, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("আপনার YouTube অ্যাকাউন্টের সুপারিশ", "Recommended from your YouTube account"),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     val first = all.first()
                     item(key = "h" + first.id, contentType = "video") { VideoCard(first, onClick = { play(first) }, onMenu = { Nav.menuFor.value = first }) }
                     // ("Continue watching" row removed by the owner's order — history lives in Library › History.)
                     items(all.drop(1), key = { "h" + it.id }, contentType = { "video" }) { v ->
                         VideoCard(v, onClick = { play(v) }, onMenu = { Nav.menuFor.value = v })
                     }
+                    item(key = "more", contentType = "footer") { FeedFooter(loadingMore, moreError) { moreError = null; loadMore() } }
                 }
             }
         }

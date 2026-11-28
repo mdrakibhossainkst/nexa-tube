@@ -21,6 +21,8 @@ class Nav {
   go(r: Route) { this.stack = [...this.stack, r]; this.emit(); }
   tabTo(t: Tab) { this.stack = [{ name: t }]; this.emit(); }
   back() { if (this.stack.length > 1) { this.stack = this.stack.slice(0, -1); this.emit(); } }
+  /** Back/Forward (history.ts) puts a whole earlier page stack back. */
+  restore(stack: Route[]) { this.stack = stack.length ? stack : [{ name: "home" }]; this.emit(); }
   replace(r: Route) { this.stack = [...this.stack.slice(0, -1), r]; this.emit(); }
   private emit() { this.subs.forEach((s) => s()); }
   subscribe(cb: () => void) { this.subs.add(cb); return () => { this.subs.delete(cb); }; }

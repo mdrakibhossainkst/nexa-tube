@@ -50,6 +50,8 @@ object YouTubeImport {
     val open = mutableStateOf(false)
     /** True while this phone holds a YouTube session from an earlier sign-in. */
     val signedIn = mutableStateOf(false)
+    /** 1.0.5: changes on every sign-in / sign-out, so account feeds (Home, YouTube history) reload. */
+    val session = mutableIntStateOf(0)
 
     const val START = "https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=" +
         "https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Dm%26next%3Dhttps%253A%252F%252Fm.youtube.com%252F"
@@ -72,6 +74,8 @@ object YouTubeImport {
 
     private fun markSignedIn(c: Context) {
         signedIn.value = true
+        session.intValue++
+        com.nexa.tube.ui.screens.YtHistoryCache.clear()
         runCatching { CookieManager.getInstance().flush() }
         prefs(c).edit().putBoolean("signed_in", true).putLong("last_sync", System.currentTimeMillis()).apply()
     }
@@ -81,6 +85,8 @@ object YouTubeImport {
         runCatching { WebStorage.getInstance().deleteAllData() }
         prefs(c).edit().clear().apply()
         signedIn.value = false
+        session.intValue++
+        com.nexa.tube.ui.screens.YtHistoryCache.clear()
     }
 
     /** Silent re-sync (new subscriptions only) when the app opens, at most every 12 hours. */
