@@ -129,7 +129,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SwitchRow(Icons.Rounded.PictureInPictureAlt, tr("অটো ছোট জানালা (PiP)", "Auto picture-in-picture"), tr("হোমে গেলে ভিডিও ছোট জানালায় চলবে", "Video keeps playing in a small window when you go home"), s.autoPip) { v -> upd { it.copy(autoPip = v) } }
                 SwitchRow(Icons.Rounded.SkipNext, tr("পরেরটি নিজে চালাও", "Autoplay next"), null, s.autoplayNext) { v -> upd { it.copy(autoplayNext = v) } }
                 SwitchRow(Icons.Rounded.History, tr("যেখানে থেমেছিলেন সেখান থেকে", "Resume where you left off"), null, s.resumePlayback) { v -> upd { it.copy(resumePlayback = v) } }
-                SwitchRow(Icons.Rounded.Swipe, tr("জেসচার", "Gestures"), tr("বাঁদিকে উপর-নিচ = আলো, ডানদিকে = শব্দ, দুবার ট্যাপ = ১০ সেকেন্ড", "Left swipe = brightness, right = volume, double-tap = 10 s"), s.gestures) { v -> upd { it.copy(gestures = v) } }
+                SwitchRow(Icons.Rounded.Swipe, tr("জেসচার", "Gestures"), tr("নিচে টানলে ছোট প্লেয়ার, উপরে টানলে পূর্ণ স্ক্রিন; পূর্ণ স্ক্রিনে বাঁ কিনারা = আলো, ডান কিনারা = শব্দ; দুবার ট্যাপ = ১০ সেকেন্ড", "Swipe down = mini player, up = fullscreen; in fullscreen left edge = brightness, right edge = volume; double-tap = 10 s"), s.gestures) { v -> upd { it.copy(gestures = v) } }
                 SettingRow(Icons.Rounded.Speed, tr("ডিফল্ট গতি", "Default speed"), num(s.defaultSpeed.toString()) + "x", onClick = { dialog = "speed" })
                 SwitchRow(Icons.Rounded.ClosedCaption, tr("সাবটাইটেল", "Subtitles"), tr("থাকলে নিজে থেকে দেখাবে", "Show automatically when available"), s.subtitles) { v -> upd { it.copy(subtitles = v) } }
                 SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), if (s.eqEnabled) tr("চালু", "On") else tr("বন্ধ", "Off"), onClick = { Nav.go(Screen.Equalizer) })
@@ -174,6 +174,15 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                     tr("দিনে একবার শুধু অ্যাপ ভার্সন, অ্যান্ড্রয়েড ভার্সন, ভাষা ও দেশ পাঠায়। কোনো নাম, অ্যাকাউন্ট বা দেখার ইতিহাস নয়।", "Once a day sends only app version, Android version, language and country. No name, account or watch history."),
                     s.usageStats) { v -> upd { it.copy(usageStats = v) } }
                 SettingRow(Icons.Rounded.DeleteForever, tr("সব ইতিহাস, প্রিয় ও প্লেলিস্ট মুছুন", "Delete all history, favourites and playlists"), onClick = { confirmClear = true })
+            }
+            SettingsGroup(tr("সাবস্ক্রিপশন", "Subscriptions")) {
+                val importSubs = com.nexa.tube.ui.components.rememberSubscriptionImport()
+                val lib by NexaApp.library.state.collectAsState()
+                SettingRow(Icons.Rounded.FileUpload, tr("YouTube সাবস্ক্রিপশন আনুন", "Import YouTube subscriptions"),
+                    tr("Google Takeout ফাইল থেকে — এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "From a Google Takeout file — ${lib.subscriptions.size} channels now"), onClick = importSubs)
+            }
+            SettingsGroup(tr("অ্যাপ আপডেট", "App updates")) {
+                com.nexa.tube.update.UpdateSettingsCard()
             }
             SettingsGroup(tr("অ্যাপ", "App")) {
                 SettingRow(Icons.Rounded.Info, tr("অ্যাপ সম্পর্কে", "About"), onClick = { Nav.go(Screen.About) })

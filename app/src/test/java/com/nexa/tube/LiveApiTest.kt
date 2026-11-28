@@ -52,7 +52,7 @@ class LiveApiTest {
         val vids = listOf("dQw4w9WgXcQ", "kJQP7kiw5Fk", "9bZkp7q19f0", "JGwWNGJdvx8", "XqZsoesa55w")
         var ok = 0
         for (vid in vids) {
-            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("full $vid: player failed: ${it.message}"); continue }
+            val info = runCatching { InnerTube.player(vid) }.getOrElse { println("range full $vid: player failed: ${it.message}"); continue }
             val picks = listOfNotNull(StreamPicker.bestVideo(info, 1080), StreamPicker.bestVideo(info, 720), StreamPicker.bestAudio(info))
             var good = picks.isNotEmpty()
             val codes = mutableListOf<String>()
@@ -65,10 +65,10 @@ class LiveApiTest {
                     if (code != 206 && code != 200) good = false
                 }
             }
-            println("full $vid via ${info.userAgent.substringBefore('/')}: ${if (good) "OK" else "FAIL"} $codes")
+            println("range full $vid via ${info.userAgent.substringBefore('/')}: ${if (good) "OK" else "FAIL"} $codes")
             if (good) ok++
         }
-        println("full-stream result: $ok / ${vids.size}")
+        println("range full-stream result: $ok / ${vids.size}")
         assertTrue("streams must play to the end for at least 4 of ${vids.size} videos (got $ok)", ok >= 4)
     }
 

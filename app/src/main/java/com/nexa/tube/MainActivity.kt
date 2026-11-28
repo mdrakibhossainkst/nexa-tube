@@ -47,6 +47,7 @@ import com.nexa.tube.ui.theme.LocalGlass
 import com.nexa.tube.ui.theme.NexaTheme
 import com.nexa.tube.util.tr
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 
 class MainActivity : FragmentActivity() {
@@ -165,7 +166,14 @@ class MainActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= 26) runCatching { setPictureInPictureParams(pipParams()!!) }
         val s = NexaApp.settings.value
         if (s.appLock && s.pinHash != null && lastBackground > 0 && System.currentTimeMillis() - lastBackground > 30_000) locked = true
+        // Update check when the app comes back (at most every 10 min) and every 45 min while open.
+        com.nexa.tube.update.Updater.backgroundCheck()
+        updateTimer?.cancel()
+        updateTimer = kotlinx.coroutines.MainScope().launch {
+            while (true) { delay(com.nexa.tube.update.Updater.RECHECK_MS); com.nexa.tube.update.Updater.backgroundCheck(force = true) }
+        }
     }
+    private var updateTimer: kotlinx.coroutines.Job? = null
 
     override fun onPause() {
         super.onPause()
@@ -174,6 +182,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        updateTimer?.cancel(); updateTimer = null
         lastBackground = System.currentTimeMillis()
         // Background play turned off: pause when the app leaves the screen (PiP is still "on screen").
         if (!NexaApp.settings.value.backgroundPlay && !inPip) PlayerController.player.pause()
@@ -285,6 +294,8 @@ private fun Root(fullscreen: Boolean, setFullscreen: (Boolean) -> Unit, enterPip
         }
         ItemMenuSheet()
         PlaylistPickerSheet()
+        com.nexa.tube.update.UpdatePopup()
+        com.nexa.tube.update.WhatsNewDialog()
         KidsLimitDialog()
     }
 }

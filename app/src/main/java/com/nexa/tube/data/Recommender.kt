@@ -67,8 +67,10 @@ class Recommender(private val library: Library, private val settings: SettingsSt
     }
 
     suspend fun subscriptionFeed(): List<VideoItem> = coroutineScope {
+        // Imported lists can hold hundreds of channels: fetch at most 6 at a time.
+        val gate = kotlinx.coroutines.sync.Semaphore(6)
         library.state.value.subscriptions.map { ch ->
-            async { runCatching { InnerTube.channel(ch.id).second.items.take(10) }.getOrDefault(emptyList()) }
+            async { gate.acquire(); try { runCatching { InnerTube.channel(ch.id).second.items.take(10) }.getOrDefault(emptyList()) } finally { gate.release() } }
         }.awaitAll().flatten().filter { !it.isShort }.distinctBy { it.id }
     }
 }

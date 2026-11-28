@@ -254,6 +254,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
     var controls by remember { mutableStateOf(true) }
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var sheet by remember { mutableStateOf<String?>(null) }
+    val castOn by com.nexa.tube.cast.Cast.active.collectAsState()
     var gestureHint by remember { mutableStateOf<String?>(null) }
     var seekFlash by remember { mutableStateOf<String?>(null) }
     val skipped by PlayerController.skipped.collectAsState()
@@ -291,28 +292,31 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
             }
             .pointerInput(settings.gestures, fullscreen) {
                 // Like the original YouTube app: swipe DOWN shrinks the player to the in-app mini
-                // player (from fullscreen too). Swipe UP opens fullscreen; in fullscreen an upward
-                // swipe adjusts brightness (left half) / volume (right half) when gestures are on.
-                var left = true
-                var mode = 0 // 0 = undecided, 1 = minimise (down), 2 = up
+                // player (normal and fullscreen), swipe UP opens fullscreen. In fullscreen the outer
+                // edges keep brightness (left edge) / volume (right edge) when gestures are on;
+                // the middle of the screen is for swipe-down.
+                var zone = 0 // 0 = middle, 1 = left edge, 2 = right edge
                 var total = 0f
-                val threshold = 70.dp.toPx()
+                val threshold = 64.dp.toPx()
                 detectVerticalDragGestures(
-                    onDragStart = { o: Offset -> left = o.x < size.width / 2; mode = 0; total = 0f },
-                    onDragEnd = {
-                        if (mode == 1 && total > threshold) {
-                            if (fullscreen) onFullscreen(false)
-                            Nav.playerExpanded.value = false
-                        } else if (mode == 2 && !fullscreen && total < -threshold) onFullscreen(true)
-                        mode = 0; total = 0f
+                    onDragStart = { o: Offset ->
+                        total = 0f
+                        zone = if (fullscreen && settings.gestures && o.x < size.width * 0.28f) 1
+                            else if (fullscreen && settings.gestures && o.x > size.width * 0.72f) 2 else 0
                     },
-                    onDragCancel = { mode = 0; total = 0f },
+                    onDragEnd = {
+                        if (zone == 0) {
+                            if (total > threshold) { if (fullscreen) onFullscreen(false); Nav.playerExpanded.value = false }
+                            else if (total < -threshold && !fullscreen) onFullscreen(true)
+                        }
+                        total = 0f
+                    },
+                    onDragCancel = { total = 0f },
                 ) { _, dy ->
                     total += dy
-                    if (mode == 0 && kotlin.math.abs(total) > 12.dp.toPx()) mode = if (total > 0) 1 else 2
-                    if (mode == 2 && fullscreen && settings.gestures) {
+                    if (zone != 0) {
                         val delta = -dy / size.height
-                        gestureHint = if (left) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
+                        gestureHint = if (zone == 1) adjustBrightness(ctx, delta) else adjustVolume(ctx, delta)
                     }
                 }
             })
@@ -355,6 +359,9 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                     if (n.info?.captions?.isNotEmpty() == true) IconButton(onClick = { sheet = "cc" }) {
                         Icon(if (n.captionLang != null) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled, tr("সাবটাইটেল", "Subtitles"), tint = Color.White)
                     }
+                    IconButton(onClick = { sheet = "cast" }) {
+                        Icon(if (castOn != null) Icons.Rounded.CastConnected else Icons.Rounded.Cast, tr("টিভিতে চালান", "Cast to TV"), tint = Color.White)
+                    }
                     IconButton(onClick = onPip) { Icon(Icons.Rounded.PictureInPictureAlt, tr("ছোট জানালা", "Picture-in-picture"), tint = Color.White) }
                     IconButton(onClick = { sheet = "settings" }) { Icon(Icons.Rounded.Settings, tr("সেটিংস", "Settings"), tint = Color.White) }
                 }
@@ -386,6 +393,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
     when (sheet) {
         "settings" -> PlayerSettingsSheet(n) { sheet = null }
         "cc" -> CaptionSheet(n) { sheet = null }
+        "cast" -> CastSheet(n) { sheet = null }
     }
 }
 
@@ -484,6 +492,48 @@ private fun PlayerSettingsSheet(n: NowPlaying, onClose: () -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CastSheet(n: NowPlaying, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val devices by com.nexa.tube.cast.Cast.devices.collectAsState()
+    val searching by com.nexa.tube.cast.Cast.searching.collectAsState()
+    val active by com.nexa.tube.cast.Cast.active.collectAsState()
+    val status by com.nexa.tube.cast.Cast.status.collectAsState()
+    LaunchedEffect(Unit) { com.nexa.tube.cast.Cast.discover(ctx) }
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.padding(bottom = 28.dp)) {
+            Text(tr("টিভিতে চালান", "Cast to TV"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            Text(tr("ফোন আর টিভি একই Wi-Fi-তে থাকতে হবে। স্মার্ট টিভি (Samsung, LG, Sony ইত্যাদি) এখানে দেখা যাবে।", "Phone and TV must be on the same Wi-Fi. Smart TVs (Samsung, LG, Sony…) appear here."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            active?.let { d ->
+                SettingRow(Icons.Rounded.CastConnected, tr("চলছে: ", "Playing on ") + d.name, null, onClick = null)
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { com.nexa.tube.cast.Cast.pause() }) { Text(tr("থামান", "Pause")) }
+                    OutlinedButton(onClick = { com.nexa.tube.cast.Cast.play() }) { Text(tr("চালান", "Play")) }
+                    Button(onClick = { com.nexa.tube.cast.Cast.stop(); onClose() }) { Text(tr("কাস্ট বন্ধ", "Stop casting")) }
+                }
+            }
+            status?.takeIf { it.startsWith("error:") }?.let {
+                Text(tr("টিভিতে পাঠানো যায়নি: ", "Couldn't send to the TV: ") + it.removePrefix("error:"), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp, 8.dp))
+            }
+            if (status == "connecting") LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp, 8.dp))
+            devices.forEach { d ->
+                SettingRow(Icons.Rounded.Tv, d.name, if (d == active) tr("সংযুক্ত", "Connected") else null, onClick = {
+                    val info = n.info ?: return@SettingRow
+                    PlayerController.player.pause()
+                    com.nexa.tube.cast.Cast.castTo(ctx, d, info, PlayerController.player.currentPosition)
+                })
+            }
+            if (searching) Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(12.dp)); Text(tr("টিভি খোঁজা হচ্ছে…", "Looking for TVs…"))
+            } else if (devices.isEmpty()) {
+                Text(tr("কোনো টিভি পাওয়া যায়নি।", "No TV found."), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!searching) TextButton(onClick = { com.nexa.tube.cast.Cast.discover(ctx) }, modifier = Modifier.padding(horizontal = 8.dp)) { Text(tr("আবার খুঁজুন", "Search again")) }
+        }
+    }
+}
+
 @Composable
 private fun CaptionSheet(n: NowPlaying, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose) {

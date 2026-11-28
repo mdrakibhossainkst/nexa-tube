@@ -115,6 +115,17 @@ class Library(context: Context) {
 
     // subscriptions (local only)
     fun isSubscribed(channelId: String) = _state.value.subscriptions.any { it.id == channelId }
+    /** Adds imported channels (keeps existing ones). Returns how many were new. */
+    fun importSubscriptions(list: List<ChannelItem>): Int {
+        var added = 0
+        update { s ->
+            val have = s.subscriptions.map { it.id }.toHashSet()
+            val fresh = list.filter { have.add(it.id) }
+            added = fresh.size
+            s.copy(subscriptions = s.subscriptions + fresh)
+        }
+        return added
+    }
     fun toggleSubscription(ch: ChannelItem) = update { s ->
         if (s.subscriptions.any { it.id == ch.id }) s.copy(subscriptions = s.subscriptions.filter { it.id != ch.id })
         else s.copy(subscriptions = s.subscriptions + ch)
