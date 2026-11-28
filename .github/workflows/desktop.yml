@@ -1,0 +1,147 @@
+name: Desktop build
+
+# NexaTube for Windows (64-bit), macOS (Apple Silicon + Intel) and Linux (AppImage, deb, rpm).
+# Every push that touches desktop/ builds all installers as workflow artifacts (test builds).
+# Run it by hand with "release_tag" (e.g. v1.0.3) to also attach the installers to that
+# release (created as a DRAFT if it does not exist yet; publishing is done separately).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach installers to this release tag (e.g. v1.0.3); empty = build only"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}-${{ inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            label: windows-x64
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            label: mac-arm64
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            label: mac-intel
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            label: linux-x86_64
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+          key: ${{ matrix.target }}
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libfuse2 rpm \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Media library tests (MP4 merge, M4A remux, MP3)
+        if: matrix.platform == 'ubuntu-22.04'
+        working-directory: desktop/media
+        run: |
+          sudo apt-get install -y ffmpeg
+          cargo test --release
+
+      - name: Build installers
+        working-directory: desktop
+        run: npx tauri build --target ${{ matrix.target }}
+
+      - name: Collect installers with clear names
+        run: |
+          VER=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          B=desktop/src-tauri/target/${{ matrix.target }}/release/bundle
+          mkdir -p out
+          case "${{ matrix.label }}" in
+            windows-x64)
+              cp "$(ls $B/nsis/*.exe | head -1)" "out/NexaTube-$VER-windows-x64-setup.exe"
+              cp "$(ls $B/msi/*.msi | head -1)" "out/NexaTube-$VER-windows-x64.msi" ;;
+            mac-arm64|mac-intel)
+              cp "$(ls $B/dmg/*.dmg | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.dmg" ;;
+            linux-x86_64)
+              cp "$(ls $B/appimage/*.AppImage | head -1)" "out/NexaTube-$VER-linux-x86_64.AppImage"
+              cp "$(ls $B/deb/*.deb | head -1)" "out/NexaTube-$VER-linux-amd64.deb"
+              cp "$(ls $B/rpm/*.rpm | head -1)" "out/NexaTube-$VER-linux-x86_64.rpm" ;;
+          esac
+          ls -la out
+          (cd out && (sha256sum * 2>/dev/null || shasum -a 256 *)) | tee -a $GITHUB_STEP_SUMMARY
+
+      - name: Linux start-up smoke test (window opens, no crash for 25 s)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get install -y xvfb
+          BIN=desktop/src-tauri/target/${{ matrix.target }}/release/nexatube-desktop
+          xvfb-run -a -s "-screen 0 1440x900x24" timeout 25 "$BIN" > smoke.log 2>&1 || CODE=$?
+          cat smoke.log
+          # timeout ends a healthy app with 124; anything else is a crash
+          if [ "${CODE:-124}" != "124" ]; then echo "::error::App exited with code $CODE"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaTube-${{ matrix.label }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach installers to the release (draft if new)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          ls -la dist
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --title "NexaTube ${TAG#v}" --notes "NexaTube ${TAG#v}" --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
