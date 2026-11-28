@@ -118,6 +118,24 @@ object Downloads {
 
     fun retry(t: DownloadTask) { remove(t.key); enqueue(t.videoId, t.title, t.channel, t.thumbnail, t.audioOnly, t.height) }
 
+    /**
+     * Automated check (CI emulator): convert an M4A placed in the app's own external files folder to
+     * MP3 with the same code path as "Download as MP3" and publish it to Music/NexaTube.
+     */
+    fun selfTestMp3(fileName: String) {
+        scope.launch {
+            val t = DownloadTask("selftest-${System.currentTimeMillis()}", "selftest", "NexaTube MP3 check", "NexaTube", "", true, AUDIO_MP3)
+            runCatching {
+                val src = File(ctx.getExternalFilesDir(null), fileName)
+                val out = File(File(ctx.cacheDir, "dl").apply { mkdirs() }, "selftest.mp3")
+                val t0 = System.currentTimeMillis()
+                Mp3Encoder.transcode(src, out, t.title, t.channel) {}
+                android.util.Log.i("NexaMp3", "MP3 self-test: ${src.length()} B m4a -> ${out.length()} B mp3 in ${System.currentTimeMillis() - t0} ms")
+                publish(out, "NexaTube MP3 check.mp3", "audio/mpeg", audio = true, t); out.delete()
+            }.onFailure { android.util.Log.e("NexaMp3", "MP3 self-test failed", it) }
+        }
+    }
+
     private suspend fun run(t: DownloadTask) {
         upd(t.key) { it.copy(state = DlState.RUNNING, error = null) }
         val tmpDir = File(ctx.cacheDir, "dl").apply { mkdirs() }

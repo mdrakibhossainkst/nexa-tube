@@ -18,11 +18,13 @@ import com.nexa.tube.util.tr
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
         "1.0.0" to listOf(
+            "New Ember Glass design: big rounded video cards, floating glass bottom bar and mini player, and your subscribed channels in a row at the top of Home.",
+            "Download any video as a real MP3 (or M4A in original quality).",
             "Videos and music play to the end again (new YouTube connection that needs no account).",
             "Starts in 1080p on Wi-Fi and 720p on mobile data — change the quality any time from the player.",
             "Swipe the video down to shrink it into the mini player; swipe up for fullscreen.",
             "Thin YouTube-style seek bar.",
-            "Same clean font on every phone.",
+            "Same clean font on every phone, in English and Bengali.",
             "Import your YouTube subscriptions (Google Takeout file).",
             "Cast to your TV (smart TVs and boxes on the same Wi-Fi).",
             "Automatic updates: Settings shows your version and an Update button, and a new version announces itself inside the app.",

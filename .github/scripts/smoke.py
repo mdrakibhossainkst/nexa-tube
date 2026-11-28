@@ -78,16 +78,28 @@ start(); time.sleep(3); shot("play-03-back-in-app")
 # a second, longer video in 1080p-capable quality, then back to normal walk-through
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=kJQP7kiw5Fk", PKG)
 time.sleep(30); shot("play-04-second-video"); check_playing("second video")
-# real MP3 download: stream -> decode on the phone -> LAME encode -> Music/NexaTube/*.mp3
-start(nexaTestMp3="jNQXAC9IVRw")
-mp3 = ""
-for _ in range(36):
-    time.sleep(5)
+# MP3 (1): convert a local test M4A with the exact "Download as MP3" code path (no network needed)
+here = os.path.dirname(os.path.abspath(__file__))
+sh("shell", "mkdir", "-p", f"/sdcard/Android/data/{PKG}/files")
+sh("push", os.path.join(here, "..", "test-assets", "tone-12s.m4a"), f"/sdcard/Android/data/{PKG}/files/tone-12s.m4a")
+start(nexaTestMp3File="tone-12s.m4a")
+def mp3_rows(tag):
     q = sh("shell", "content", "query", "--uri", "content://media/external/audio/media", "--projection", "_display_name:_size:mime_type").decode("utf-8", "ignore")
-    mp3 = "\n".join(l for l in q.splitlines() if "MP3 check" in l)
-    if mp3: break
+    return "\n".join(l for l in q.splitlines() if tag in l)
+rows = ""
+for _ in range(24):
+    time.sleep(5); rows = mp3_rows("MP3 check.mp3")
+    if rows: break
+lc = sh("logcat", "-d", "-s", "NexaMp3").decode("utf-8", "ignore").strip().splitlines()
+note("MP3 CONVERT (local m4a): %s | %s" % (("OK " + rows.strip()) if "audio/mpeg" in rows else "FAIL", lc[-1] if lc else "no log"))
+# MP3 (2): full online download as MP3 (needs YouTube to answer this runner; may be bot-checked on GitHub)
+start(nexaTestMp3="jNQXAC9IVRw")
+rows = ""
+for _ in range(24):
+    time.sleep(5); rows = mp3_rows("MP3 check jNQXAC9IVRw")
+    if rows: break
 shot("play-05-downloads")
-note("MP3 DOWNLOAD: %s" % (("OK " + mp3.strip()) if ".mp3" in mp3 and "audio/mpeg" in mp3 else "FAIL (no .mp3 in MediaStore after 180 s)"))
+note("MP3 DOWNLOAD (online): %s" % (("OK " + rows.strip()) if "audio/mpeg" in rows else "FAIL (no .mp3 after 120 s - see bot check)"))
 sh("shell", "am", "force-stop", PKG); time.sleep(2)
 
 for mode in ("DARK", "LIGHT"):
@@ -129,6 +141,11 @@ for mode in ("DARK", "LIGHT"):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://www.youtube.com/watch?v=jNQXAC9IVRw", PKG)
     time.sleep(15); shot(f"bn-{m}-09-player"); back(1)
 start(nexaLang="en", nexaTheme="SYSTEM", nexaTab="home"); time.sleep(3)
+
+# launcher icon at real size: home screen app drawer
+sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(2)
+sh("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(3); shot("launcher-app-drawer")
+sh("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(1)
 
 logcat = sh("logcat", "-d").decode("utf-8", "ignore")
 open(os.path.join(out, "logcat.txt"), "w").write(logcat)
