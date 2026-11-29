@@ -7,54 +7,21 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
-
-data class Dislikes(val likes: Long, val dislikes: Long, val rating: Double)
-
-data class DeArrowInfo(val title: String?, val thumbTimeSec: Double?)
 
 /**
  * Community services used without accounts:
- *  - DeArrow (sponsor.ajay.app) - community titles, k-anonymous hash prefix lookup so the
- *    server never learns the exact video id.
- *  - Return YouTube Dislike (returnyoutubedislikeapi.com).
  *  - LRCLIB (lrclib.net) - synced lyrics.
+ *  (1.0.6: Return YouTube Dislike and DeArrow were removed completely.)
  */
 object Community {
     private val http get() = InnerTube.http
     private const val UA = "NexaTube/1.0 (Android; https://github.com/mdrakibhossainkst/nexa-tube)"
-
-    private fun sha256(s: String): String =
-        MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private suspend fun getText(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
                 if (r.isSuccessful) r.body?.string() else null
             }
-        }.getOrNull()
-    }
-
-    suspend fun dislikes(videoId: String): Dislikes? {
-        val txt = getText("https://returnyoutubedislikeapi.com/votes?videoId=$videoId") ?: return null
-        return runCatching {
-            val o = JSONObject(txt)
-            Dislikes(o.optLong("likes"), o.optLong("dislikes"), o.optDouble("rating"))
-        }.getOrNull()
-    }
-
-    suspend fun deArrow(videoId: String): DeArrowInfo? {
-        val prefix = sha256(videoId).take(4)
-        val txt = getText("https://sponsor.ajay.app/api/branding/$prefix") ?: return null
-        return runCatching {
-            val o = JSONObject(txt).optJSONObject(videoId) ?: return null
-            val title = o.optJSONArray("titles").objects()
-                .firstOrNull { it.optInt("votes") >= 0 && !it.optBoolean("original") }
-                ?.optString("title")?.replace(">", "")?.trim()?.takeIf { it.isNotEmpty() }
-            val thumb = o.optJSONArray("thumbnails").objects()
-                .firstOrNull { it.optInt("votes") >= 0 && !it.optBoolean("original") }
-                ?.let { if (it.has("timestamp")) it.optDouble("timestamp") else null }
-            DeArrowInfo(title, thumb)
         }.getOrNull()
     }
 

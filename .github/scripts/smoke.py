@@ -233,8 +233,13 @@ for mode in ("DARK", "LIGHT"):
         if tab == "Library":
             for _ in range(4): sh("shell", "input", "swipe", "540", "1700", "540", "500", "200"); time.sleep(0.7)
             time.sleep(1.5); shot(f"{m}-05c-library-end")
+            note(f"{m} library YouTube account card = %s" % ('content-desc="YouTube account card"' in ui()))
     tap_text("Settings"); time.sleep(4); shot(f"{m}-06-settings")
     sh("shell", "input", "swipe", "540", "1900", "540", "600", "400"); time.sleep(2); shot(f"{m}-06b-settings")
+    for _ in range(8):
+        if 'text="Clear cache"' in ui(): break
+        sh("shell", "input", "swipe", "540", "1900", "540", "1100", "400"); time.sleep(1)
+    note(f"{m} settings storage row = %s" % ('text="Clear cache"' in ui())); shot(f"{m}-06c-settings-storage")
     for _ in range(6):
         if re.search(r'text="About"', ui()): break
         sh("shell", "input", "swipe", "540", "1900", "540", "700", "400"); time.sleep(1)
@@ -261,6 +266,13 @@ for mode in ("DARK", "LIGHT"):
     if tap_text("Quality"): time.sleep(2.5); shot(f"{m}-09e-player-quality")
     back(); time.sleep(1)
     sh("shell", "input", "swipe", "540", "1800", "540", "1100", "300"); time.sleep(2); shot(f"{m}-09b-player-related")
+    # 1.0.6: comments card under the video + comments sheet (read-only: the runner is not signed in)
+    note(f"{m} comments card on screen = %s" % ('content-desc="Comments"' in ui()))
+    sh("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "openComments", "true"); time.sleep(8)
+    x = ui(); note(f"{m} comments sheet open = %s, sign-in prompt = %s" % ('content-desc="Comments sheet"' in x, "Sign in with Google to comment" in x))
+    shot(f"{m}-09f-comments-sheet")
+    sh("shell", "input", "swipe", "540", "1900", "540", "900", "300"); time.sleep(4); shot(f"{m}-09g-comments-scrolled")
+    back(); time.sleep(1.5)
     ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
     note(f"{m} media session states: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms))
     back(); time.sleep(2); shot(f"{m}-10-miniplayer")

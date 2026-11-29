@@ -31,6 +31,8 @@ object Nav {
     val toast = mutableStateOf<String?>(null)
     /** Top-bar Cast button asks the open player to show its Cast sheet. */
     val castRequest = mutableStateOf(false)
+    /** 1.0.6: open the comments sheet of the playing video (used by the CI emulator check). */
+    val commentsRequest = mutableStateOf(false)
 
     val current: Screen get() = stack.lastOrNull() ?: tab.value
 

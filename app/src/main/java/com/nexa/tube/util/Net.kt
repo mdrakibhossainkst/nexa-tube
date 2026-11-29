@@ -56,6 +56,16 @@ object Net {
         }.getOrDefault(true)
     }
 
+    /** 1.0.6: a network Android has VALIDATED (really reaches the internet). Unknown → true. */
+    fun validated(): Boolean {
+        val c = cm ?: return true
+        return runCatching {
+            val n = c.activeNetwork ?: return false
+            val caps = c.getNetworkCapabilities(n) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }.getOrDefault(true)
+    }
+
     fun isNetworkError(e: Throwable?): Boolean {
         var t = e
         while (t != null) {

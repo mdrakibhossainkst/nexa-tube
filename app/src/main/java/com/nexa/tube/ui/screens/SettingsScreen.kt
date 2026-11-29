@@ -5,8 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +24,7 @@ import com.nexa.tube.ui.Screen
 import com.nexa.tube.ui.components.*
 import com.nexa.tube.ui.theme.accentOf
 import com.nexa.tube.util.num
-import com.nexa.tube.data.Community
+import kotlinx.coroutines.launch
 
 private fun upd(f: (Settings) -> Settings) = NexaApp.settings.update(f)
 
@@ -37,6 +35,8 @@ fun paletteName(p: Palette) = when (p) {
     Palette.LAVENDER -> tr2("ল্যাভেন্ডার", "Lavender")
     Palette.SUNSET -> tr2("সূর্যাস্ত কমলা", "Sunset")
 }
+/** 1.0.6: mobile-data quality picker value; 0 = same as Wi-Fi. */
+private fun mobileQualityLabel(q: Int) = if (q <= 0) tr2("ওয়াই-ফাইয়ের মতোই", "Same as Wi-Fi") else com.nexa.tube.util.num(q) + "p"
 private fun tr2(bn: String, en: String) = com.nexa.tube.util.tr(bn, en)
 private fun tr(bn: String, en: String) = com.nexa.tube.util.tr(bn, en)
 
@@ -103,6 +103,11 @@ fun SettingsScreen(contentPadding: PaddingValues) {
     val s by NexaApp.settings.state.collectAsState()
     var dialog by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var cacheBytes by remember { mutableStateOf<Long?>(null) }
+    var cacheTick by remember { mutableIntStateOf(0) }
+    var confirmCache by remember { mutableStateOf(false) }
+    var clearingCache by remember { mutableStateOf(false) }
+    val cacheScope = rememberCoroutineScope()
     val qualities = listOf(144, 240, 360, 480, 720, 1080, 1440, 2160)
 
     Column(Modifier.fillMaxSize()) {
@@ -120,20 +125,22 @@ fun SettingsScreen(contentPadding: PaddingValues) {
             SettingsGroup(tr("ভাষা ও চেহারা", "Appearance")) {
                 SettingRow(Icons.Rounded.Translate, tr("ভাষা", "Language"), if (s.language == "bn") "বাংলা" else "English", onClick = { dialog = "lang" })
                 SettingRow(Icons.Rounded.DarkMode, tr("থিম মোড", "Theme mode"), when (s.themeMode) { ThemeMode.SYSTEM -> tr("ফোনের মতো", "Follow phone"); ThemeMode.LIGHT -> tr("লাইট", "Light"); ThemeMode.DARK -> tr("ডার্ক", "Dark") }, onClick = { dialog = "mode" })
-                SettingRow(Icons.Rounded.Palette, tr("রঙের থিম", "Colour theme"), paletteName(s.palette), onClick = { dialog = "palette" })
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // 1.0.6: colour theme only once — the row of colour circles (the extra list row is gone).
+                Column(Modifier.fillMaxWidth()) {
+                SettingRow(Icons.Rounded.Palette, tr("রঙের থিম", "Colour theme"), paletteName(s.palette))
+                Row(Modifier.padding(start = 62.dp, end = 16.dp, top = 0.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Palette.values().forEach { p ->
                         val c = if (com.nexa.tube.ui.theme.LocalGlass.current.isDark) accentOf(p).dark else accentOf(p).light
                         Surface(onClick = { upd { it.copy(palette = p) } }, shape = androidx.compose.foundation.shape.CircleShape, color = c, modifier = Modifier.size(if (p == s.palette) 38.dp else 32.dp),
                             border = if (p == s.palette) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null) {}
                     }
                 }
+                }
                 SettingRow(Icons.Rounded.Public, tr("অঞ্চল (কনটেন্ট)", "Content region"), s.region, onClick = { dialog = "region" })
             }
             SettingsGroup(tr("প্লেয়ার", "Playback")) {
                 SettingRow(Icons.Rounded.HighQuality, tr("ওয়াই-ফাইতে ভিডিওর মান", "Video quality on Wi-Fi"), num(s.quality) + "p", onClick = { dialog = "quality" })
-                SwitchRow(Icons.Rounded.DataSaverOn, tr("মোবাইল ডেটায় আলাদা মান", "Separate quality on mobile data"), tr("মোবাইল ডেটায় ${num(s.dataSaverQuality)}p থেকে শুরু হবে", "Starts at ${s.dataSaverQuality}p on mobile data"), s.dataSaver) { v -> upd { it.copy(dataSaver = v) } }
-                if (s.dataSaver) SettingRow(Icons.Rounded.SignalCellularAlt, tr("মোবাইল ডেটায় মান", "Quality on mobile data"), num(s.dataSaverQuality) + "p", onClick = { dialog = "dsq" })
+                SettingRow(Icons.Rounded.SignalCellularAlt, tr("মোবাইল ডেটায় ভিডিওর মান", "Quality on mobile data"), mobileQualityLabel(s.dataSaverQuality), onClick = { dialog = "dsq" })
                 SwitchRow(Icons.Rounded.Headphones, tr("শুধু অডিও মোড", "Audio-only mode"), tr("সব ভিডিও গানের মতো শুধু শব্দে চলবে — ডেটা ও ব্যাটারি বাঁচে", "Every video plays as sound only — saves data and battery"), s.audioOnly) { v -> upd { it.copy(audioOnly = v) } }
                 SwitchRow(Icons.Rounded.PlayCircle, tr("ব্যাকগ্রাউন্ডে চালানো", "Background play"), tr("অ্যাপ বন্ধ বা স্ক্রিন অফ থাকলেও চলবে", "Keeps playing with the app closed or screen off"), s.backgroundPlay) { v -> upd { it.copy(backgroundPlay = v) } }
                 SwitchRow(Icons.Rounded.PictureInPictureAlt, tr("অটো ছোট জানালা (PiP)", "Auto picture-in-picture"), tr("হোমে গেলে ভিডিও ছোট জানালায় চলবে", "Video keeps playing in a small window when you go home"), s.autoPip) { v -> upd { it.copy(autoPip = v) } }
@@ -144,12 +151,36 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SwitchRow(Icons.Rounded.ClosedCaption, tr("সাবটাইটেল", "Subtitles"), tr("থাকলে নিজে থেকে দেখাবে", "Show automatically when available"), s.subtitles) { v -> upd { it.copy(subtitles = v) } }
                 SettingRow(Icons.Rounded.Equalizer, tr("ইকুয়ালাইজার", "Equalizer"), if (s.eqEnabled) tr("চালু", "On") else tr("বন্ধ", "Off"), onClick = { Nav.go(Screen.Equalizer) })
             }
-            SettingsGroup(tr("কমিউনিটি ফিচার", "Community features")) {
-                SwitchRow(Icons.Rounded.ThumbDown, tr("ডিসলাইক দেখাও", "Show dislikes"), "Return YouTube Dislike", s.showDislikes) { v -> upd { it.copy(showDislikes = v) } }
-                SwitchRow(Icons.Rounded.Title, tr("সৎ শিরোনাম (DeArrow)", "Honest titles (DeArrow)"), tr("ক্লিকবেইট শিরোনামের বদলে কমিউনিটির শিরোনাম", "Community titles instead of clickbait"), s.deArrow) { v -> upd { it.copy(deArrow = v) } }
-            }
             SettingsGroup(tr("ডাউনলোড", "Downloads")) {
                 SettingRow(Icons.Rounded.Download, tr("ডাউনলোড ফাইল", "Downloaded files"), tr("ভিডিও → গ্যালারি (Movies/NexaTube), অডিও → Music/NexaTube", "Video → Gallery (Movies/NexaTube), audio → Music/NexaTube"), onClick = { Nav.go(Screen.Downloads) })
+            }
+            SettingsGroup(tr("স্টোরেজ", "Storage")) {
+                // 1.0.6: cache size + "Clear cache" (downloads, library, settings and the sign-in are never touched).
+                val sctx = androidx.compose.ui.platform.LocalContext.current
+                val cacheText = cacheBytes?.let { com.nexa.tube.util.AppCache.format(it) } ?: tr("হিসাব হচ্ছে…", "Calculating…")
+                SettingRow(Icons.Rounded.Storage, tr("ক্যাশ", "Cache"),
+                    tr("$cacheText · থাম্বনেইল ও অস্থায়ী ফাইল। ডাউনলোড, ইতিহাস, প্লেলিস্ট ও সেটিংস মুছবে না।", "$cacheText · thumbnails and temporary files. Downloads, history, playlists and settings are not touched."),
+                    trailing = {
+                        TextButton(onClick = { confirmCache = true }, enabled = !clearingCache && (cacheBytes ?: 0L) > 0L) {
+                            Text(if (clearingCache) tr("মুছছে…", "Clearing…") else tr("ক্যাশ মুছুন", "Clear cache"))
+                        }
+                    })
+                LaunchedEffect(cacheTick) { cacheBytes = runCatching { com.nexa.tube.util.AppCache.size(sctx) }.getOrNull() ?: 0L }
+                if (confirmCache) AlertDialog(
+                    onDismissRequest = { confirmCache = false },
+                    title = { Text(tr("ক্যাশ মুছবেন?", "Clear cache?")) },
+                    text = { Text(tr("$cacheText থাম্বনেইল ও অস্থায়ী ফাইল মুছে যাবে; ছবিগুলো পরে আবার লোড হবে। ডাউনলোড করা ভিডিও ও গান, ইতিহাস, প্রিয়, প্লেলিস্ট, সাবস্ক্রিপশন, সেটিংস আর Google সাইন-ইন থাকবে।",
+                        "$cacheText of thumbnails and temporary files will be deleted; pictures load again when needed. Downloaded videos and music, history, favourites, playlists, subscriptions, settings and the Google sign-in stay.")) },
+                    confirmButton = { TextButton(onClick = {
+                        confirmCache = false; clearingCache = true
+                        cacheScope.launch {
+                            val freed = runCatching { com.nexa.tube.util.AppCache.clear(sctx) }.getOrDefault(0L)
+                            clearingCache = false; cacheTick++
+                            Nav.toast(tr("${com.nexa.tube.util.AppCache.format(freed)} খালি হলো", "Freed ${com.nexa.tube.util.AppCache.format(freed)}"))
+                        }
+                    }) { Text(tr("মুছুন", "Clear")) } },
+                    dismissButton = { TextButton(onClick = { confirmCache = false }) { Text(tr("বাতিল", "Cancel")) } },
+                )
             }
             SettingsGroup(tr("নিরাপত্তা ও পরিবার", "Privacy & lock · Kids mode")) {
                 SwitchRow(Icons.Rounded.Lock, tr("অ্যাপ লক", "App lock"), tr("খুলতে PIN বা আঙুলের ছাপ লাগবে", "PIN or fingerprint needed to open"), s.appLock) { v ->
@@ -179,33 +210,14 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                 SettingRow(Icons.Rounded.DeleteForever, tr("সব ইতিহাস, প্রিয় ও প্লেলিস্ট মুছুন", "Delete all history, favourites and playlists"), onClick = { confirmClear = true })
             }
             SettingsGroup(tr("YouTube অ্যাকাউন্ট", "YouTube account")) {
-                // 1.0.5: personalised Home + YouTube watch history from the Google sign-in (same sign-in as the import).
+                // 1.0.6: Google sign-in / sign-out / import live in ONE place — the Library tab's "YouTube account" card.
                 val ytA = com.nexa.tube.ui.components.YouTubeImport
-                val ctxA = androidx.compose.ui.platform.LocalContext.current
                 SwitchRow(Icons.Rounded.AccountCircle, tr("আমার YouTube অ্যাকাউন্ট ব্যবহার করুন (ইতিহাস ও সুপারিশ)", "Use my YouTube account (history & recommendations)"),
-                    if (ytA.signedIn.value) tr("চালু থাকলে হোমে আপনার অ্যাকাউন্টের সুপারিশ আর ইতিহাসে YouTube-এর দেখার ইতিহাস দেখাবে। বন্ধ করলে সব এই ফোনেই তৈরি হবে।",
-                        "When on, Home shows your account's recommendations and History shows your YouTube watch history. Off = everything is made on this phone.")
-                    else tr("প্রথমে নিচে Google দিয়ে সাইন ইন করুন। সাইন ইন না করলে হোমে সাধারণ জনপ্রিয় ভিডিও দেখাবে।",
-                        "Sign in with Google below first. Signed out, Home shows the normal popular feed."),
+                    if (ytA.signedIn.value) tr("চালু থাকলে হোমে আপনার অ্যাকাউন্টের সুপারিশ আর ইতিহাসে YouTube-এর দেখার ইতিহাস দেখাবে। বন্ধ করলে সব এই ফোনেই তৈরি হবে। সাইন আউট: লাইব্রেরি › YouTube অ্যাকাউন্ট।",
+                        "When on, Home shows your account's recommendations and History shows your YouTube watch history. Off = everything is made on this phone. Sign out: Library › YouTube account.")
+                    else tr("এখনো সাইন ইন করা নেই — লাইব্রেরি ট্যাবের 'YouTube অ্যাকাউন্ট' থেকে Google দিয়ে সাইন ইন করুন। সাইন ইন না করলে হোমে সাধারণ জনপ্রিয় ভিডিও দেখাবে।",
+                        "Not signed in — sign in with Google from the Library tab › YouTube account. Signed out, Home shows the normal popular feed."),
                     s.useYouTubeAccount) { v -> upd { it.copy(useYouTubeAccount = v) } }
-                if (!ytA.signedIn.value) SettingRow(Icons.AutoMirrored.Rounded.Login, tr("Google দিয়ে সাইন ইন", "Sign in with Google"),
-                    tr("Gmail / Google অ্যাকাউন্ট দিয়ে একবার সাইন ইন — সাবস্ক্রিপশনও চলে আসবে", "Sign in once with Gmail / Google — your subscriptions come in too"),
-                    onClick = { ytA.open.value = true })
-                else SettingRow(Icons.AutoMirrored.Rounded.Logout, tr("Google থেকে সাইন আউট", "Sign out of Google"),
-                    tr("এই ফোন থেকে YouTube সাইন-ইন মুছে যাবে; হোম আবার সাধারণ ফিডে ফিরবে", "Removes the YouTube sign-in from this phone; Home goes back to the normal feed"),
-                    onClick = { ytA.signOut(ctxA); Nav.toast(tr("সাইন আউট হয়েছে", "Signed out")) })
-            }
-            SettingsGroup(tr("সাবস্ক্রিপশন", "Subscriptions")) {
-                val lib by NexaApp.library.state.collectAsState()
-                val yt = com.nexa.tube.ui.components.YouTubeImport
-                val ctxS = androidx.compose.ui.platform.LocalContext.current
-                SettingRow(Icons.Rounded.Subscriptions, tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import subscriptions from YouTube"),
-                    if (yt.signedIn.value) tr("Google-এ সাইন ইন করা আছে — চাপলে আবার মিলিয়ে নেবে · এখন ${num(lib.subscriptions.size)}টি চ্যানেল", "Signed in with Google — tap to sync again · ${lib.subscriptions.size} channels now")
-                    else tr("Gmail / Google দিয়ে একবার সাইন ইন করুন — সাবস্ক্রাইব করা চ্যানেলগুলো চলে আসবে", "Sign in once with Gmail / Google — your subscribed channels come in"),
-                    onClick = { yt.open.value = true })
-                if (yt.signedIn.value) SettingRow(Icons.AutoMirrored.Rounded.Logout, tr("Google থেকে সাইন আউট", "Sign out of Google"),
-                    tr("এই ফোন থেকে YouTube সাইন-ইন মুছে যাবে; আনা চ্যানেলগুলো থেকে যাবে", "Removes the YouTube sign-in from this phone; imported channels stay"),
-                    onClick = { yt.signOut(ctxS); Nav.toast(tr("সাইন আউট হয়েছে", "Signed out")) })
             }
             SettingsGroup(tr("অ্যাপ আপডেট", "Updates")) {
                 com.nexa.tube.update.UpdateSettingsCard()
@@ -219,10 +231,9 @@ fun SettingsScreen(contentPadding: PaddingValues) {
     when (dialog) {
         "lang" -> ChoiceDialog(tr("ভাষা", "Language"), listOf("bn" to "বাংলা", "en" to "English"), s.language, { v -> upd { it.copy(language = v) }; InnerTube.hl = v }, { dialog = null })
         "mode" -> ChoiceDialog(tr("থিম মোড", "Theme mode"), listOf(ThemeMode.SYSTEM to tr("ফোনের মতো", "Follow phone"), ThemeMode.LIGHT to tr("লাইট", "Light"), ThemeMode.DARK to tr("ডার্ক", "Dark")), s.themeMode, { v -> upd { it.copy(themeMode = v) } }, { dialog = null })
-        "palette" -> ChoiceDialog(tr("রঙের থিম", "Colour theme"), Palette.values().map { it to paletteName(it) }, s.palette, { v -> upd { it.copy(palette = v) } }, { dialog = null })
         "region" -> ChoiceDialog(tr("অঞ্চল", "Region"), listOf("BD" to "Bangladesh", "IN" to "India", "US" to "United States", "GB" to "United Kingdom", "SA" to "Saudi Arabia", "AE" to "UAE", "MY" to "Malaysia", "PK" to "Pakistan"), s.region, { v -> upd { it.copy(region = v) }; InnerTube.gl = v }, { dialog = null })
         "quality" -> ChoiceDialog(tr("ওয়াই-ফাইতে মান", "Quality on Wi-Fi"), qualities.map { it to num(it) + "p" }, s.quality, { v -> upd { it.copy(quality = v) } }, { dialog = null })
-        "dsq" -> ChoiceDialog(tr("মোবাইল ডেটায় মান", "Quality on mobile data"), listOf(144, 240, 360, 480, 720, 1080).map { it to num(it) + "p" }, s.dataSaverQuality, { v -> upd { it.copy(dataSaverQuality = v) } }, { dialog = null })
+        "dsq" -> ChoiceDialog(tr("মোবাইল ডেটায় মান", "Quality on mobile data"), listOf(0, 144, 240, 360, 480, 720, 1080).map { it to mobileQualityLabel(it) }, s.dataSaverQuality, { v -> upd { it.copy(dataSaverQuality = v) } }, { dialog = null })
         "speed" -> ChoiceDialog(tr("ডিফল্ট গতি", "Default speed"), listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { it to num(it.toString()) + "x" }, s.defaultSpeed, { v -> upd { it.copy(defaultSpeed = v) } }, { dialog = null })
         "kidslimit" -> ChoiceDialog(tr("প্রতিদিনের সময়", "Daily limit"), listOf(15, 30, 45, 60, 90, 120, 180).map { it to num(it) + tr(" মিনিট", " min") }, s.kidsLimitMin, { v -> upd { it.copy(kidsLimitMin = v) } }, { dialog = null })
         "setpin" -> PinDialog(tr("অ্যাপ লকের PIN", "App lock PIN"), { pin -> upd { it.copy(pinHash = AppLock.hash(pin), appLock = true) } }, { dialog = null })

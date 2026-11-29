@@ -315,7 +315,7 @@ fun Pill(text: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector
     }
 }
 
-/** Round frosted action button with its label underneath (like / dislike / download / save / share). */
+/** Round frosted action button with its label underneath (like / download / save / share). */
 @Composable
 fun ActionPill(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme

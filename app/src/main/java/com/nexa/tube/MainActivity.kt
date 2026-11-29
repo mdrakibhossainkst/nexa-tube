@@ -162,6 +162,8 @@ class MainActivity : FragmentActivity() {
         }
         if (i.getBooleanExtra("openPlayer", false) && PlayerController.now.value != null) Nav.playerExpanded.value = true
         if (i.getBooleanExtra("openDownloads", false)) Nav.go(Screen.Downloads)
+        if (i.getBooleanExtra("openComments", false) && PlayerController.now.value != null) { Nav.playerExpanded.value = true; Nav.commentsRequest.value = true }
+        if (i.getBooleanExtra("openSettings", false)) Nav.go(Screen.Settings)
         val text = when (i.action) {
             Intent.ACTION_VIEW -> i.dataString
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)

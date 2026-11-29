@@ -99,4 +99,139 @@ class OfflineTest {
         println("mp3 test: $audioBytes bytes for $secs s at 192 kbps")
         assertTrue("size $audioBytes", audioBytes in 60_000..90_000)
     }
+
+    // ---------------------------------------------------------------- 1.0.6
+    @Test fun updaterThreeSources() {
+        val u = com.nexa.tube.update.Updater
+        val F = com.nexa.tube.update.Updater.Found.Rel::class.java
+        // (a) site, current shape without apk_url / notes / page, size null
+        val a = u.parseSite("""{"released":true,"version":"1.0.5","date":"","name":"NexaTube-1.0.5.apk","size":null,"files":{}}""")
+        assertTrue(F.isInstance(a))
+        val ra = (a as com.nexa.tube.update.Updater.Found.Rel).release
+        assertEquals("1.0.5", ra.version)
+        assertEquals("https://github.com/mdrakibhossainkst/nexa-tube/releases/download/v1.0.5/NexaTube-1.0.5.apk", ra.apkUrl)
+        assertEquals("https://github.com/mdrakibhossainkst/nexa-tube/releases/tag/v1.0.5", ra.pageUrl)
+        assertEquals(0L, ra.apkSize)
+        // (a) full shape
+        val b = (u.parseSite("""{"released":true,"version":"v1.0.6","name":"NexaTube-1.0.6.apk","size":6000000,"apk_url":"https://example.org/x.apk","notes":"- New\n- Fix","page":"https://example.org/p"}""") as com.nexa.tube.update.Updater.Found.Rel).release
+        assertEquals("1.0.6", b.version); assertEquals("https://example.org/x.apk", b.apkUrl); assertEquals(6000000L, b.apkSize)
+        assertEquals("https://example.org/p", b.pageUrl)
+        assertEquals(listOf("New", "Fix"), com.nexa.tube.update.ReleaseNotes.fromMarkdown(b.notes))
+        assertTrue(u.parseSite("""{"released":false}""") === com.nexa.tube.update.Updater.Found.NoRelease)
+        assertTrue(runCatching { u.parseSite("""{"released":true,"version":"garbage"}""") }.isFailure)
+        // (b) github redirect
+        val c = (u.parseGithubLocation("https://github.com/mdrakibhossainkst/nexa-tube/releases/tag/v1.0.5") as com.nexa.tube.update.Updater.Found.Rel).release
+        assertEquals("1.0.5", c.version)
+        assertEquals("https://github.com/mdrakibhossainkst/nexa-tube/releases/download/v1.0.5/NexaTube-1.0.5.apk", c.apkUrl)
+        assertEquals("", c.notes)
+        assertTrue(u.parseGithubLocation("https://github.com/mdrakibhossainkst/nexa-tube/releases") === com.nexa.tube.update.Updater.Found.NoRelease)
+        assertTrue(runCatching { u.parseGithubLocation("https://github.com/login") }.isFailure)
+        assertTrue(runCatching { u.parseGithubLocation(null) }.isFailure)
+        // comparison against the running version
+        assertTrue(u.isNewer(c.version, "1.0.4")); assertTrue(!u.isNewer(c.version, "1.0.6")); assertTrue(u.isNewer("1.0.10", "1.0.6"))
+    }
+
+    @Test fun commentsWatchEntry() {
+        val P = com.nexa.tube.data.CommentParser
+        val on = org.json.JSONObject("""{"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+          {"itemSectionRenderer":{"sectionIdentifier":"comments-entry-point","contents":[{"commentsEntryPointHeaderRenderer":{"commentCount":{"simpleText":"1.2K"},
+            "contentRenderer":{"commentsEntryPointTeaserRenderer":{"teaserAvatar":{"thumbnails":[{"url":"https://a/1.jpg","width":48}]},"teaserContent":{"simpleText":"Great video"}}}}}]}},
+          {"itemSectionRenderer":{"sectionIdentifier":"comment-item-section","contents":[{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"TOK1"}}}}]}}]}}}},
+          "engagementPanels":[{"engagementPanelSectionListRenderer":{"panelIdentifier":"engagement-panel-comments-section","header":{"engagementPanelTitleHeaderRenderer":{"contextualInfo":{"runs":[{"text":"1,234"}]}}}}}]}""")
+        val e = P.watchEntry(on)
+        assertEquals("TOK1", e.token); assertEquals("1,234", e.countText); assertEquals("Great video", e.teaserText); assertEquals(null, e.disabledText)
+        val off = org.json.JSONObject("""{"contents":{"x":[{"itemSectionRenderer":{"sectionIdentifier":"comment-item-section","contents":[{"messageRenderer":{"text":{"runs":[{"text":"Comments are turned off. "},{"text":"Learn more"}]}}}]}}]}}""")
+        val d = P.watchEntry(off)
+        assertEquals(null, d.token); assertTrue(d.disabledText!!.startsWith("Comments are turned off"))
+    }
+
+    @Test fun commentsPageBothFormats() {
+        val P = com.nexa.tube.data.CommentParser
+        // new entity format
+        val nu = org.json.JSONObject("""{"onResponseReceivedEndpoints":[
+          {"reloadContinuationItemsCommand":{"continuationItems":[{"commentsHeaderRenderer":{"countText":{"runs":[{"text":"57"},{"text":" Comments"}]},
+             "createRenderer":{"commentSimpleboxRenderer":{"submitButton":{"buttonRenderer":{"serviceEndpoint":{"createCommentEndpoint":{"createCommentParams":"CP1"}}}}}}}}]}},
+          {"reloadContinuationItemsCommand":{"continuationItems":[
+            {"commentThreadRenderer":{"commentViewModel":{"commentViewModel":{"commentKey":"k1","toolbarStateKey":"t1","commentSurfaceKey":"s1","commentId":"C1","pinnedText":"Pinned by X"}},
+              "replies":{"commentRepliesRenderer":{"contents":[{"continuationItemRenderer":{"button":{"buttonRenderer":{"command":{"continuationCommand":{"token":"RTOK"}}}}}}],"viewReplies":{"buttonRenderer":{"text":{"runs":[{"text":"3 replies"}]}}}}}}},
+            {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"NEXT2"}}}}]}}],
+          "frameworkUpdates":{"entityBatchUpdate":{"mutations":[
+            {"entityKey":"k1","payload":{"commentEntityPayload":{"key":"k1","properties":{"commentId":"C1","content":{"content":"Hello world"},"publishedTime":"2 days ago"},
+               "author":{"displayName":"@alice","avatarThumbnailUrl":"https://a/alice.jpg","channelId":"UCalice","isCreator":true},
+               "toolbar":{"likeCountNotliked":"12","replyCount":"3"}}}},
+            {"entityKey":"s1","payload":{"commentSurfaceEntityPayload":{"key":"s1","replyCommand":{"innertubeCommand":{"createCommentReplyDialogEndpoint":{"dialog":{"commentReplyDialogRenderer":{"replyButton":{"buttonRenderer":{"serviceEndpoint":{"createCommentReplyEndpoint":{"createReplyParams":"RP1"}}}}}}}}}}}}]}}}""")
+        val p = P.page(nu)
+        assertEquals(1, p.comments.size)
+        val c = p.comments[0]
+        assertEquals("C1", c.id); assertEquals("@alice", c.author); assertEquals("Hello world", c.text); assertEquals("12", c.likes)
+        assertEquals(3, c.replyCount); assertEquals("RTOK", c.repliesToken); assertEquals("RP1", c.replyParams)
+        assertTrue(c.pinned); assertTrue(c.byOwner); assertEquals("2 days ago", c.published)
+        assertEquals("NEXT2", p.next); assertEquals("CP1", p.createParams); assertEquals("57 Comments", p.countText)
+        // old renderer format (append)
+        val old = org.json.JSONObject("""{"onResponseReceivedEndpoints":[{"appendContinuationItemsAction":{"continuationItems":[
+          {"commentThreadRenderer":{"comment":{"commentRenderer":{"commentId":"O1","authorText":{"simpleText":"@bob"},"contentText":{"runs":[{"text":"Old "},{"text":"style"}]},
+             "publishedTimeText":{"runs":[{"text":"1 year ago"}]},"voteCount":{"simpleText":"5"},"replyCount":2,"authorIsChannelOwner":false,
+             "actionButtons":{"commentActionButtonsRenderer":{"replyButton":{"buttonRenderer":{"navigationEndpoint":{"createCommentReplyDialogEndpoint":{"dialog":{"commentReplyDialogRenderer":{"replyButton":{"buttonRenderer":{"serviceEndpoint":{"createCommentReplyEndpoint":{"createReplyParams":"ORP"}}}}}}}}}}}}}}}},
+          {"commentRenderer":{"commentId":"O2","authorText":{"simpleText":"@carol"},"contentText":{"simpleText":"a reply"}}}]}}]}""")
+        val q = P.page(old)
+        assertEquals(listOf("O1", "O2"), q.comments.map { it.id })
+        assertEquals("Old style", q.comments[0].text); assertEquals(2, q.comments[0].replyCount); assertEquals("ORP", q.comments[0].replyParams)
+        assertEquals(null, q.next)
+        // reply page in new format (commentViewModel items directly)
+        val rep = org.json.JSONObject("""{"onResponseReceivedEndpoints":[{"appendContinuationItemsAction":{"continuationItems":[{"commentViewModel":{"commentKey":"k9","commentId":"R9"}}]}}],
+          "frameworkUpdates":{"entityBatchUpdate":{"mutations":[{"entityKey":"k9","payload":{"commentEntityPayload":{"key":"k9","properties":{"commentId":"R9","content":{"content":"reply!"}},"author":{"displayName":"@dan"},"toolbar":{}}}}]}}}""")
+        assertEquals("reply!", P.page(rep).comments.single().text)
+        // posted comment
+        val posted = org.json.JSONObject("""{"actions":[{"runAttestationCommand":{}},{"createCommentAction":{"contents":{"commentThreadRenderer":{"commentViewModel":{"commentViewModel":{"commentKey":"kp","commentId":"P1"}}}}}}],
+          "frameworkUpdates":{"entityBatchUpdate":{"mutations":[{"entityKey":"kp","payload":{"commentEntityPayload":{"key":"kp","properties":{"commentId":"P1","content":{"content":"my comment"}},"author":{"displayName":"@me"},"toolbar":{}}}}]}},
+          "actionResult":{"status":"STATUS_SUCCEEDED"}}""")
+        P.checkPostResult(posted)
+        val pc = P.posted(posted)!!
+        assertEquals("P1", pc.id); assertEquals("my comment", pc.text); assertTrue(pc.local)
+        assertTrue(runCatching { P.checkPostResult(org.json.JSONObject("""{"actionResult":{"status":"STATUS_FAILED","feedback":[{"message":"Comment failed to post."}]}}""")) }
+            .exceptionOrNull()?.message == "Comment failed to post.")
+        assertEquals(null, P.posted(org.json.JSONObject("{}")))
+    }
+
+    /** C3: every launcher / splash / notification icon exists in each density at the right size and decodes. */
+    @Test fun iconResources() {
+        javax.imageio.ImageIO.scanForPlugins()
+        val res = java.io.File("src/main/res").let { if (it.isDirectory) it else java.io.File("app/src/main/res") }
+        assertTrue("res dir not found from " + java.io.File(".").absolutePath, res.isDirectory)
+        val dens = listOf("mdpi" to 1.0, "hdpi" to 1.5, "xhdpi" to 2.0, "xxhdpi" to 3.0, "xxxhdpi" to 4.0)
+        fun check(dir: String, name: String, base: Int, ext: String): java.awt.image.BufferedImage? {
+            var last: java.awt.image.BufferedImage? = null
+            for ((d, f) in dens) {
+                val file = java.io.File(res, "$dir-$d/$name.$ext")
+                assertTrue("missing $file", file.isFile)
+                val img = javax.imageio.ImageIO.read(file)
+                assertTrue("can't decode $file", img != null)
+                val want = Math.round(base * f).toInt()
+                assertEquals("size of $file", want, img!!.width); assertEquals("size of $file", want, img.height)
+                last = img
+            }
+            return last
+        }
+        for (n in listOf("ic_launcher", "ic_launcher_round")) check("mipmap", n, 48, "webp")
+        for (n in listOf("ic_launcher_foreground", "ic_launcher_monochrome")) check("mipmap", n, 108, "webp")
+        check("drawable", "nexa_splash_icon", 288, "webp")
+        for ((d, f) in dens) {
+            val file = java.io.File(res, "drawable-$d/ic_stat_nexatube.png")
+            val img = javax.imageio.ImageIO.read(file)
+            assertTrue("can't decode $file", img != null)
+            assertEquals(Math.round(24 * f).toInt(), img!!.width)
+            assertTrue("$file needs alpha", img.colorModel.hasAlpha())
+            val colours = HashSet<Int>(); var seen = 0; var clear = 0
+            for (y in 0 until img.height) for (x in 0 until img.width) {
+                val argb = img.getRGB(x, y); val a = argb ushr 24
+                if (a == 0) clear++ else if (a > 200) { colours += argb and 0xFFFFFF; seen++ }
+            }
+            assertTrue("$file is empty", seen > 0); assertTrue("$file has no transparent area", clear > 0)
+            assertEquals("$file must be one colour", 1, colours.size)
+        }
+        // adaptive icon XML points at existing resources
+        val xml = java.io.File(res, "mipmap-anydpi-v26/ic_launcher.xml").readText()
+        for (m in Regex("""@mipmap/(\w+)""").findAll(xml)) assertTrue(m.value, java.io.File(res, "mipmap-xxxhdpi/${m.groupValues[1]}.webp").isFile || java.io.File(res, "mipmap-xxxhdpi/${m.groupValues[1]}.png").isFile)
+        assertTrue(java.io.File(res, "drawable-nodpi/nexa_notif_large.webp").let { it.isFile && javax.imageio.ImageIO.read(it) != null })
+    }
 }

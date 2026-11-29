@@ -263,7 +263,65 @@ object InnerTube {
             title = primary?.optJSONObject("title").text(),
             channelName = owner?.optJSONObject("title").text(),
             channelId = findFirstObj(owner, "browseEndpoint")?.str("browseId"),
+            comments = runCatching { CommentParser.watchEntry(j) }.getOrNull(),
         )
+    }
+
+    // ------------------------------------------------------------- comments (1.0.6)
+    /**
+     * One WEB request as the signed-in user — exactly the same cookie + SAPISIDHASH headers as the
+     * account feeds ([accountBrowse]). Only goes to youtube.com.
+     */
+    private suspend fun accountPost(cookie: String, endpoint: String, body: JSONObject, referer: String): JSONObject = withContext(Dispatchers.IO) {
+        val jar = cookie.split(';').mapNotNull { c -> c.trim().split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+        val auth = sidAuthorization(jar, "https://www.youtube.com") ?: throw NotSignedInException()
+        body.put("context", JSONObject().put("client", client("WEB", WEB_VERSION)))
+        val req = Request.Builder()
+            .url("https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
+            .post(body.toString().toRequestBody(JSON_TYPE))
+            .header("User-Agent", WEB_UA).header("Content-Type", "application/json")
+            .header("Origin", "https://www.youtube.com").header("Referer", referer)
+            .header("X-Origin", "https://www.youtube.com").header("Cookie", cookie).header("Authorization", auth())
+            .header("X-Goog-AuthUser", "0").header("X-Youtube-Bootstrap-Logged-In", "true")
+            .header("X-YouTube-Client-Name", "1").header("X-YouTube-Client-Version", WEB_VERSION)
+            .build()
+        http.newCall(req).execute().use { r ->
+            val txt = r.body?.string().orEmpty()
+            if (r.code == 401) throw NotSignedInException()
+            if (!r.isSuccessful) {
+                // YouTube explains refusals (e.g. comment too long) in error.message
+                val msg = runCatching { JSONObject(txt).optJSONObject("error")?.optString("message") }.getOrNull()
+                if (r.code == 403 && msg.isNullOrBlank()) throw NotSignedInException()
+                throw CommentPostException(if (!msg.isNullOrBlank()) msg else "HTTP ${r.code}")
+            }
+            JSONObject(txt)
+        }
+    }
+
+    /**
+     * A page of comments (or of one comment's replies) for [token]. With [cookie] (signed in) the
+     * page also carries the parameters needed to post a comment / reply.
+     */
+    suspend fun comments(videoId: String, token: String, cookie: String?): CommentPage {
+        val j = if (cookie != null) {
+            try { accountPost(cookie, "next", JSONObject().put("continuation", token), "https://www.youtube.com/watch?v=$videoId") }
+            catch (e: NotSignedInException) { web("next") { put("continuation", token) } }
+        } else web("next") { put("continuation", token) }
+        return CommentParser.page(j)
+    }
+
+    /** Posts a new comment as the signed-in user. Returns the new comment (or null if YouTube sent none back). */
+    suspend fun postComment(videoId: String, cookie: String, createParams: String, text: String): Comment? {
+        val j = accountPost(cookie, "comment/create_comment", JSONObject().put("createCommentParams", createParams).put("commentText", text), "https://www.youtube.com/watch?v=$videoId")
+        CommentParser.checkPostResult(j)
+        return CommentParser.posted(j)
+    }
+
+    /** Posts a reply to a comment as the signed-in user. */
+    suspend fun postReply(videoId: String, cookie: String, replyParams: String, text: String): Comment? {
+        val j = accountPost(cookie, "comment/create_comment_reply", JSONObject().put("createReplyParams", replyParams).put("commentText", text), "https://www.youtube.com/watch?v=$videoId")
+        CommentParser.checkPostResult(j)
+        return CommentParser.posted(j)
     }
 
     // --------------------------------------------------------------- channel

@@ -18,15 +18,13 @@ data class Settings(
     val palette: Palette = Palette.CORAL,
     val region: String = "BD",
     val quality: Int = 1080,                // starting quality on Wi-Fi (changeable any time in the player)
-    val dataSaver: Boolean = true,          // use a separate quality on mobile data
-    val dataSaverQuality: Int = 720,        // starting quality on mobile data
+    /** 1.0.6: ONE setting — starting quality on mobile data; 0 = "Same as Wi-Fi" (was a separate on/off switch). */
+    val dataSaverQuality: Int = 720,
     val audioOnly: Boolean = false,
     val backgroundPlay: Boolean = true,
     val autoPip: Boolean = true,
     val autoplayNext: Boolean = true,
     val defaultSpeed: Float = 1f,
-    val deArrow: Boolean = false,
-    val showDislikes: Boolean = true,
     val subtitles: Boolean = false,
     val subtitleLang: String = "bn",
     val gestures: Boolean = true,
@@ -63,21 +61,25 @@ class SettingsStore(context: Context) {
         // Owner's order 2026-11-28: start at 1080p on Wi-Fi and 720p on mobile data (applied once).
         if (!p.getBoolean("quality_defaults_v3", false)) p.edit().putInt("quality", 1080).putInt("dataSaverQuality", 720)
             .putBoolean("dataSaver", true).putBoolean("quality_defaults_v3", true).apply()
+        // 1.0.6: "Separate quality on mobile data" switch merged into the picker. Switch was off → "Same as Wi-Fi" (0).
+        // Also drops the keys of the removed Return YouTube Dislike / DeArrow options.
+        if (!p.getBoolean("mobile_quality_merged_v106", false)) {
+            val e = p.edit()
+            if (p.contains("dataSaver") && !p.getBoolean("dataSaver", true)) e.putInt("dataSaverQuality", 0)
+            e.remove("dataSaver").remove("deArrow").remove("showDislikes").putBoolean("mobile_quality_merged_v106", true).apply()
+        }
         return Settings(
             language = p.getString("language", d.language)!!,
             themeMode = runCatching { ThemeMode.valueOf(p.getString("themeMode", d.themeMode.name)!!) }.getOrDefault(d.themeMode),
             palette = runCatching { Palette.valueOf(p.getString("palette", d.palette.name)!!) }.getOrDefault(d.palette),
             region = p.getString("region", d.region)!!,
             quality = p.getInt("quality", d.quality),
-            dataSaver = p.getBoolean("dataSaver", d.dataSaver),
             dataSaverQuality = p.getInt("dataSaverQuality", d.dataSaverQuality),
             audioOnly = p.getBoolean("audioOnly", d.audioOnly),
             backgroundPlay = p.getBoolean("backgroundPlay", d.backgroundPlay),
             autoPip = p.getBoolean("autoPip", d.autoPip),
             autoplayNext = p.getBoolean("autoplayNext", d.autoplayNext),
             defaultSpeed = p.getFloat("defaultSpeed", d.defaultSpeed),
-            deArrow = p.getBoolean("deArrow", d.deArrow),
-            showDislikes = p.getBoolean("showDislikes", d.showDislikes),
             subtitles = p.getBoolean("subtitles", d.subtitles),
             subtitleLang = p.getString("subtitleLang", d.subtitleLang)!!,
             gestures = p.getBoolean("gestures", d.gestures),
@@ -103,12 +105,11 @@ class SettingsStore(context: Context) {
         val n = f(_state.value)
         p.edit().apply {
             putString("language", n.language); putString("themeMode", n.themeMode.name); putString("palette", n.palette.name)
-            putString("region", n.region); putInt("quality", n.quality); putBoolean("dataSaver", n.dataSaver)
+            putString("region", n.region); putInt("quality", n.quality)
             putInt("dataSaverQuality", n.dataSaverQuality); putBoolean("audioOnly", n.audioOnly)
             putBoolean("backgroundPlay", n.backgroundPlay); putBoolean("autoPip", n.autoPip); putBoolean("autoplayNext", n.autoplayNext)
             putFloat("defaultSpeed", n.defaultSpeed)
-            putBoolean("deArrow", n.deArrow)
-            putBoolean("showDislikes", n.showDislikes); putBoolean("subtitles", n.subtitles); putString("subtitleLang", n.subtitleLang)
+            putBoolean("subtitles", n.subtitles); putString("subtitleLang", n.subtitleLang)
             putBoolean("gestures", n.gestures); putBoolean("resumePlayback", n.resumePlayback); putInt("downloadQuality", n.downloadQuality)
             putBoolean("appLock", n.appLock); putBoolean("biometric", n.biometric); putString("pinHash", n.pinHash)
             putBoolean("kidsMode", n.kidsMode); putInt("kidsLimitMin", n.kidsLimitMin); putString("kidsPinHash", n.kidsPinHash)

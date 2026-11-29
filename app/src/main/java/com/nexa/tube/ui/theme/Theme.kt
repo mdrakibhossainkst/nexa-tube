@@ -75,7 +75,8 @@ val LocalGlass = staticCompositionLocalOf { Glass(Color.White, Color.White, Colo
  */
 val NexaFont: FontFamily = FontFamily(
     androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_regular, FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_medium, FontWeight.Medium),
+    // 1.0.6: the separate Medium file is gone (lighter app); Medium text uses the SemiBold file, which looks almost the same.
+    androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_semibold, FontWeight.Medium),
     androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_semibold, FontWeight.SemiBold),
     androidx.compose.ui.text.font.Font(com.nexa.tube.R.font.nexa_bold, FontWeight.Bold),
 )

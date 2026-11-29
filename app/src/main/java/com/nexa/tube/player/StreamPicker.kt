@@ -18,7 +18,7 @@ object StreamPicker {
 
     fun targetHeight(context: Context, s: Settings, override: Int? = null): Int {
         override?.let { return it }
-        return if (s.dataSaver && isMetered(context)) s.dataSaverQuality else s.quality
+        return if (s.dataSaverQuality > 0 && isMetered(context)) s.dataSaverQuality else s.quality
     }
 
     /** One selectable audio language of a dubbed video. */

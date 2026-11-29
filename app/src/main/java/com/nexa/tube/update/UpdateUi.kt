@@ -17,6 +17,14 @@ import com.nexa.tube.util.tr
 /** Release notes shipped inside the app, so "What's New" works offline. Add every new version here. */
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
+        "1.0.6" to listOf(
+            "Comments under videos: tap \"Comments\" below a video to read the top comments (more load as you scroll) and open the replies. Signed in with Google, you can write a comment or reply — it appears at the top straight away.",
+            "Update check fixed: it no longer says \"check the internet\" when the internet is fine, shows the real reason if the update server is busy, and the update pop-up now reliably appears every time you open the app until you update.",
+            "Google sign-in is now in one place: Library › YouTube account (sign in, import subscriptions, sign out). Settings › YouTube account keeps only the on/off switch.",
+            "New Settings › Storage: see how much space the app's cache uses and clear it with one tap (your downloads, library, history and settings stay).",
+            "\"Quality on mobile data\" is now one simple choice, including \"Same as Wi-Fi\". The colour theme is shown once (just the colour circles).",
+            "Removed dislike counts and alternative (DeArrow) titles. The app is lighter: smaller pictures and one font file less.",
+        ),
         "1.0.5" to listOf(
             "Endless feed like YouTube: Home, topic chips, Subscriptions, Shorts and Search results keep loading more videos as you scroll — they never stop.",
             "Your YouTube account: signed in with Google, Home shows your account's personalised recommendations and History has a new \"YouTube history\" tab with your YouTube watch history. Turn it on or off any time in Settings › YouTube account.",
@@ -71,6 +79,14 @@ object ReleaseNotes {
 
     /** Bengali notes (shown when the app is in Bengali); versions without them fall back to English. */
     val bundledBn: Map<String, List<String>> = mapOf(
+        "1.0.6" to listOf(
+            "ভিডিওর নিচে কমেন্ট: ভিডিওর নিচে \"কমেন্ট\"-এ চাপ দিলে সেরা কমেন্টগুলো দেখবেন (স্ক্রল করলে আরও আসে), উত্তরগুলোও খুলতে পারবেন। Google দিয়ে সাইন ইন করা থাকলে নিজেও কমেন্ট বা উত্তর লিখতে পারবেন — সঙ্গে সঙ্গে সবার ওপরে দেখা যাবে।",
+            "আপডেট চেক ঠিক করা হয়েছে: ইন্টারনেট ঠিক থাকলে আর \"ইন্টারনেট চেক করুন\" বলবে না, আপডেট সার্ভার ব্যস্ত থাকলে আসল কারণ দেখাবে, আর আপডেট না করা পর্যন্ত প্রতিবার অ্যাপ খুললেই আপডেট পপ-আপ নিশ্চিতভাবে আসবে।",
+            "Google সাইন-ইন এখন এক জায়গায়: লাইব্রেরি › YouTube অ্যাকাউন্ট (সাইন ইন, সাবস্ক্রিপশন ইমপোর্ট, সাইন আউট)। সেটিংস › YouTube অ্যাকাউন্টে শুধু চালু/বন্ধের সুইচ থাকল।",
+            "নতুন সেটিংস › স্টোরেজ: অ্যাপের ক্যাশ কত জায়গা নিচ্ছে দেখুন, এক চাপে মুছে ফেলুন (ডাউনলোড, লাইব্রেরি, ইতিহাস আর সেটিংস থেকে যাবে)।",
+            "\"মোবাইল ডেটায় কোয়ালিটি\" এখন একটাই সহজ পছন্দ, \"ওয়াই-ফাইয়ের মতোই\" সহ। রঙের থিম এখন একবারই দেখায় (শুধু রঙের বৃত্তগুলো)।",
+            "ডিসলাইকের সংখ্যা আর বিকল্প (DeArrow) শিরোনাম সরিয়ে দেওয়া হয়েছে। অ্যাপ আরও হালকা: ছবিগুলো ছোট, আর একটি ফন্ট ফাইল কম।",
+        ),
         "1.0.5" to listOf(
             "YouTube-এর মতো অসীম ফিড: হোম, টপিক চিপ, সাবস্ক্রিপশন, শর্টস আর সার্চের ফলাফল — নিচে স্ক্রল করলেই আরও ভিডিও আসতে থাকে, কখনো শেষ হয় না।",
             "আপনার YouTube অ্যাকাউন্ট: Google দিয়ে সাইন ইন করা থাকলে হোমে আপনার অ্যাকাউন্টের নিজস্ব সুপারিশ দেখাবে, আর ইতিহাসে নতুন \"YouTube ইতিহাস\" ট্যাবে YouTube-এর দেখার ইতিহাস পাবেন। সেটিংস › YouTube অ্যাকাউন্ট থেকে যেকোনো সময় চালু বা বন্ধ করতে পারবেন।",
@@ -159,9 +175,9 @@ fun UpdateSettingsCard() {
                     is UpdateState.Available -> tr("নতুন ভার্সন ${num(s.release.version)} এসেছে", "New version ${s.release.version} available")
                     is UpdateState.Downloading -> tr("ডাউনলোড হচ্ছে… ${num((s.progress * 100).toInt())}%", "Downloading… ${(s.progress * 100).toInt()}%")
                     is UpdateState.ReadyToInstall -> tr("ইনস্টলের জন্য তৈরি", "Ready to install")
-                    is UpdateState.Failed -> tr("খোঁজা যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন", "Couldn't check — check the internet and try again")
+                    is UpdateState.Failed -> s.message
                 }
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = if (st is UpdateState.Available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = if (st is UpdateState.Available) MaterialTheme.colorScheme.primary else if (st is UpdateState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         (st as? UpdateState.Downloading)?.let { LinearProgressIndicator(progress = { it.progress }, modifier = Modifier.fillMaxWidth()) }

@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -67,6 +70,55 @@ private fun SmallHeading(text: String) {
         modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 4.dp))
 }
 
+/**
+ * 1.0.6: the ONE place for the Google / YouTube account (owner: he uses Library most).
+ * Signed out → "Sign in with Google". Signed in → status, "Import subscriptions" and "Sign out of Google".
+ */
+@Composable
+fun YouTubeAccountCard(channels: Int) {
+    val yt = com.nexa.tube.ui.components.YouTubeImport
+    val ctx = LocalContext.current
+    val g = com.nexa.tube.ui.theme.LocalGlass.current
+    val cs = MaterialTheme.colorScheme
+    val signedIn = yt.signedIn.value
+    var confirmOut by remember { mutableStateOf(false) }
+    GlassCard(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().semantics { contentDescription = "YouTube account card" }, corner = 22.dp, padding = PaddingValues(0.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.selGrad)
+                    .border(1.dp, g.selLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(if (signedIn) Icons.Rounded.AccountCircle else Icons.Rounded.PersonOutline, null, tint = g.accent)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(tr("YouTube অ্যাকাউন্ট", "YouTube account"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = cs.onSurface)
+                    Text(if (signedIn) tr("Google দিয়ে সাইন ইন করা আছে · ${num(channels)}টি চ্যানেল", "Signed in with Google · $channels channels")
+                        else tr("Gmail / Google দিয়ে একবার সাইন ইন করুন — সাবস্ক্রিপশন, YouTube ইতিহাস ও সুপারিশ চলে আসবে, আর কমেন্ট করতে পারবেন।",
+                            "Sign in once with Gmail / Google — your subscriptions, YouTube history and recommendations come in, and you can comment."),
+                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            if (!signedIn) {
+                GradientButton(tr("Google দিয়ে সাইন ইন", "Sign in with Google"), Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Rounded.Login) { yt.open.value = true }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GradientButton(tr("সাবস্ক্রিপশন আনুন", "Import subscriptions"), Modifier.weight(1f), icon = Icons.Rounded.Subscriptions) { yt.open.value = true }
+                    OutlinedButton(onClick = { confirmOut = true }, modifier = Modifier.weight(1f).height(40.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                        Text(tr("Google থেকে সাইন আউট", "Sign out of Google"), maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurface)
+                    }
+                }
+            }
+        }
+    }
+    if (confirmOut) AlertDialog(
+        onDismissRequest = { confirmOut = false },
+        title = { Text(tr("Google থেকে সাইন আউট করবেন?", "Sign out of Google?")) },
+        text = { Text(tr("এই ফোন থেকে YouTube সাইন-ইন মুছে যাবে। আনা চ্যানেলগুলো থেকে যাবে; হোম আবার সাধারণ ফিডে ফিরবে।", "The YouTube sign-in is removed from this phone. Imported channels stay; Home goes back to the normal feed.")) },
+        confirmButton = { TextButton(onClick = { confirmOut = false; yt.signOut(ctx); Nav.toast(tr("সাইন আউট হয়েছে", "Signed out")) }) { Text(tr("সাইন আউট", "Sign out")) } },
+        dismissButton = { TextButton(onClick = { confirmOut = false }) { Text(tr("বাতিল", "Cancel")) } },
+    )
+}
+
 @Composable
 fun LibraryScreen(contentPadding: PaddingValues) {
     val lib by NexaApp.library.state.collectAsState()
@@ -100,24 +152,7 @@ fun LibraryScreen(contentPadding: PaddingValues) {
                 }
             }
         }
-        if (!NexaApp.settings.value.kidsMode) item {
-            // Prominent "Import from YouTube" card (owner's 1.0.1 request).
-            val g = com.nexa.tube.ui.theme.LocalGlass.current
-            GlassCard(Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth(), corner = 22.dp, padding = PaddingValues(0.dp), onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(g.selGrad)
-                        .border(1.dp, g.selLine, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Subscriptions, null, tint = g.accent)
-                    }
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(tr("YouTube থেকে সাবস্ক্রিপশন আনুন", "Import from YouTube"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = cs.onSurface)
-                        Text(if (com.nexa.tube.ui.components.YouTubeImport.signedIn.value) tr("Google-এ সাইন ইন করা আছে — চাপলে নতুন চ্যানেলগুলো মিলিয়ে নেবে", "Signed in with Google — tap to sync new channels")
-                            else tr("Gmail দিয়ে একবার সাইন ইন করুন — সাবস্ক্রাইব করা সব চ্যানেল চলে আসবে", "Sign in once with Gmail — all your subscribed channels come in"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                    }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = cs.onSurfaceVariant)
-                }
-            }
-        }
+        if (!NexaApp.settings.value.kidsMode) item(key = "ytaccount") { YouTubeAccountCard(lib.subscriptions.size) }
         item { SmallHeading(tr("আপনার কনটেন্ট", "Your content")) }
         item { SettingRow(Icons.Rounded.History, tr("দেখার ইতিহাস", "History"), tr("${num(lib.history.size)}টি ভিডিও", "${lib.history.size} videos"), onClick = { Nav.go(Screen.History) }) }
         item { SettingRow(Icons.Rounded.Favorite, tr("প্রিয়", "Liked videos & music"), tr("${num(lib.favorites.size)}টি", "${lib.favorites.size} items"), onClick = { Nav.go(Screen.Favorites) }) }
@@ -264,7 +299,7 @@ private fun YouTubeHistoryList(contentPadding: PaddingValues) {
             hist == null && error == null -> item { Loading() }
             hist == null && needSignIn -> item {
                 EmptyState(Icons.Rounded.AccountCircle, error ?: "", null) {
-                    Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }) { Text(tr("Google দিয়ে সাইন ইন", "Sign in with Google")) }
+                    Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.openSignIn() }) { Text(tr("Google দিয়ে সাইন ইন", "Sign in with Google")) }
                 }
             }
             hist == null -> item { ErrorBox(error ?: "") { loadFirst() } }
@@ -398,7 +433,7 @@ fun SubscriptionsScreen(contentPadding: PaddingValues) {
         Column(Modifier.fillMaxSize().padding(contentPadding)) {
             EmptyState(Icons.Rounded.Subscriptions, tr("কোনো সাবস্ক্রিপশন নেই", "No subscriptions yet"),
                 tr("চ্যানেলের পাতায় 'সাবস্ক্রাইব' চাপুন — সব আপনার ফোনেই থাকে, কোনো অ্যাকাউন্ট লাগে না।", "Tap 'Subscribe' on a channel page — it stays on your phone, no account needed."))
-            Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.open.value = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Button(onClick = { com.nexa.tube.ui.components.YouTubeImport.openSignIn() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(tr("YouTube থেকে আনুন", "Import from YouTube"))
             }
         }

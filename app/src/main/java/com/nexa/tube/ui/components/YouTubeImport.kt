@@ -59,6 +59,15 @@ object YouTubeImport {
     private const val PREFS = "nexa_youtube_import"
     private const val AUTO_SYNC_MS = 12 * 60 * 60 * 1000L
 
+    /**
+     * 1.0.6: the ONE way into Google sign-in — every "Sign in" button (comments, YouTube history, …) goes to
+     * the Library tab and opens the sign-in window there, the same as Library › YouTube account.
+     */
+    fun openSignIn() {
+        Nav.go(com.nexa.tube.ui.Screen.Library)
+        open.value = true
+    }
+
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun youtubeCookies(): String? = runCatching {

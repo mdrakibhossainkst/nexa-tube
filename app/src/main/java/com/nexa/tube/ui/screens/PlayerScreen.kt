@@ -284,7 +284,7 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 12.dp, bottom = 6.dp)) {
         Column(Modifier.padding(horizontal = 16.dp).clickable { descOpen = !descOpen }) {
-            Text(n.deArrowTitle ?: n.item.title.ifBlank { extras?.title.orEmpty() }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
+            Text(n.item.title.ifBlank { extras?.title.orEmpty() }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
                 color = cs.onBackground, maxLines = if (descOpen) 6 else 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             val meta = listOfNotNull(
@@ -318,12 +318,10 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        // Liquid Glass actions: round glass buttons spread across the width (like, dislike, download, save, share).
+        // Liquid Glass actions: round glass buttons spread across the width (like, download, save, share).
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            val d = n.dislikes
             val fav = lib.favorites.any { it.id == n.item.id }
-            ActionPill(if (fav) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, d?.likes?.let { num(compactNumber(it)) } ?: tr("লাইক", "Like"), active = fav) { NexaApp.library.toggleFavorite(n.item) }
-            if (NexaApp.settings.value.showDislikes) ActionPill(Icons.Rounded.ThumbDownOffAlt, d?.dislikes?.let { num(compactNumber(it)) } ?: tr("ডিসলাইক", "Dislike")) {}
+            ActionPill(if (fav) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, tr("লাইক", "Like"), active = fav) { NexaApp.library.toggleFavorite(n.item) }
             ActionPill(Icons.Rounded.Download, tr("ডাউনলোড", "Download")) { Nav.menuFor.value = n.item }
             ActionPill(Icons.Rounded.PlaylistAdd, tr("সেভ", "Save")) { Nav.playlistPickerFor.value = n.item }
             ActionPill(Icons.Rounded.Share, tr("শেয়ার", "Share")) { shareVideo(ctx, n.item) }
@@ -337,6 +335,16 @@ private fun VideoInfo(n: NowPlaying, extras: WatchExtras?) {
                 Text(if (descOpen) tr("কম দেখান", "Show less") else tr("আরও দেখুন", "Show more"), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
+        // 1.0.6: comments entry like YouTube (tap = comments sheet)
+        val ce = extras?.comments
+        var showComments by remember(n.item.id) { mutableStateOf(false) }
+        val cReq by Nav.commentsRequest
+        LaunchedEffect(cReq, ce) { if (cReq && ce != null) { Nav.commentsRequest.value = false; if (ce.token != null) showComments = true } }
+        if (ce != null) {
+            Spacer(Modifier.height(12.dp))
+            CommentsEntryCard(n.item.id, ce) { showComments = true }
+        }
+        if (showComments && ce?.token != null) CommentsSheet(n.item.id, ce) { showComments = false }
     }
 }
 
@@ -456,7 +464,7 @@ private fun VideoArea(n: NowPlaying, fullscreen: Boolean, onFullscreen: (Boolean
                     GlassIconButton(if (fullscreen) Icons.Rounded.ArrowBack else Icons.Rounded.KeyboardArrowDown, tr("ছোট করুন", "Minimise"), onVideo = true) {
                         if (fullscreen) onFullscreen(false) else Nav.playerExpanded.value = false
                     }
-                    Text(if (fullscreen) (n.deArrowTitle ?: n.item.title) else "", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(if (fullscreen) n.item.title else "", color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
                     if (n.info?.captions?.isNotEmpty() == true) {
                         GlassIconButton(if (n.captionLang != null) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled, tr("সাবটাইটেল", "Subtitles"), onVideo = true) { sheet = "cc" }

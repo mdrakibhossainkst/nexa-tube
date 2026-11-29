@@ -118,9 +118,6 @@ class LiveApiTest {
     }
 
     @Test fun communityApis() = runBlocking {
-        val d = Community.dislikes(VID)
-        println("RYD: $d")
-        assertNotNull(d)
         val l = Community.lyrics("Coldplay", "Yellow", 266)
         println("lyrics synced lines: ${l?.synced?.size}")
         assertNotNull(l)

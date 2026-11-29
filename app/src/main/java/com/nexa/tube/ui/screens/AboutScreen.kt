@@ -123,7 +123,7 @@ fun AboutScreen(contentPadding: PaddingValues) {
                     val text = listOf(
                         "NexaTube ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                         "Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}) · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
-                        "Language: ${s.language} · Theme: ${s.themeMode}/${s.palette} · Quality ${s.quality}p · Data saver ${s.dataSaver}",
+                        "Language: ${s.language} · Theme: ${s.themeMode}/${s.palette} · Quality ${s.quality}p · Mobile ${s.dataSaverQuality}",
                     ).joinToString("\n")
                     copyText(ctx, "NexaTube diagnostics", text); copied = true
                 })

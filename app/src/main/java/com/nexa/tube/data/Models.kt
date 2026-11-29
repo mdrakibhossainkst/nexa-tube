@@ -142,6 +142,8 @@ data class WatchExtras(
     val title: String? = null,
     val channelName: String? = null,
     val channelId: String? = null,
+    /** 1.0.6: comments entry (first-page token, count, or "comments are turned off"). */
+    val comments: CommentsEntry? = null,
 )
 
 data class Page<T>(val items: List<T>, val continuation: String?)

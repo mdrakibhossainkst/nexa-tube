@@ -43,8 +43,6 @@ data class NowPlaying(
     val audioTrackId: String? = null,
     /** True when this video plays through our adaptive DASH manifest (small segments, auto quality). */
     val adaptive: Boolean = false,
-    val dislikes: Dislikes? = null,
-    val deArrowTitle: String? = null,
     val captions: List<LyricLine> = emptyList(),
     val captionLang: String? = null,
     val lyrics: Lyrics? = null,
@@ -368,7 +366,7 @@ object PlayerController {
         if (info.userAgent == InnerTube.IOS_UA && info.hlsUrl != null) {
             return Built(HlsMediaSource.Factory(f).createMediaSource(mi(info.hlsUrl)), 0, true)
         }
-        val lowData = NexaApp.settings.value.let { it.dataSaver && it.dataSaverQuality <= 360 } && StreamPicker.isMetered(appCtx)
+        val lowData = NexaApp.settings.value.let { it.dataSaverQuality in 1..360 } && StreamPicker.isMetered(appCtx)
         // 1) Adaptive DASH: small segments + automatic quality (fixes the buffering).
         runCatching { Dash.build(info, audio, height, trackId, lowData && audio) }.getOrNull()?.let { manifest ->
             val src = androidx.media3.exoplayer.dash.DashMediaSource.Factory(f)
@@ -447,14 +445,6 @@ object PlayerController {
         val s = NexaApp.settings.value
         val id = item.id
         fun upd(f: (NowPlaying) -> NowPlaying) { _now.value?.let { if (it.item.id == id) _now.value = f(it) } }
-        if (s.showDislikes) scope.launch {
-            val d = withContext(Dispatchers.IO) { Community.dislikes(id) }
-            upd { it.copy(dislikes = d) }
-        }
-        if (s.deArrow) scope.launch {
-            val d = withContext(Dispatchers.IO) { Community.deArrow(id) }
-            upd { it.copy(deArrowTitle = d?.title) }
-        }
         if (s.subtitles) scope.launch { selectCaption(pickCaptionLang(info, s.subtitleLang)) }
         if (item.isMusic || item.channel.endsWith(" - Topic")) scope.launch { loadLyrics() }
     }

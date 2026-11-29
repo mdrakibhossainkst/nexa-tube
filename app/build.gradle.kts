@@ -4,8 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersionName = "1.0.5"
-val appVersionCode = 9
+val appVersionName = "1.0.6"
+val appVersionCode = 10
 
 android {
     namespace = "com.nexa.tube"
@@ -69,7 +69,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
@@ -94,4 +93,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    // 1.0.6 icon check (OfflineTest): pure-Java WebP reader for javax.imageio (tests only, not in the APK)
+    testImplementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
 }
