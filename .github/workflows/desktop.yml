@@ -1,3 +1,9 @@
+# PRIVATE-SOURCE EDITION (2026-11-29): runs in the PUBLIC repo
+# mdrakibhossainkst/nexa-tube and checks out the code from the PRIVATE repo
+# mdrakibhossainkst/nexa-tube-source (read-only deploy key in the secret
+# NEXATUBE_SOURCE_KEY). Start it from Actions > Run workflow (or the API) after
+# pushing code to nexa-tube-source. Release files stay HERE (public repo),
+# where the website and the in-app updater read them.
 name: Desktop build
 
 # NexaTube for Windows (64-bit), macOS (Apple Silicon + Intel) and Linux (AppImage, deb, rpm).
@@ -8,13 +14,12 @@ name: Desktop build
 # dmgbuild and checked on the runner (mounted: background picture + .DS_Store icon layout).
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "desktop/**"
-      - ".github/workflows/desktop.yml"
   workflow_dispatch:
     inputs:
+      source_ref:
+        description: "Branch, tag or commit of nexa-tube-source to build"
+        type: string
+        default: "main"
       release_tag:
         description: "Attach installers to this release tag (e.g. v1.0.3); empty = build only"
         type: string
@@ -51,7 +56,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the code (private repo nexa-tube-source)
+        uses: actions/checkout@v4
+        with:
+          repository: mdrakibhossainkst/nexa-tube-source
+          ref: ${{ inputs.source_ref || 'main' }}
+          ssh-key: ${{ secrets.NEXATUBE_SOURCE_KEY }}
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4

@@ -1,10 +1,18 @@
+# PRIVATE-SOURCE EDITION (2026-11-29): runs in the PUBLIC repo
+# mdrakibhossainkst/nexa-tube and checks out the code from the PRIVATE repo
+# mdrakibhossainkst/nexa-tube-source (read-only deploy key in the secret
+# NEXATUBE_SOURCE_KEY). Start it from Actions > Run workflow (or the API) after
+# pushing code to nexa-tube-source. Release files stay HERE (public repo),
+# where the website and the in-app updater read them.
 name: Android build
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
+      source_ref:
+        description: "Branch, tag or commit of nexa-tube-source to build"
+        type: string
+        default: "main"
       draft_release:
         description: "Upload the APK to a DRAFT release (never published automatically)"
         type: boolean
@@ -24,7 +32,13 @@ jobs:
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the code (private repo nexa-tube-source)
+        uses: actions/checkout@v4
+        with:
+          repository: mdrakibhossainkst/nexa-tube-source
+          ref: ${{ inputs.source_ref || 'main' }}
+          ssh-key: ${{ secrets.NEXATUBE_SOURCE_KEY }}
+          persist-credentials: false
 
       - uses: actions/setup-java@v4
         with:
