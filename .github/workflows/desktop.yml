@@ -124,9 +124,10 @@ jobs:
           DMG=desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/NexaTube.dmg
           MNT=$(hdiutil attach -nobrowse -readonly -noautoopen "$DMG" | grep -o '/Volumes/.*' | head -1)
           echo "Mounted at: $MNT"
-          ls -la "$MNT" "$MNT/.background"
+          ls -la "$MNT"
           test -f "$MNT/.DS_Store" || { echo "::error::DMG has no .DS_Store"; exit 1; }
-          ls "$MNT/.background" | grep -Eqi 'tif|png' || { echo "::error::DMG has no background picture"; exit 1; }
+          # dmgbuild stores the picture as /.background.tiff (hidden) and points the window's icvp record at it
+          { ls -a "$MNT" | grep -Eqi '^\.background\.(tiff|png)$' || ls "$MNT/.background" 2>/dev/null | grep -Eqi 'tif|png'; } || { echo "::error::DMG has no background picture"; exit 1; }
           test -L "$MNT/Applications" || { echo "::error::DMG has no Applications link"; exit 1; }
           test -d "$MNT/NexaTube.app" || { echo "::error::DMG has no NexaTube.app"; exit 1; }
           python3 -m pip install --break-system-packages --quiet ds_store 2>/dev/null || python3 -m pip install --quiet ds_store
@@ -135,6 +136,9 @@ jobs:
           from ds_store import DSStore
           with DSStore.open(sys.argv[1], "r") as d:
               recs = [(e.filename, e.code.decode() if isinstance(e.code, bytes) else e.code) for e in d]
+              icvp = [e.value for e in d if (e.code.decode() if isinstance(e.code, bytes) else e.code) == "icvp"]
+          assert icvp and icvp[0].get("backgroundType") == 2 and icvp[0].get("backgroundImageAlias"), f"window background not set to the picture: {icvp}"
+          print("icvp backgroundType = picture (2), backgroundImageAlias present")
           print("DMG .DS_Store records:", recs)
           codes = {c for _, c in recs}
           for need in ("icvp", "Iloc"):
@@ -143,6 +147,12 @@ jobs:
           assert "NexaTube.app" in names and "Applications" in names, f"icon positions missing: {names}"
           print("DMG layout OK: background view (icvp) + icon positions (Iloc) for NexaTube.app and Applications")
           PY
+          # keep the picture + .DS_Store from inside the DMG so they can be looked at after the run
+          mkdir -p dmgcheck
+          cp "$MNT/.DS_Store" dmgcheck/DS_Store
+          cp "$MNT"/.background.* dmgcheck/ 2>/dev/null || cp "$MNT"/.background/* dmgcheck/
+          for f in dmgcheck/.background.* dmgcheck/*.tif*; do [ -f "$f" ] && sips -s format png "$f" --out "dmgcheck/background-from-dmg.png" >/dev/null && break; done || true
+          ls -la dmgcheck
           hdiutil detach "$MNT"
           python3 desktop/tools/dmg_inspect.py "$DMG"
 
@@ -157,6 +167,10 @@ jobs:
               cp "$(ls $B/msi/*.msi | head -1)" "out/NexaTube-$VER-windows-x64.msi" ;;
             mac-arm64|mac-intel)
               cp "$(ls $B/dmg/*.dmg | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.dmg" ;;
+            linux-x86_64)
+              cp "$(ls $B/appimage/*.AppImage | head -1)" "out/NexaTube-$VER-linux-x86_64.AppImage"
+              cp "$(ls $B/deb/*.deb | head -1)" "out/NexaTube-$VER-linux-amd64.deb"
+              cp "$(ls $B/rpm/*.rpm | head -1)" "out/NexaTube-$VER-linux-x86_64.rpm" ;;
           esac
           # 1.0.5 auto-update packages + their signatures (the signature goes into latest.json)
           mkdir -p upd
@@ -168,10 +182,6 @@ jobs:
               cp "$(ls $B/macos/*.app.tar.gz.sig | head -1)" "upd/NexaTube-$VER-${{ matrix.label }}.app.tar.gz.sig" ;;
             linux-x86_64)
               cp "$(ls $B/appimage/*.AppImage.sig | head -1)" "upd/NexaTube-$VER-linux-x86_64.AppImage.sig" ;;
-            linux-x86_64)
-              cp "$(ls $B/appimage/*.AppImage | head -1)" "out/NexaTube-$VER-linux-x86_64.AppImage"
-              cp "$(ls $B/deb/*.deb | head -1)" "out/NexaTube-$VER-linux-amd64.deb"
-              cp "$(ls $B/rpm/*.rpm | head -1)" "out/NexaTube-$VER-linux-x86_64.rpm" ;;
           esac
           ls -la out upd
           (cd out && (sha256sum * 2>/dev/null || shasum -a 256 *)) | tee -a $GITHUB_STEP_SUMMARY
@@ -186,6 +196,12 @@ jobs:
           # timeout ends a healthy app with 124; anything else is a crash
           if [ "${CODE:-124}" != "124" ]; then echo "::error::App exited with code $CODE"; exit 1; fi
 
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: dmg-check-${{ matrix.label }}
+          path: dmgcheck/
+          include-hidden-files: true
       - uses: actions/upload-artifact@v4
         with:
           name: NexaTube-${{ matrix.label }}
