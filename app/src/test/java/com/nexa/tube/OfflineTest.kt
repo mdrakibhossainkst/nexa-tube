@@ -193,45 +193,58 @@ class OfflineTest {
         assertEquals(null, P.posted(org.json.JSONObject("{}")))
     }
 
-    /** C3: every launcher / splash / notification icon exists in each density at the right size and decodes. */
+    /**
+     * C3: every launcher / splash / notification icon exists in each density at the right size and decodes.
+     * javax.imageio is not on the Android unit-test compile classpath, so it is reached by reflection
+     * (the test JVM has it at run time; TwelveMonkeys adds the WebP reader).
+     */
+    private class Img(val o: Any) {
+        private fun call(n: String, vararg a: Any): Any = o.javaClass.getMethod(n, *a.map { if (it is Int) Int::class.javaPrimitiveType!! else it.javaClass }.toTypedArray()).invoke(o, *a)
+        val width get() = call("getWidth") as Int
+        val height get() = call("getHeight") as Int
+        fun argb(x: Int, y: Int) = call("getRGB", x, y) as Int
+        val hasAlpha get() = call("getColorModel").let { it.javaClass.getMethod("hasAlpha").invoke(it) as Boolean }
+    }
+    private fun readImage(f: java.io.File): Img? {
+        val io = Class.forName("javax.imageio.ImageIO")
+        io.getMethod("scanForPlugins").invoke(null)
+        return io.getMethod("read", java.io.File::class.java).invoke(null, f)?.let { Img(it) }
+    }
+
     @Test fun iconResources() {
-        javax.imageio.ImageIO.scanForPlugins()
         val res = java.io.File("src/main/res").let { if (it.isDirectory) it else java.io.File("app/src/main/res") }
         assertTrue("res dir not found from " + java.io.File(".").absolutePath, res.isDirectory)
         val dens = listOf("mdpi" to 1.0, "hdpi" to 1.5, "xhdpi" to 2.0, "xxhdpi" to 3.0, "xxxhdpi" to 4.0)
-        fun check(dir: String, name: String, base: Int, ext: String): java.awt.image.BufferedImage? {
-            var last: java.awt.image.BufferedImage? = null
+        fun check(dir: String, name: String, base: Int, ext: String) {
             for ((d, f) in dens) {
                 val file = java.io.File(res, "$dir-$d/$name.$ext")
                 assertTrue("missing $file", file.isFile)
-                val img = javax.imageio.ImageIO.read(file)
+                val img = readImage(file)
                 assertTrue("can't decode $file", img != null)
                 val want = Math.round(base * f).toInt()
-                assertEquals("size of $file", want, img!!.width); assertEquals("size of $file", want, img.height)
-                last = img
+                assertEquals("width of $file", want, img!!.width); assertEquals("height of $file", want, img.height)
             }
-            return last
         }
         for (n in listOf("ic_launcher", "ic_launcher_round")) check("mipmap", n, 48, "webp")
         for (n in listOf("ic_launcher_foreground", "ic_launcher_monochrome")) check("mipmap", n, 108, "webp")
         check("drawable", "nexa_splash_icon", 288, "webp")
-        for ((d, f) in dens) {
+        check("drawable", "ic_stat_nexatube", 24, "png")
+        for ((d, _) in dens) {
             val file = java.io.File(res, "drawable-$d/ic_stat_nexatube.png")
-            val img = javax.imageio.ImageIO.read(file)
-            assertTrue("can't decode $file", img != null)
-            assertEquals(Math.round(24 * f).toInt(), img!!.width)
-            assertTrue("$file needs alpha", img.colorModel.hasAlpha())
+            val img = readImage(file)!!
+            assertTrue("$file needs alpha", img.hasAlpha)
             val colours = HashSet<Int>(); var seen = 0; var clear = 0
             for (y in 0 until img.height) for (x in 0 until img.width) {
-                val argb = img.getRGB(x, y); val a = argb ushr 24
-                if (a == 0) clear++ else if (a > 200) { colours += argb and 0xFFFFFF; seen++ }
+                val px = img.argb(x, y); val a = px ushr 24
+                if (a == 0) clear++ else if (a > 200) { colours.add(px and 0xFFFFFF); seen++ }
             }
             assertTrue("$file is empty", seen > 0); assertTrue("$file has no transparent area", clear > 0)
             assertEquals("$file must be one colour", 1, colours.size)
         }
         // adaptive icon XML points at existing resources
         val xml = java.io.File(res, "mipmap-anydpi-v26/ic_launcher.xml").readText()
-        for (m in Regex("""@mipmap/(\w+)""").findAll(xml)) assertTrue(m.value, java.io.File(res, "mipmap-xxxhdpi/${m.groupValues[1]}.webp").isFile || java.io.File(res, "mipmap-xxxhdpi/${m.groupValues[1]}.png").isFile)
-        assertTrue(java.io.File(res, "drawable-nodpi/nexa_notif_large.webp").let { it.isFile && javax.imageio.ImageIO.read(it) != null })
+        for (m in Regex("""@mipmap/(\w+)""").findAll(xml)) assertTrue(m.value, java.io.File(res, "mipmap-xxxhdpi/${m.groupValues[1]}.webp").isFile)
+        val large = java.io.File(res, "drawable-nodpi/nexa_notif_large.webp")
+        assertTrue("notification large icon", large.isFile && readImage(large) != null)
     }
 }
