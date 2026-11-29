@@ -4,6 +4,8 @@ name: Desktop build
 # Every push that touches desktop/ builds all installers as workflow artifacts (test builds).
 # Run it by hand with "release_tag" (e.g. v1.0.3) to also attach the installers to that
 # release (created as a DRAFT if it does not exist yet; publishing is done separately).
+# 1.0.5: also builds the signed auto-update packages and latest.json; the Mac DMG is made with
+# dmgbuild and checked on the runner (mounted: background picture + .DS_Store icon layout).
 
 on:
   push:
@@ -88,7 +90,61 @@ jobs:
 
       - name: Build installers
         working-directory: desktop
-        run: npx tauri build --target ${{ matrix.target }}
+        env:
+          # 1.0.5: signs the auto-update packages (.exe / .app.tar.gz / .AppImage + .sig)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; fi
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # the DMG is made in the next step with dmgbuild (Finder styling cannot run on the runner)
+            npx tauri build --target ${{ matrix.target }} --bundles app
+          else
+            npx tauri build --target ${{ matrix.target }}
+          fi
+
+      - name: Mac DMG with background + icon layout (dmgbuild writes .DS_Store directly)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          B=desktop/src-tauri/target/${{ matrix.target }}/release/bundle
+          APP="$(ls -d $B/macos/*.app | head -1)"
+          echo "App: $APP"
+          python3 -m pip install --break-system-packages --quiet "dmgbuild==1.6.7" || python3 -m pip install --quiet "dmgbuild==1.6.7"
+          # Retina-ready background: one TIFF with the 1x and 2x pictures
+          tiffutil -cathidpicheck desktop/src-tauri/dmg/dmg-background.png desktop/src-tauri/dmg/dmg-background@2x.png -out "$RUNNER_TEMP/dmg-background.tiff"
+          mkdir -p "$B/dmg"
+          python3 -m dmgbuild -s desktop/tools/dmg_settings.py -D app="$APP" -D bg="$RUNNER_TEMP/dmg-background.tiff" "NexaTube" "$B/dmg/NexaTube.dmg"
+          ls -la "$B/dmg"
+
+      - name: Verify the DMG (mount it, check background + .DS_Store layout)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          DMG=desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/NexaTube.dmg
+          MNT=$(hdiutil attach -nobrowse -readonly -noautoopen "$DMG" | grep -o '/Volumes/.*' | head -1)
+          echo "Mounted at: $MNT"
+          ls -la "$MNT" "$MNT/.background"
+          test -f "$MNT/.DS_Store" || { echo "::error::DMG has no .DS_Store"; exit 1; }
+          ls "$MNT/.background" | grep -Eqi 'tif|png' || { echo "::error::DMG has no background picture"; exit 1; }
+          test -L "$MNT/Applications" || { echo "::error::DMG has no Applications link"; exit 1; }
+          test -d "$MNT/NexaTube.app" || { echo "::error::DMG has no NexaTube.app"; exit 1; }
+          python3 -m pip install --break-system-packages --quiet ds_store 2>/dev/null || python3 -m pip install --quiet ds_store
+          python3 - "$MNT/.DS_Store" <<'PY' | tee -a $GITHUB_STEP_SUMMARY
+          import sys
+          from ds_store import DSStore
+          with DSStore.open(sys.argv[1], "r") as d:
+              recs = [(e.filename, e.code.decode() if isinstance(e.code, bytes) else e.code) for e in d]
+          print("DMG .DS_Store records:", recs)
+          codes = {c for _, c in recs}
+          for need in ("icvp", "Iloc"):
+              assert need in codes, f"missing {need}"
+          names = {f for f, c in recs if c == "Iloc"}
+          assert "NexaTube.app" in names and "Applications" in names, f"icon positions missing: {names}"
+          print("DMG layout OK: background view (icvp) + icon positions (Iloc) for NexaTube.app and Applications")
+          PY
+          hdiutil detach "$MNT"
+          python3 desktop/tools/dmg_inspect.py "$DMG"
 
       - name: Collect installers with clear names
         run: |
@@ -101,12 +157,23 @@ jobs:
               cp "$(ls $B/msi/*.msi | head -1)" "out/NexaTube-$VER-windows-x64.msi" ;;
             mac-arm64|mac-intel)
               cp "$(ls $B/dmg/*.dmg | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.dmg" ;;
+          esac
+          # 1.0.5 auto-update packages + their signatures (the signature goes into latest.json)
+          mkdir -p upd
+          case "${{ matrix.label }}" in
+            windows-x64)
+              cp "$(ls $B/nsis/*.exe.sig | head -1)" "upd/NexaTube-$VER-windows-x64-setup.exe.sig" ;;
+            mac-arm64|mac-intel)
+              cp "$(ls $B/macos/*.app.tar.gz | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.app.tar.gz"
+              cp "$(ls $B/macos/*.app.tar.gz.sig | head -1)" "upd/NexaTube-$VER-${{ matrix.label }}.app.tar.gz.sig" ;;
+            linux-x86_64)
+              cp "$(ls $B/appimage/*.AppImage.sig | head -1)" "upd/NexaTube-$VER-linux-x86_64.AppImage.sig" ;;
             linux-x86_64)
               cp "$(ls $B/appimage/*.AppImage | head -1)" "out/NexaTube-$VER-linux-x86_64.AppImage"
               cp "$(ls $B/deb/*.deb | head -1)" "out/NexaTube-$VER-linux-amd64.deb"
               cp "$(ls $B/rpm/*.rpm | head -1)" "out/NexaTube-$VER-linux-x86_64.rpm" ;;
           esac
-          ls -la out
+          ls -la out upd
           (cd out && (sha256sum * 2>/dev/null || shasum -a 256 *)) | tee -a $GITHUB_STEP_SUMMARY
 
       - name: Linux start-up smoke test (window opens, no crash for 25 s)
@@ -124,6 +191,11 @@ jobs:
           name: NexaTube-${{ matrix.label }}
           path: out/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: updater-sig-${{ matrix.label }}
+          path: upd/*
+          if-no-files-found: error
 
   release:
     needs: build
@@ -133,7 +205,38 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: NexaTube-*
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          path: sigs
+          pattern: updater-sig-*
+          merge-multiple: true
+      - name: Make latest.json (what the app's auto-updater reads)
+        env:
+          TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          ls -la sigs
+          python3 - <<'PY'
+          import json, os, datetime, pathlib
+          tag = os.environ["TAG"]; ver = tag.lstrip("v"); repo = os.environ["REPO"]
+          base = f"https://github.com/{repo}/releases/download/{tag}/"
+          plat = {
+              "windows-x86_64": f"NexaTube-{ver}-windows-x64-setup.exe",
+              "darwin-aarch64": f"NexaTube-{ver}-mac-arm64.app.tar.gz",
+              "darwin-x86_64": f"NexaTube-{ver}-mac-intel.app.tar.gz",
+              "linux-x86_64": f"NexaTube-{ver}-linux-x86_64.AppImage",
+          }
+          out = {"version": ver, "notes": f"NexaTube {ver}", "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "platforms": {}}
+          for key, name in plat.items():
+              assert pathlib.Path("dist", name).is_file(), f"missing release file {name}"
+              sig = pathlib.Path("sigs", name + ".sig").read_text().strip()
+              assert sig, f"empty signature for {name}"
+              out["platforms"][key] = {"signature": sig, "url": base + name}
+          pathlib.Path("dist", "latest.json").write_text(json.dumps(out, indent=2))
+          print(json.dumps({k: v["url"] for k, v in out["platforms"].items()}, indent=2))
+          PY
       - name: Attach installers to the release (draft if new)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
