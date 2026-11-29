@@ -1,4 +1,0 @@
-# NexaTube baseline profile: pre-compile the app's own code paths used at startup,
-# Home/feed scrolling and opening the player (Compose/Media3/Coil ship their own profiles).
-HSPLcom/nexa/tube/**;->**(**)**
-Lcom/nexa/tube/**;

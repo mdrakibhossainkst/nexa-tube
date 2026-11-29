@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Adaptive icon + splash background: black (owner's rule for the Ribbon Play logo). -->
-    <color name="ic_launcher_background">#000000</color>
-    <color name="splash_bg">#000000</color>
-    <color name="nexa_brand">#FD0202</color>
-</resources>
