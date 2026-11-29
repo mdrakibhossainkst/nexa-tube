@@ -8,8 +8,37 @@ os.makedirs(out, exist_ok=True)
 PKG = "com.nexa.tube"
 log = []
 
-def sh(*a):
-    return subprocess.run(["adb", *a], capture_output=True).stdout
+_lost = {"n": 0}
+
+def _state():
+    try:
+        return subprocess.run(["adb", "get-state"], capture_output=True, text=True, timeout=15).stdout.strip()
+    except Exception:
+        return "timeout"
+
+def _recover():
+    """The emulator's adb link sometimes drops on the runner. Every adb call used to block forever
+    (1.0.5 CI hung 54 min at the final `logcat -d`), so now: note it, reconnect, wait (bounded)."""
+    st = _state()
+    if st == "device": return True
+    _lost["n"] += 1
+    print(f"ADB LINK LOST (state={st!r}) - reconnecting (#{_lost['n']})", flush=True)
+    for cmd in (["adb", "reconnect", "offline"], ["adb", "wait-for-device"]):
+        try: subprocess.run(cmd, capture_output=True, timeout=90)
+        except Exception: pass
+    st = _state(); print(f"ADB after reconnect: {st!r}", flush=True)
+    return st == "device"
+
+def sh(*a, timeout=120):
+    for attempt in (1, 2):
+        try:
+            r = subprocess.run(["adb", *a], capture_output=True, timeout=timeout)
+            if r.returncode == 0 or attempt == 2 or _state() == "device": return r.stdout
+        except subprocess.TimeoutExpired:
+            print(f"adb timeout ({timeout}s): {' '.join(a)[:80]}", flush=True)
+            if attempt == 2: return b""
+        if not _recover(): return b""
+    return b""
 
 def note(msg):
     print(msg, flush=True); log.append(msg)
@@ -44,6 +73,8 @@ def back(n=1):
     for _ in range(n): sh("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)
 
 sh("logcat", "-c")
+# keep a full logcat on disk from the start, so evidence survives even if the adb link drops later
+_lc = subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=open(os.path.join(out, "logcat-stream.txt"), "wb"), stderr=subprocess.DEVNULL)
 r = subprocess.run(["adb", "install", "-r", "-g", apk], capture_output=True, text=True)
 note("install: " + (r.stdout.strip().splitlines() or ["?"])[-1] + r.stderr.strip())
 start(); time.sleep(25)
@@ -261,7 +292,12 @@ vib_app = [l for l in vib.splitlines() if PKG in l]
 nd_all = sh("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "ignore")
 open(os.path.join(out, "notification.txt"), "w").write(nd_all)
 note("VIBRATION requests from NexaTube during the whole test: %d %s" % (len(vib_app), "OK" if not vib_app else "FAIL: " + " | ".join(vib_app[:5])))
-logcat = sh("logcat", "-d").decode("utf-8", "ignore")
+logcat = sh("logcat", "-d", timeout=90).decode("utf-8", "ignore")
+try: _lc.terminate()
+except Exception: pass
+if not logcat.strip():   # adb gone: fall back to the streamed copy
+    logcat = open(os.path.join(out, "logcat-stream.txt"), "rb").read().decode("utf-8", "ignore")
+note("adb link lost during test: %d time(s)" % _lost["n"])
 open(os.path.join(out, "logcat.txt"), "w").write(logcat)
 crashes = [l for l in logcat.splitlines() if "FATAL EXCEPTION" in l or ("AndroidRuntime" in l and PKG in l)]
 anr = "ANR in " + PKG in logcat
