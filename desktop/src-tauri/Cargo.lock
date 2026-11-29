@@ -2286,7 +2286,7 @@ dependencies = [
 
 [[package]]
 name = "nexatube-desktop"
-version = "1.0.3"
+version = "1.0.6"
 dependencies = [
  "bytes",
  "futures-util",

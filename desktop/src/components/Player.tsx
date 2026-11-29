@@ -17,6 +17,7 @@ import { tr, num } from "../lib/i18n";
 import { isFavorite, isSubscribed, settings, toggleFavorite, toggleSubscribe, useStore } from "../lib/store";
 import { nav } from "../lib/nav";
 import { startDownload } from "../lib/services";
+import { Comments } from "./Comments";
 
 export function usePlayer() {
   const [, f] = useState(0);
@@ -60,7 +61,10 @@ function toggleFs() {
 function minimise() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); player.expanded = false; player.emit(); }
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-type Panel = null | "main" | "quality" | "speed" | "audio";
+type Panel = null | "main" | "quality" | "speed" | "audio" | "sleep";
+const SLEEP = [0, 5, 10, 15, 30, 45, 60, 90, -1];
+const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+export const sleepLabel = (p: { sleepAt: number | "end" | null; sleepLeft: () => number }) => p.sleepAt === "end" ? tr("ভিডিও শেষে", "End of video") : p.sleepAt ? num(mmss(p.sleepLeft())) : tr("বন্ধ", "Off");
 
 /** Settings panel inside the video (gear button): quality, speed, audio language, audio only, repeat, autoplay. */
 function SettingsPanel({ panel, setPanel }: { panel: Panel; setPanel: (p: Panel) => void }) {
@@ -71,7 +75,7 @@ function SettingsPanel({ panel, setPanel }: { panel: Panel; setPanel: (p: Panel)
   const tracks = info ? audioTracks(info) : [];
   const playing = p.playingHeight();
   const qLabel = n.height ? `${num(n.height)}p` : tr("অটো", "Auto") + (playing ? ` (${num(playing)}p)` : "");
-  const back = <button className="sp-head" onClick={() => setPanel("main")}><Icon name="back" size={18} />{panel === "quality" ? tr("কোয়ালিটি", "Quality") : panel === "speed" ? tr("গতি", "Playback speed") : tr("অডিও ভাষা", "Audio language")}</button>;
+  const back = <button className="sp-head" onClick={() => setPanel("main")}><Icon name="back" size={18} />{panel === "quality" ? tr("কোয়ালিটি", "Quality") : panel === "speed" ? tr("গতি", "Playback speed") : panel === "sleep" ? tr("স্লিপ টাইমার", "Sleep timer") : tr("অডিও ভাষা", "Audio language")}</button>;
   return (
     <div className="spanel" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
       {panel === "main" && <>
@@ -81,6 +85,12 @@ function SettingsPanel({ panel, setPanel }: { panel: Panel; setPanel: (p: Panel)
         <button className="sp-row" onClick={() => p.setAudioOnly(!n.audioOnly)}><Icon name="headphones" size={20} /><span className="grow">{tr("শুধু অডিও", "Audio only")}</span><span className={`switch sm${n.audioOnly ? " on" : ""}`} /></button>
         <button className="sp-row" onClick={() => { p.repeatOne = !p.repeatOne; p.emit(); }}><Icon name="repeat" size={20} /><span className="grow">{tr("রিপিট", "Repeat")}</span><span className={`switch sm${p.repeatOne ? " on" : ""}`} /></button>
         <button className="sp-row" onClick={() => settings.set((x) => ({ ...x, autoplay: !x.autoplay }))}><Icon name="autoplay" size={20} /><span className="grow">{tr("অটোপ্লে (পরের ভিডিও)", "Autoplay next video")}</span><span className={`switch sm${s.autoplay ? " on" : ""}`} /></button>
+        <button className="sp-row" onClick={() => setPanel("sleep")}><Icon name="timer" size={20} /><span className="grow">{tr("স্লিপ টাইমার", "Sleep timer")}</span><span className="sp-val">{sleepLabel(p)}</span><Icon name="chevron" size={18} /></button>
+      </>}
+      {panel === "sleep" && <>{back}
+        {SLEEP.map((m) => { const on = m === 0 ? p.sleepAt === null : m < 0 ? p.sleepAt === "end" : false;
+          return <button key={m} className={`sp-row${on ? " on" : ""}`} onClick={() => { p.setSleep(m); setPanel(null); toast(m === 0 ? tr("স্লিপ টাইমার বন্ধ", "Sleep timer off") : m < 0 ? tr("এই ভিডিও শেষ হলে থেমে যাবে", "Playback pauses when this video ends") : tr(`${num(m)} মিনিট পরে থেমে যাবে`, `Playback pauses in ${m} min`)); }}>
+            <span className="tick">{on && <Icon name="check" size={18} />}</span><span className="grow">{m === 0 ? tr("বন্ধ", "Off") : m < 0 ? tr("ভিডিও শেষে", "End of video") : tr(`${num(m)} মিনিট`, `${m} minutes`)}</span></button>; })}
       </>}
       {panel === "quality" && <>{back}
         <button className={`sp-row${n.height === 0 ? " on" : ""}`} onClick={() => { p.setQuality(0); setPanel(null); }}><span className="tick">{n.height === 0 && <Icon name="check" size={18} />}</span><span className="grow">{tr("অটো (নেটওয়ার্ক অনুযায়ী)", "Auto (follows your connection)")}</span></button>
@@ -143,6 +153,7 @@ function Stage() {
   const { t, dur } = useTime(); const v = p.video;
   const [active, setActive] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
+  useEffect(() => { if (p.sleptAt && Date.now() - p.sleptAt < 3000) toast(tr("স্লিপ টাইমার: ভিডিও থামানো হয়েছে", "Sleep timer: playback paused")); }, [p.sleptAt]);
   const [fs, setFs] = useState(!!document.fullscreenElement);
   const [flash, setFlash] = useState<{ icon: string; k: number } | null>(null);
   const timer = useRef<number>(0); const clickT = useRef<number>(0);
@@ -223,6 +234,7 @@ function Stage() {
           <button className="pbtn opt-c" onClick={() => p.next()} title={tr("পরের (Shift+N)", "Next (Shift+N)")}><Icon name="next" /></button>
           <Volume />
           <span className="time">{info?.isLive ? <span className="live-dot">LIVE</span> : `${num(formatDuration(t))} / ${num(formatDuration(dur))}`}</span>
+          {p.sleepAt !== null && <button className="sleep-chip" onClick={() => setPanel("sleep")} title={tr("স্লিপ টাইমার", "Sleep timer")}><Icon name="timer" size={15} />{sleepLabel(p)}</button>}
           </div>
           <span className="grow" />
           <div className="ctl-right">
@@ -296,6 +308,7 @@ export function PlayerPage() {
             {n.info?.description ? <div className="desc-text selectable">{n.info.description}</div> : null}
             {n.info?.description && <div className="desc-more">{descOpen ? tr("কম দেখান", "Show less") : tr("…আরও দেখুন", "...more")}</div>}
           </div>
+          {!item.isMusic && <Comments videoId={item.id} />}
         </div>
         <div className="watch-secondary">
           <div className="upnext-head">{queueRest.length ? tr("কিউ", "Up next in queue") : tr("পরবর্তী ভিডিও", "Up next")}</div>

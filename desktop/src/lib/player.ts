@@ -333,7 +333,32 @@ class Controller {
     if (this.video.currentTime > 5 || this.index <= 0) { this.seek(0); return; }
     this.index--; this.clientIdx = 0; this.load(this.queue[this.index], this.now?.audioOnly ?? false);
   }
+  // ---------------------------------------------------------------- 1.0.6: sleep timer
+  /** null = off; "end" = pause when this video ends; number = time (ms) at which playback pauses. */
+  sleepAt: number | "end" | null = null;
+  private sleepTimer: number | null = null;
+  /** minutes > 0 = pause after that time, 0 = off, -1 = at the end of the current video. */
+  setSleep(minutes: number) {
+    if (this.sleepTimer !== null) { clearInterval(this.sleepTimer); this.sleepTimer = null; }
+    this.sleepAt = minutes > 0 ? Date.now() + minutes * 60_000 : minutes < 0 ? "end" : null;
+    if (typeof this.sleepAt === "number") this.sleepTimer = window.setInterval(() => {
+      if (typeof this.sleepAt !== "number") return;
+      if (Date.now() >= this.sleepAt) this.sleepNow(); else this.emit();
+    }, 1000);
+    this.emit();
+  }
+  /** Time left in ms (number timer only). */
+  sleepLeft() { return typeof this.sleepAt === "number" ? Math.max(0, this.sleepAt - Date.now()) : 0; }
+  private sleepNow() {
+    this.setSleep(0);
+    this.userPaused = true; this.video.pause();
+    this.syncAwake(true); // screen and computer may sleep again
+    this.sleptAt = Date.now(); this.emit();
+  }
+  /** When the sleep timer last paused playback (for the "Sleep timer paused the video" note). */
+  sleptAt = 0;
   private onEnded() {
+    if (this.sleepAt === "end") { this.sleepNow(); return; }
     if (this.repeatOne) { this.seek(0); this.video.play().catch(() => {}); return; }
     if (settings.value.autoplay || this.index + 1 < this.queue.length) this.next();
   }

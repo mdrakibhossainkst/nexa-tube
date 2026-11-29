@@ -9,7 +9,7 @@ import { tr, num } from "../lib/i18n";
 import { nav } from "../lib/nav";
 import { player } from "../lib/player";
 import { addSearch, isFavorite, isSubscribed, library, settings, toggleFavorite, toggleSubscribe, useStore } from "../lib/store";
-import { accountCookie, accountHistory, accountHome, cancelDownload, fetchSubscriptions, NotSignedIn, removeDownload, savedCookie, signInToYouTube } from "../lib/services";
+import { accountCookie, accountHistory, accountHome, cancelDownload, fetchSubscriptions, googleSignIn, NotSignedIn, removeDownload, savedCookie, signOutOfYouTube, startGoogleSignIn } from "../lib/services";
 import { openPath, revealPath } from "../lib/bridge";
 
 // Simple in-memory caches so switching tabs never reloads (like the Android app).
@@ -224,11 +224,41 @@ function YtHistory() {
   });
   if (expired) return (
     <div className="empty"><Icon name="account" /><div>{tr("YouTube সাইন-ইনের মেয়াদ শেষ। আবার সাইন ইন করুন।", "Your YouTube sign-in has expired. Please sign in again.")}</div>
-      <button className="btn primary" style={{ marginTop: 16 }} onClick={async () => { const c = await signInToYouTube(); if (c) { setExpired(false); feed.reset(); } }}><Icon name="account" />{tr("Google দিয়ে সাইন ইন", "Sign in with Google")}</button></div>);
+      <button className="btn primary" style={{ marginTop: 16 }} onClick={async () => { const c = await startGoogleSignIn(); if (c) { setExpired(false); feed.reset(); } }}><Icon name="account" />{tr("Google দিয়ে সাইন ইন", "Sign in with Google")}</button></div>);
   return <>
     <button className="btn" style={{ marginBottom: 10 }} onClick={() => feed.reset()}><Icon name="refresh" />{tr("রিলোড", "Reload")}</button>
     {!feed.busy && !feed.error && !feed.items.length ? <Empty icon="history" text={tr("YouTube ইতিহাস খালি", "Your YouTube history is empty")} /> : <EndlessGrid feed={feed} rows />}
   </>;
+}
+
+// ------------------------------------------------------------------ 1.0.6: the ONE place for Google sign-in (Library › YouTube account)
+export function useGoogleSignIn() {
+  const [, f] = useState(0);
+  useEffect(() => { const s = () => f((n) => n + 1); googleSignIn.subs.add(s); return () => { googleSignIn.subs.delete(s); }; }, []);
+  return googleSignIn;
+}
+function AccountCard({ importing, onImport }: { importing: string | null; onImport: () => void }) {
+  const lib = useStore(library); const g = useGoogleSignIn();
+  const signIn = async () => { const c = await startGoogleSignIn(); if (c) toast(tr("সাইন ইন হয়েছে", "Signed in")); };
+  return (
+    <div className="acct glass">
+      <div className="acct-ic"><Icon name="account" size={26} /></div>
+      <div className="grow">
+        <div className="t">{tr("YouTube অ্যাকাউন্ট", "YouTube account")}</div>
+        <div className="s">{lib.ytSignedIn
+          ? tr("Google দিয়ে সাইন ইন করা আছে — সাবস্ক্রিপশন ইমপোর্ট, YouTube ইতিহাস, আপনার সুপারিশ আর কমেন্ট করা চালু।", "Signed in with Google — subscription import, YouTube history, your recommendations and commenting are on.")
+            + (lib.lastYtSync ? " " + tr(`শেষ ইমপোর্ট: ${new Date(lib.lastYtSync).toLocaleDateString()}`, `Last import: ${new Date(lib.lastYtSync).toLocaleDateString()}`) : "")
+          : g.busy ? tr("নতুন উইন্ডোতে আপনার Google অ্যাকাউন্টে সাইন ইন করুন…", "Sign in to your Google account in the new window…")
+          : tr("সাবস্ক্রিপশন ইমপোর্ট, YouTube ইতিহাস ও সুপারিশ আর কমেন্ট করার জন্য Google দিয়ে সাইন ইন করুন। ছাড়াও সব ভিডিও দেখা যায়।", "Sign in with Google to import your subscriptions, see your YouTube history and recommendations, and comment. Everything else works without it.")}</div>
+      </div>
+      <div className="acct-btns">
+        {lib.ytSignedIn ? <>
+          <button className="btn primary" disabled={!!importing} onClick={onImport}><Icon name="import" />{importing ?? tr("সাবস্ক্রিপশন ইমপোর্ট", "Import subscriptions")}</button>
+          <button className="btn" onClick={async () => { await signOutOfYouTube(); toast(tr("সাইন আউট হয়েছে", "Signed out")); }}><Icon name="close" />{tr("Google থেকে সাইন আউট", "Sign out of Google")}</button>
+        </> : <button className="btn primary" onClick={signIn}><Icon name="account" />{g.busy ? tr("সাইন ইন হচ্ছে…", "Signing in…") : tr("Google দিয়ে সাইন ইন", "Sign in with Google")}</button>}
+      </div>
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------ Library (history, favourites, playlists, downloads, channels, import)
@@ -252,7 +282,7 @@ export function LibraryScreen() {
       catch (e) {
         if (!(e instanceof NotSignedIn)) throw e;
         setImporting(tr("নতুন উইন্ডোতে Google অ্যাকাউন্টে সাইন ইন করুন…", "Sign in to your Google account in the new window…"));
-        const c = await signInToYouTube(); if (!c) { setImporting(null); return; }
+        const c = await startGoogleSignIn(); if (!c) { setImporting(null); return; }
         cookie = c; list = await fetchSubscriptions(cookie, (n) => setImporting(tr(`${num(n)}টি চ্যানেল পাওয়া গেছে…`, `${n} channels found…`)));
       }
       const have = new Set(library.value.subscriptions.map((c) => c.id));
@@ -266,14 +296,13 @@ export function LibraryScreen() {
   const T = (id: typeof tab, bn: string, en: string, n: number) => <button className={`chip${tab === id ? " on" : ""}`} onClick={() => setTab(id)}>{tr(bn, en)} · {num(n)}</button>;
   return (
     <div className="scroll">
+      <AccountCard importing={importing} onImport={doImport} />
       <div className="tabs">
         {T("downloads", "ডাউনলোড", "Downloads", lib.downloads.length)}
         {T("history", "ইতিহাস", "History", lib.history.length)}
         {T("favorites", "পছন্দের", "Favourites", lib.favorites.length)}
         {T("playlists", "প্লেলিস্ট", "Playlists", lib.playlists.length)}
         {T("channels", "চ্যানেল", "Channels", lib.subscriptions.length)}
-        <span className="grow" />
-        <button className="btn primary" disabled={!!importing} onClick={doImport}><Icon name="import" />{importing ?? tr("YouTube থেকে ইমপোর্ট", "Import from YouTube")}</button>
       </div>
       {tab === "downloads" && (lib.downloads.length ? <div className="row-list">{lib.downloads.map((d) => (
         <div key={d.key} className="row dl-row" onClick={() => d.state === "done" && d.path ? openPath(d.path) : undefined}>

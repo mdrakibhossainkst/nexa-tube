@@ -51,6 +51,11 @@ fn cancels() -> &'static Mutex<HashMap<String, Arc<AtomicBool>>> {
     C.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// Number of downloads running right now (1.0.6: "Clear cache" leaves their parts alone).
+pub fn active() -> usize {
+    cancels().lock().map(|m| m.len()).unwrap_or(0)
+}
+
 pub fn cancel(key: &str) {
     if let Some(c) = cancels().lock().unwrap().get(key) {
         c.store(true, Ordering::SeqCst);

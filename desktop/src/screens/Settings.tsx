@@ -5,12 +5,12 @@ import { tr, num } from "../lib/i18n";
 import { library, settings, useStore } from "../lib/store";
 import { locale } from "../lib/innertube";
 import { appInfo, AppInfo, call, on, openExternal, openPath } from "../lib/bridge";
-import { latestRelease, newer, Release, signInToYouTube, signOutOfYouTube } from "../lib/services";
-import logo from "../assets/nexatube_logo.png";
-import devPhoto from "../assets/developer_photo.png";
-import bkash from "../assets/donate_bkash.png";
-import nagad from "../assets/donate_nagad.png";
-import rocket from "../assets/donate_rocket.png";
+import { latestRelease, newer, Release, UpdateCheckError } from "../lib/services";
+import logo from "../assets/nexatube_logo.webp";
+import devPhoto from "../assets/developer_photo.webp";
+import bkash from "../assets/donate_bkash.webp";
+import nagad from "../assets/donate_nagad.webp";
+import rocket from "../assets/donate_rocket.webp";
 
 export const WEBSITE_URL = "https://nexatube.pages.dev/";
 export const ISSUES_URL = "https://github.com/mdrakibhossainkst/nexa-tube/issues";
@@ -30,20 +30,37 @@ function Row({ icon, title, sub, onClick, right }: { icon: string; title: string
 const Switch = ({ on }: { on: boolean }) => <span className={`switch${on ? " on" : ""}`} />;
 
 // ------------------------------------------------------------------ update state (shared with the popup)
-export const updateState = { checking: false, latest: null as Release | null, error: null as string | null, progress: -1, phase: "" };
+export const updateState = { checking: false, latest: null as Release | null, error: null as string | null, errorKind: null as string | null, lastCheck: 0, progress: -1, phase: "" };
 const updSubs = new Set<() => void>();
 const updEmit = () => updSubs.forEach((f) => f());
 function useUpdate() { const [, f] = useState(0); useEffect(() => { const s = () => f((n) => n + 1); updSubs.add(s); return () => { updSubs.delete(s); }; }, []); return updateState; }
 
+/** 1.0.6: the real reason, not always "no internet". */
+export function updateErrorText(u: typeof updateState): string {
+  const d = u.error ? ` (${u.error})` : "";
+  switch (u.errorKind) {
+    case "offline": return tr("এই কম্পিউটার এখন ইন্টারনেটে যুক্ত নেই", "This computer is offline right now");
+    case "unreachable": return tr("আপডেট সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট বা ফায়ারওয়াল দেখুন", "Could not reach the update server — check the internet or a firewall") + d;
+    case "server": return tr("আপডেট সার্ভার এখন উত্তর দিচ্ছে না, একটু পরে নিজেই আবার দেখবে", "The update server is not answering right now; NexaTube will try again by itself") + d;
+    default: return tr("আপডেটের তথ্য পড়া যায়নি, একটু পরে নিজেই আবার দেখবে", "The update information could not be read; NexaTube will try again by itself") + d;
+  }
+}
+
 export async function checkUpdate(): Promise<Release | null> {
   if (updateState.checking) return updateState.latest;
-  updateState.checking = true; updateState.error = null; updEmit();
-  // 1.0.4: retried a few times so a slow network at start-up does not hide the update popup
-  for (let i = 0; i < 3; i++) {
-    try { updateState.latest = await latestRelease(); updateState.error = null; break; }
-    catch (e: any) { updateState.error = e?.message ?? "Error"; await new Promise((r) => setTimeout(r, 4000 * (i + 1))); }
+  updateState.checking = true; updateState.error = null; updateState.errorKind = null; updEmit();
+  // 1.0.6: several sources (website copy, GitHub) and retries with growing pauses (3 s, 8 s, 20 s);
+  // offline = wait for the "online" event instead of retrying
+  const waits = [3000, 8000, 20000];
+  for (let i = 0; i <= waits.length; i++) {
+    try { updateState.latest = await latestRelease(); updateState.error = null; updateState.errorKind = null; break; }
+    catch (e: any) {
+      updateState.error = String(e?.message ?? "Error"); updateState.errorKind = e instanceof UpdateCheckError ? e.kind : "invalid";
+      if (updateState.errorKind === "offline" || i === waits.length) break;
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
   }
-  updateState.checking = false; updEmit();
+  updateState.lastCheck = Date.now(); updateState.checking = false; updEmit();
   return updateState.latest;
 }
 
@@ -100,11 +117,13 @@ export function UpdatePopup() {
   const setClosed = (_: boolean) => setClosed0(u.latest?.version ?? null);
   useEffect(() => {
     // 1.0.4: also checks while the app stays open (every 45 minutes and when the window comes back to the front)
-    let last = Date.now();
-    const again = () => { if (Date.now() - last > 10 * 60_000) { last = Date.now(); checkUpdate(); } };
-    const t = setInterval(() => { last = Date.now(); checkUpdate(); }, 45 * 60_000);
-    window.addEventListener("focus", again); window.addEventListener("online", () => checkUpdate());
-    return () => { clearInterval(t); window.removeEventListener("focus", again); };
+    // 1.0.6: after a failed check, coming back to the window checks again after 1 minute (else 10 minutes)
+    const again = () => { const gap = updateState.error ? 60_000 : 10 * 60_000; if (Date.now() - updateState.lastCheck > gap) checkUpdate(); };
+    const online = () => checkUpdate();
+    const t = setInterval(() => checkUpdate(), 45 * 60_000);
+    window.addEventListener("focus", again); window.addEventListener("online", online);
+    document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(t); window.removeEventListener("focus", again); window.removeEventListener("online", online); document.removeEventListener("visibilitychange", again); };
   }, []);
   const busy = u.progress >= 0;
   if (!u.latest || !info || (closed === u.latest.version && !busy) || !newer(u.latest.version, info.version)) return null;
@@ -126,13 +145,13 @@ export function UpdatePopup() {
 }
 
 const WHATS_NEW: [string, string][] = [
-  ["পুরো অ্যাপ এখন যেকোনো স্ক্রিন বা উইন্ডো সাইজে নিজে থেকে মানিয়ে নেয় — কোনো বাটন আর কেটে যায় না", "The whole app now fits any screen or window size — no button gets cut off any more"],
-  ["ওপরে বাঁ দিকে পেছনে / সামনে যাওয়ার বাটন (মাউসের সাইড বাটন, Alt+← / Alt+→ ও ⌘[ / ⌘] -ও কাজ করে)", "Back / Forward buttons at the top left (mouse side buttons, Alt+← / Alt+→ and ⌘[ / ⌘] work too)"],
-  ["অটো আপডেট: Update চাপলে 0 থেকে 100% পর্যন্ত দেখায়, তারপর অ্যাপ নিজেই বন্ধ হয়ে নতুন ভার্সনে খোলে", "Automatic updates: press Update, watch it go from 0 to 100 %, then NexaTube closes and opens again on the new version"],
-  ["অসীম ফিড: হোম, টপিক, সাবস্ক্রিপশন — নিচে স্ক্রল করলেই আরও ভিডিও আসে, কখনো শেষ হয় না", "Endless feed: Home, topics and Subscriptions keep loading more videos as you scroll — they never stop"],
-  ["আপনার YouTube অ্যাকাউন্ট: Google দিয়ে সাইন ইন থাকলে হোমে আপনার নিজস্ব সুপারিশ আর লাইব্রেরিতে YouTube ইতিহাস — সেটিংসে চালু/বন্ধ", "Your YouTube account: signed in with Google, Home shows your own recommendations and Library your YouTube history — on/off in Settings"],
-  ["Mac DMG-তে নতুন লাল ব্যাকগ্রাউন্ড এখন ঠিকমতো দেখা যায়", "The new red Mac DMG background now really shows"],
-  ["ঠিক করা হয়েছে: ভিডিও চলার সময় ছবি কালো হয়ে যেত, শব্দ চলত — এখন নিজে থেকেই একই জায়গা থেকে ছবি ফিরে আসে", "Fixed: the picture sometimes turned black while the sound went on — it now comes back by itself, at the same spot"],
+  ["ভিডিওর নিচে কমেন্ট: সেরা কমেন্ট, স্ক্রল করলেই আরও, রিপ্লাই খুলে দেখা — আর Google দিয়ে সাইন ইন থাকলে নিজে কমেন্ট ও রিপ্লাই করা", "Comments under every video: top comments, more as you scroll, open the replies — and, signed in with Google, write your own comments and replies"],
+  ["Google সাইন-ইন এখন এক জায়গায়: লাইব্রেরির \"YouTube অ্যাকাউন্ট\" কার্ড (সাইন ইন, সাবস্ক্রিপশন ইমপোর্ট, সাইন আউট)", "Google sign-in now lives in one place: the \"YouTube account\" card in Library (sign in, import subscriptions, sign out)"],
+  ["স্লিপ টাইমার: প্লেয়ারের ⚙ থেকে সময় বেছে নিন — সময় শেষ হলে ভিডিও থেমে যায়", "Sleep timer: pick a time in the player's ⚙ menu — playback pauses when the time is up"],
+  ["সেটিংস › স্টোরেজ: ক্যাশ কত জায়গা নিচ্ছে দেখুন আর এক চাপে মুছুন (সাইন-ইন ও ডাউনলোড থাকে)", "Settings › Storage: see how much space the cache takes and clear it in one click (sign-in and downloads stay)"],
+  ["আপডেট চেক আরও নির্ভরযোগ্য: ওয়েবসাইট ও GitHub দুই জায়গা থেকে দেখে, আর না পারলে আসল কারণটা দেখায়", "More reliable update check: it asks the website and GitHub, and shows the real reason when it can't check"],
+  ["Mac-এ টাইটেল বার, Finder আর DMG-র ছোট লোগো এখন পরিষ্কার দেখায়; Windows ও Linux আইকনও নতুন করে তৈরি", "The small logo in the Mac title bar, Finder and the DMG is sharp now; Windows and Linux icons were rebuilt too"],
+  ["অ্যাপ আরও হালকা: ছবিগুলো ছোট ফরম্যাটে, একটি অপ্রয়োজনীয় ফন্ট বাদ", "Lighter app: smaller pictures and one unneeded font removed"],
 ];
 export function WhatsNew() {
   const s = useStore(settings); const info = useInfo();
@@ -147,10 +166,46 @@ export function WhatsNew() {
   );
 }
 
+// ------------------------------------------------------------------ 1.0.6: Storage (cache size + Clear cache)
+const mb = (n: number) => n >= 1073741824 ? `${num((n / 1073741824).toFixed(2))} GB` : `${num((n / 1048576).toFixed(n < 10485760 ? 1 : 0))} MB`;
+function StorageGroup() {
+  const [size, setSize] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => { setErr(null); call<{ bytes: number }>("cache_info").then((r) => setSize(r.bytes)).catch((e) => { setSize(null); setErr(String(e?.message ?? e)); }); };
+  useEffect(load, []);
+  const clear = async () => {
+    setAsk(false); setBusy(true);
+    try {
+      const r = await call<{ freed: number; left: number; pendingNextStart: boolean; skippedDownloads: boolean }>("cache_clear");
+      toast(tr(`${mb(r.freed)} খালি হয়েছে`, `${mb(r.freed)} freed`)
+        + (r.pendingNextStart ? tr(" — বাকি " + mb(r.left) + " (এখন ব্যবহার হচ্ছে) অ্যাপ আবার খুললে মুছে যাবে", ` — the other ${mb(r.left)} is in use and is cleared the next time NexaTube starts`) : "")
+        + (r.skippedDownloads ? tr(" · চলমান ডাউনলোড রেখে দেওয়া হয়েছে", " · running downloads were left alone") : ""));
+    } catch (e: any) { toast(tr("ক্যাশ মোছা যায়নি: ", "Could not clear the cache: ") + (e?.message ?? e)); }
+    setBusy(false); load();
+  };
+  return <>
+    <div className="group-title">{tr("স্টোরেজ", "Storage")}</div>
+    <div className="group glass">
+      <Row icon="storage" title={tr("ক্যাশ", "Cache")}
+        sub={busy ? tr("মোছা হচ্ছে…", "Clearing…") : err ? tr("মাপা যায়নি: ", "Could not measure: ") + err : size === null ? tr("মাপা হচ্ছে…", "Measuring…")
+          : `${mb(size)} · ` + tr("থাম্বনেইল, ছবি ও ওয়েব ক্যাশ, অসম্পূর্ণ ডাউনলোডের অংশ। ডাউনলোড, সাইন-ইন, ইতিহাস ও সেটিংস থাকবে।", "Thumbnails, pictures and web cache, unfinished download parts. Downloads, sign-in, history and settings stay.")}
+        right={<span className="btn" onClick={(e) => { e.stopPropagation(); if (!busy) setAsk(true); }}><Icon name="delete" />{tr("ক্যাশ মুছুন", "Clear cache")}</span>}
+        onClick={() => load()} />
+    </div>
+    {ask && <Dialog onClose={() => setAsk(false)}>
+      <h2>{tr("ক্যাশ মুছবেন?", "Clear the cache?")}</h2>
+      <p>{tr("সেভ করা থাম্বনেইল, ছবি ও ওয়েব ক্যাশ মুছে যাবে (পরে দরকার হলে আবার নামবে)। আপনার ডাউনলোড, Google সাইন-ইন, ইতিহাস, প্লেলিস্ট ও সেটিংস যেমন আছে থাকবে।",
+        "Saved thumbnails, pictures and web cache are removed (they are fetched again when needed). Your downloads, Google sign-in, history, playlists and settings stay as they are.")}</p>
+      <div className="btns"><button className="btn" onClick={() => setAsk(false)}>{tr("বাতিল", "Cancel")}</button><button className="btn primary" onClick={clear}><Icon name="delete" />{tr("মুছুন", "Clear")}</button></div>
+    </Dialog>}
+  </>;
+}
+
 // ------------------------------------------------------------------ Settings
 export function SettingsScreen() {
   const s = useStore(settings); const lib = useStore(library); const info = useInfo(); const u = useUpdate();
-  const [signing, setSigning] = useState(false);
   const set = (p: Partial<typeof s>) => settings.set((x) => ({ ...x, ...p }));
   const upToDate = u.latest && info && !newer(u.latest.version, info.version);
   return (
@@ -174,17 +229,17 @@ export function SettingsScreen() {
       <div className="group-title">{tr("YouTube অ্যাকাউন্ট", "YouTube account")}</div>
       <div className="group glass">
         <Row icon="account" title={tr("আমার YouTube অ্যাকাউন্ট ব্যবহার করুন (ইতিহাস ও সুপারিশ)", "Use my YouTube account (history & recommendations)")}
-          sub={lib.ytSignedIn ? tr("চালু থাকলে হোমে আপনার অ্যাকাউন্টের সুপারিশ আর লাইব্রেরিতে YouTube ইতিহাস দেখাবে। বন্ধ করলে সাধারণ ফিড।", "When on, Home shows your account's recommendations and Library shows your YouTube history. Off = the normal feed.") : tr("প্রথমে Google দিয়ে সাইন ইন করুন", "Sign in with Google first")}
+          sub={lib.ytSignedIn
+            ? tr("চালু থাকলে হোমে আপনার অ্যাকাউন্টের সুপারিশ আর লাইব্রেরিতে YouTube ইতিহাস দেখাবে। সাইন ইন / সাইন আউট: লাইব্রেরি।", "When on, Home shows your account's recommendations and Library your YouTube history. Sign in / sign out: Library.")
+            : tr("লাইব্রেরি থেকে Google দিয়ে সাইন ইন করুন", "Sign in with Google from Library")}
           onClick={() => set({ useAccount: !s.useAccount })} right={<Switch on={s.useAccount} />} />
-        {lib.ytSignedIn
-          ? <Row icon="close" title={tr("Google থেকে সাইন আউট", "Sign out of Google")} sub={tr("সাইন আউট করলে সাধারণ জনপ্রিয় ফিড দেখাবে", "Signed out = the normal popular feed")} onClick={async () => { await signOutOfYouTube(); toast(tr("সাইন আউট হয়েছে", "Signed out")); }} />
-          : <Row icon="account" title={signing ? tr("নতুন উইন্ডোতে সাইন ইন করুন…", "Sign in in the new window…") : tr("Google দিয়ে সাইন ইন", "Sign in with Google")} onClick={async () => { if (signing) return; setSigning(true); try { const c = await signInToYouTube(); if (c) toast(tr("সাইন ইন হয়েছে", "Signed in")); } finally { setSigning(false); } }} />}
       </div>
       <div className="group-title">{tr("ডাউনলোড", "Downloads")}</div>
       <div className="group glass">
         <Row icon="folder" title={tr("ভিডিও ফোল্ডার", "Videos folder")} sub={info?.videosDir} onClick={() => info && call("ensure_dir", { path: info.videosDir }).then(() => openPath(info.videosDir))} />
         <Row icon="folder" title={tr("মিউজিক ফোল্ডার (MP3/M4A)", "Music folder (MP3/M4A)")} sub={info?.musicDir} onClick={() => info && call("ensure_dir", { path: info.musicDir }).then(() => openPath(info.musicDir))} />
       </div>
+      <StorageGroup />
       <div className="group-title">{tr("প্রাইভেসি", "Privacy")}</div>
       <div className="group glass">
         <Row icon="chart" title={tr("বেনামি ব্যবহার গণনা", "Anonymous usage count")} sub={tr("দিনে একবার: র‍্যান্ডম আইডি, ভার্সন, সিস্টেম, ভাষা। কোনো নাম বা ইতিহাস নয়।", "Once a day: random id, version, system, language. No name, no history.")} onClick={() => set({ usageStats: !s.usageStats })} right={<Switch on={s.usageStats} />} />
@@ -194,7 +249,7 @@ export function SettingsScreen() {
       <div className="group-title">{tr("আপডেট", "Updates")}</div>
       <div className="group glass">
         <Row icon="update" title={tr("বর্তমান ভার্সন", "Current version") + ` ${num(info?.version ?? "")}`}
-          sub={u.progress >= 0 ? phaseText(u) : u.checking ? tr("খোঁজা হচ্ছে…", "Checking…") : u.error ? tr("দেখা যায়নি: ", "Could not check: ") + u.error : upToDate ? tr("আপনার কাছে সর্বশেষ ভার্সন আছে", "You have the latest version") : u.latest ? tr(`নতুন ভার্সন ${num(u.latest.version)} পাওয়া যাচ্ছে`, `New version ${u.latest.version} available`) : ""}
+          sub={u.progress >= 0 ? phaseText(u) : u.checking ? tr("খোঁজা হচ্ছে…", "Checking…") : u.error ? updateErrorText(u) : upToDate ? tr("আপনার কাছে সর্বশেষ ভার্সন আছে", "You have the latest version") : u.latest ? tr(`নতুন ভার্সন ${num(u.latest.version)} পাওয়া যাচ্ছে`, `New version ${u.latest.version} available`) : ""}
           right={u.latest && info && newer(u.latest.version, info.version)
             ? <span className="btn primary" onClick={(e) => { e.stopPropagation(); installUpdate(u.latest!); }}>{tr("আপডেট", "Update")}</span>
             : <span className="btn" onClick={(e) => { e.stopPropagation(); checkUpdate(); }}>{tr("চেক করুন", "Check")}</span>} />

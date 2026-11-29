@@ -5,6 +5,7 @@
 //! and app updates (1.0.5: signed in-app updates with automatic restart).
 
 mod awake;
+mod cache;
 mod downloads;
 mod proxy;
 
@@ -189,6 +190,13 @@ async fn update_download(app: AppHandle, net: State<'_, Net>, url: String, file_
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Where the signed latest.json is read from (same list as tauri.conf.json › plugins.updater.endpoints).
+/// The website keeps a cached copy (no GitHub rate limit); GitHub's own file is the fallback.
+const UPDATE_SOURCES: [&str; 2] = [
+    "https://nexatube.pages.dev/api/latest.json",
+    "https://github.com/mdrakibhossainkst/nexa-tube/releases/latest/download/latest.json",
+];
+
 /// 1.0.5 — in-app update exactly like Nexa TG Drive: checks latest.json on the newest GitHub
 /// release (signed with NexaTube's own updater key), downloads + installs the update while the UI
 /// shows a 0→100 % progress bar ("updater-progress" events), then restarts on the new version.
@@ -207,13 +215,26 @@ async fn updater_install(app: AppHandle) -> Result<(), String> {
         }
     }
     let _reset = Reset;
-    let update = app
-        .updater()
-        .map_err(|e| format!("updater is not configured: {e}"))?
-        .check()
-        .await
-        .map_err(|e| format!("could not check for updates: {e}"))?
-        .ok_or_else(|| "No update is available.".to_string())?;
+    // 1.0.6: each update source is tried on its own (the website's cached copy first, then GitHub),
+    // so a source that answers with something else (an HTML page, a rate limit) never stops the update.
+    let mut update = None;
+    let mut errors: Vec<String> = Vec::new();
+    for src in UPDATE_SOURCES {
+        let url: url::Url = match src.parse() { Ok(u) => u, Err(e) => { errors.push(format!("{src}: {e}")); continue; } };
+        let checked = match app.updater_builder().endpoints(vec![url]) {
+            Ok(b) => match b.build() { Ok(u) => u.check().await.map_err(|e| e.to_string()), Err(e) => Err(e.to_string()) },
+            Err(e) => Err(e.to_string()),
+        };
+        match checked {
+            Ok(Some(u)) => { update = Some(u); break; }
+            Ok(None) => { errors.push(format!("{src}: no newer version")); }
+            Err(e) => { errors.push(format!("{src}: {e}")); }
+        }
+    }
+    let update = update.ok_or_else(|| {
+        if errors.iter().all(|e| e.ends_with("no newer version")) { "No update is available.".to_string() }
+        else { format!("could not check for updates: {}", errors.join(" | ")) }
+    })?;
     let version = update.version.clone();
     let done = Arc::new(AtomicU64::new(0));
     let (app_p, app_f, dl) = (app.clone(), app.clone(), done.clone());
@@ -287,6 +308,8 @@ async fn yt_login_cookies(app: AppHandle) -> Result<Option<String>, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 1.0.6: finish a "Clear cache" whose files were in use, before the web view opens them again
+    cache::finish_pending_clear("com.nexa.tube.desktop");
     let client = build_client();
     let relay_client = build_client();
     let mut builder = tauri::Builder::default();
@@ -330,7 +353,9 @@ pub fn run() {
             updater_install,
             quit,
             yt_login_open,
-            yt_login_cookies
+            yt_login_cookies,
+            cache::cache_info,
+            cache::cache_clear
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexaTube");

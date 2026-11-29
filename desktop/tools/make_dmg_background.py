@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 D = Path(__file__).resolve().parent.parent
 OUT = D / "src-tauri" / "dmg"
 FONT = D / "src" / "fonts" / "nexa_semibold.ttf"
-MARK = D / "src" / "assets" / "nexatube_mark.png"
+MARK = D / "tools" / "assets" / "nexatube_mark.png"  # 1.0.6: full-size mark kept for artwork, the app ships a small WebP
 W, H = 660, 420
 APP, APPS = (170, 200), (490, 200)
 

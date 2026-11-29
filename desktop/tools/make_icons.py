@@ -1,4 +1,4 @@
-"""Desktop icons for NexaTube from the owner's transparent logo, laid out EXACTLY like
+"""Desktop icons for NexaTube (1.0.6: standard icns slots + BMP/PNG ico) from the owner's transparent logo, laid out EXACTLY like
 Nexa TG Drive's icons: for every icon size the logo gets the same width (share of the canvas)
 and the same centre as Nexa TG Drive's logo has at that size. Background stays transparent.
 Usage: python3 make_icons.py  (writes src-tauri/icons/)"""
@@ -49,21 +49,72 @@ for name, s in pngs.items():
     render(s).save(os.path.join(OUT, name))
 render(1024).save(os.path.join(OUT, "icon-1024.png"))
 
-# ICO: same sizes as Nexa TG Drive's icon.ico (16, 24, 32, 48, 64, 256), PNG entries.
-sizes = [16, 24, 32, 48, 64, 256]
-data = [png_bytes(render(s)) for s in sizes]
-off = 6 + 16 * len(sizes)
-ico = struct.pack("<HHH", 0, 1, len(sizes))
-for s, d in zip(sizes, data):
+# 1.0.6: ICO with 16, 20, 24, 32, 40, 48, 64 as classic 32-bit BMP entries (+ AND mask) and 256 as PNG
+# (what Windows itself writes; small BMP entries are drawn correctly by every Windows version).
+def bmp_entry(im):
+    w, h = im.size
+    px = im.load()
+    xor = bytearray()
+    for y in range(h - 1, -1, -1):  # bottom-up
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            xor += bytes((b, g, r, a))
+    row = ((w + 31) // 32) * 4
+    andm = bytearray()
+    for y in range(h - 1, -1, -1):
+        bits = bytearray(row)
+        for x in range(w):
+            if px[x, y][3] == 0:
+                bits[x // 8] |= 0x80 >> (x % 8)
+        andm += bits
+    hdr = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(xor) + len(andm), 0, 0, 0, 0)
+    return hdr + bytes(xor) + bytes(andm)
+
+ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
+data = [png_bytes(render(s)) if s >= 256 else bmp_entry(render(s)) for s in ICO_SIZES]
+off = 6 + 16 * len(ICO_SIZES)
+ico = struct.pack("<HHH", 0, 1, len(ICO_SIZES))
+for s, d in zip(ICO_SIZES, data):
     ico += struct.pack("<BBBBHHII", s % 256, s % 256, 0, 0, 1, 32, len(d), off); off += len(d)
 ico += b"".join(data)
 open(os.path.join(OUT, "icon.ico"), "wb").write(ico)
 
-# ICNS: same entries as Nexa TG Drive's icon.icns (16…512 @1x and @2x), PNG data.
-types = [(b"icp4", 16), (b"ic11", 32), (b"icp5", 32), (b"ic12", 64), (b"ic07", 128), (b"ic13", 256),
-         (b"ic08", 256), (b"ic14", 512), (b"ic09", 512), (b"ic10", 1024)]
+# 1.0.6: ICNS with Apple's standard slots. 1.0.5 stored 16/32 px as PNG in icp4/icp5, which macOS
+# draws as coloured garbage in small places (title bar, Finder list, DMG volume icon). Now:
+#   is32 + s8mk (16 px RGB, RLE + 8-bit mask), il32 + l8mk (32 px), ic11 (16@2x), ic12 (32@2x),
+#   ic07 128, ic13 128@2x, ic08 256, ic14 256@2x, ic09 512, ic10 512@2x (1024) as PNG.
+def icns_rle(channel: bytes) -> bytes:
+    """Apple's PackBits variant used by is32/il32/ih32: 0..127 = n+1 literal bytes, 128..255 = n-125 repeats."""
+    out = bytearray(); i = 0; n = len(channel)
+    while i < n:
+        run = 1
+        while i + run < n and run < 130 and channel[i + run] == channel[i]:
+            run += 1
+        if run >= 3:
+            out += bytes((run + 125, channel[i])); i += run
+        else:
+            j = i; lit = bytearray()
+            while j < n and len(lit) < 128:
+                if j + 2 < n and channel[j] == channel[j + 1] == channel[j + 2]:
+                    break
+                lit.append(channel[j]); j += 1
+            out.append(len(lit) - 1); out += lit; i = j
+    return bytes(out)
+
+def rgb_and_mask(im):
+    r, g, b, a = im.split()
+    # transparent pixels get black colour (the mask hides them); colour is not premultiplied
+    rgb = b"".join(icns_rle(c.tobytes()) for c in (r, g, b))
+    return rgb, a.tobytes()
+
+def chunk(t, d):
+    return t + struct.pack(">I", len(d) + 8) + d
+
 body = b""
-for t, s in types:
-    d = png_bytes(render(s)); body += t + struct.pack(">I", len(d) + 8) + d
+for size, (ct, mt) in ((16, (b"is32", b"s8mk")), (32, (b"il32", b"l8mk"))):
+    rgb, mask = rgb_and_mask(render(size))
+    body += chunk(ct, rgb) + chunk(mt, mask)
+for t, s in [(b"ic11", 32), (b"ic12", 64), (b"ic07", 128), (b"ic13", 256), (b"ic08", 256), (b"ic14", 512), (b"ic09", 512), (b"ic10", 1024)]:
+    body += chunk(t, png_bytes(render(s)))
 open(os.path.join(OUT, "icon.icns"), "wb").write(b"icns" + struct.pack(">I", len(body) + 8) + body)
 print("icons written to", os.path.abspath(OUT))

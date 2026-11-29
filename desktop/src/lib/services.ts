@@ -53,19 +53,58 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** The newest Latest release and the installer that fits this computer. */
+/** 1.0.6: where the update information comes from — never api.github.com (60 requests per hour per
+ *  internet address; shared addresses hit that limit and 1.0.5 then said "no internet").
+ *  1) the website's cached copy of the release's latest.json, 2) GitHub's own latest.json,
+ *  3) the website's summary (/api/latest). The same list is used by the installer (Rust, signed). */
+export const UPDATE_SOURCES = [
+  "https://nexatube.pages.dev/api/latest.json",
+  `https://github.com/${REPO}/releases/latest/download/latest.json`,
+  "https://nexatube.pages.dev/api/latest",
+];
+
+/** Error with a reason the user can read ("offline", "server", "invalid"). */
+export class UpdateCheckError extends Error { constructor(msg: string, public kind: "offline" | "unreachable" | "server" | "invalid") { super(msg); } }
+
+function assetNames(ver: string) {
+  return {
+    exe: `NexaTube-${ver}-windows-x64-setup.exe`, msi: `NexaTube-${ver}-windows-x64.msi`,
+    arm: `NexaTube-${ver}-mac-arm64.dmg`, intel: `NexaTube-${ver}-mac-intel.dmg`,
+    appimage: `NexaTube-${ver}-linux-x86_64.AppImage`, deb: `NexaTube-${ver}-linux-amd64.deb`, rpm: `NexaTube-${ver}-linux-x86_64.rpm`,
+  };
+}
+
+async function fromSource(url: string): Promise<{ version: string; notes: string }> {
+  let r;
+  try { r = await http("GET", url, { "User-Agent": "NexaTube-Desktop", Accept: "application/json", "Cache-Control": "no-cache" }); }
+  catch (e: any) { throw new UpdateCheckError(String(e?.message ?? e), "unreachable"); }
+  if (r.status === 0) throw new UpdateCheckError(r.body || "no connection", "unreachable");
+  if (r.status < 200 || r.status >= 300) throw new UpdateCheckError(`HTTP ${r.status}`, "server");
+  let j: any; try { j = JSON.parse(r.body); } catch { throw new UpdateCheckError("not JSON", "invalid"); }
+  const version = String(j?.version ?? "").replace(/^v/, "");
+  if (!/^\d+\.\d+\.\d+/.test(version)) throw new UpdateCheckError("no version in the answer", "invalid");
+  if (j.released === false) throw new UpdateCheckError("not released", "invalid");
+  return { version, notes: typeof j.notes === "string" ? j.notes : "" };
+}
+
+/** The newest Latest release and the installer that fits this computer (first source that answers). */
 export async function latestRelease(): Promise<Release | null> {
-  const r = await http("GET", `https://api.github.com/repos/${REPO}/releases/latest`, { "User-Agent": "NexaTube-Desktop", Accept: "application/vnd.github+json" });
-  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
-  const j = JSON.parse(r.body); const info = await appInfo();
-  const assets: any[] = j.assets ?? [];
-  const find = (re: RegExp) => assets.find((a) => re.test(a.name));
-  let a: any;
-  // asset names made by .github/workflows/desktop.yml
-  if (info.os === "windows") a = find(/windows-x64-setup\.exe$/i) ?? find(/\.exe$/i) ?? find(/\.msi$/i);
-  else if (info.os === "macos") a = info.arch === "aarch64" ? find(/mac-arm64\.dmg$/i) : find(/mac-intel\.dmg$/i);
-  else a = info.installKind === "appimage" ? find(/\.AppImage$/i) : info.installKind === "rpm" ? find(/\.rpm$/i) : find(/\.deb$/i);
-  return { version: String(j.tag_name ?? "").replace(/^v/, ""), notes: j.body ?? "", url: j.html_url, assetName: a?.name ?? "", assetUrl: a?.browser_download_url ?? "", size: a?.size ?? 0 };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new UpdateCheckError("offline", "offline");
+  const errs: UpdateCheckError[] = [];
+  for (const url of UPDATE_SOURCES) {
+    try {
+      const { version, notes } = await fromSource(url);
+      const info = await appInfo(); const n = assetNames(version);
+      const name = info.os === "windows" ? n.exe : info.os === "macos" ? (info.arch === "aarch64" ? n.arm : n.intel)
+        : info.installKind === "appimage" ? n.appimage : info.installKind === "rpm" ? n.rpm : n.deb;
+      const base = `https://github.com/${REPO}/releases/download/v${version}/`;
+      return { version, notes: /^NexaTube \d/.test(notes.trim()) ? "" : notes, url: `https://github.com/${REPO}/releases/tag/v${version}`, assetName: name, assetUrl: base + name, size: 0 };
+    } catch (e: any) { errs.push(e instanceof UpdateCheckError ? e : new UpdateCheckError(String(e?.message ?? e), "invalid")); console.warn("[nexatube] update source failed:", url, e?.message ?? e); }
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new UpdateCheckError("offline", "offline");
+  // every source failed: "unreachable" only when none of them could be reached at all
+  const kind = errs.every((e) => e.kind === "unreachable") ? "unreachable" : errs.some((e) => e.kind === "server") ? "server" : "invalid";
+  throw new UpdateCheckError(errs.map((e) => e.message).join(" · "), kind);
 }
 
 // ------------------------------------------------------------------ usage stats (anonymous, once a day)
@@ -75,7 +114,7 @@ export async function pingStats() {
   const info = await appInfo(); if (info.installKind === "dev") return;
   try {
     const r = await http("POST", "https://nexatube-stats.nexa-tg-drive.workers.dev/stats/ping", { "Content-Type": "application/json", "User-Agent": `NexaTube/${info.version}` },
-      JSON.stringify({ install_id: s.installId, os: info.os, app_version: info.version, version_code: 9, os_version: info.osVersion.replace(/[^A-Za-z0-9 ._()-]/g, "").slice(0, 40), arch: info.arch, lang: s.language }));
+      JSON.stringify({ install_id: s.installId, os: info.os, app_version: info.version, version_code: 10, os_version: info.osVersion.replace(/[^A-Za-z0-9 ._()-]/g, "").slice(0, 40), arch: info.arch, lang: s.language }));
     if (r.status >= 200 && r.status < 300) settings.set((x) => ({ ...x, lastPingDay: today }));
   } catch { /* offline: try again next start */ }
 }
@@ -121,21 +160,30 @@ export async function fetchSubscriptions(cookie: string, onProgress: (n: number)
 }
 
 // ------------------------------------------------------------------ 1.0.5: the signed-in account's own feed
-/** One authenticated youtube.com browse request (the same session as "Import from YouTube"). */
-async function accountBrowse(cookie: string, browseId: string, continuation?: string | null): Promise<any> {
+const WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const WEB_VER = "2.20251120.01.00";
+export const signedOut = (j: any) => JSON.stringify(j?.responseContext?.serviceTrackingParams ?? []).includes('"key":"logged_in","value":"0"');
+
+/** 1.0.6: one authenticated youtube.com InnerTube request (browse / next / comment/create_comment …)
+ *  with the session of the Google sign-in (the same session as "Import subscriptions"). */
+export async function accountPost(cookie: string, endpoint: string, extra: any, referer = "https://www.youtube.com/"): Promise<any> {
   const auth = await sidAuth(cookie); if (!auth) throw new NotSignedIn();
-  const body: any = { context: { client: { clientName: "WEB", clientVersion: "2.20251120.01.00", hl: settings.value.language === "bn" ? "bn" : "en", gl: settings.value.region } } };
-  if (continuation) body.continuation = continuation; else body.browseId = browseId;
-  const ref = browseId === "FEhistory" ? "https://www.youtube.com/feed/history" : "https://www.youtube.com/";
-  const r = await http("POST", "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Content-Type": "application/json", Origin: "https://www.youtube.com", Referer: ref, "X-Origin": "https://www.youtube.com",
-    Cookie: cookie, Authorization: auth, "X-Goog-AuthUser": "0", "X-Youtube-Bootstrap-Logged-In": "true", "X-YouTube-Client-Name": "1", "X-YouTube-Client-Version": "2.20251120.01.00",
+  const body: any = { context: { client: { clientName: "WEB", clientVersion: WEB_VER, hl: settings.value.language === "bn" ? "bn" : "en", gl: settings.value.region } }, ...extra };
+  const r = await http("POST", `https://www.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`, {
+    "User-Agent": WEB_UA, "Content-Type": "application/json", Origin: "https://www.youtube.com", Referer: referer, "X-Origin": "https://www.youtube.com",
+    Cookie: cookie, Authorization: auth, "X-Goog-AuthUser": "0", "X-Youtube-Bootstrap-Logged-In": "true", "X-YouTube-Client-Name": "1", "X-YouTube-Client-Version": WEB_VER,
   }, JSON.stringify(body));
   if (r.status === 401 || r.status === 403) throw new NotSignedIn();
-  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
-  const j = JSON.parse(r.body);
-  if (!continuation && JSON.stringify(j.responseContext?.serviceTrackingParams ?? []).includes('"key":"logged_in","value":"0"')) throw new NotSignedIn();
+  let j: any = null; try { j = JSON.parse(r.body); } catch { /* not JSON */ }
+  if (r.status !== 200) throw new Error(j?.error?.message ? `${j.error.message} (HTTP ${r.status})` : `HTTP ${r.status}`);
+  return j;
+}
+
+/** One authenticated youtube.com browse request (the same session as "Import from YouTube"). */
+async function accountBrowse(cookie: string, browseId: string, continuation?: string | null): Promise<any> {
+  const ref = browseId === "FEhistory" ? "https://www.youtube.com/feed/history" : "https://www.youtube.com/";
+  const j = await accountPost(cookie, "browse", continuation ? { continuation } : { browseId }, ref);
+  if (!continuation && signedOut(j)) throw new NotSignedIn();
   return j;
 }
 
@@ -159,6 +207,17 @@ export async function accountHistory(cookie: string, continuation?: string | nul
 
 export async function signOutOfYouTube() {
   await saveCookie(""); library.set((l) => ({ ...l, ytSignedIn: false }));
+}
+
+// ------------------------------------------------------------------ 1.0.6: ONE Google sign-in (the Library "YouTube account" card)
+/** Shared state of the sign-in, so the Library card shows "Sign in in the new window…" wherever it was started. */
+export const googleSignIn = { busy: false, subs: new Set<() => void>() };
+const gsEmit = () => googleSignIn.subs.forEach((f) => f());
+/** Starts (or focuses) the Google sign-in. Resolves with the cookie, or null when the window was closed. */
+export async function startGoogleSignIn(): Promise<string | null> {
+  if (googleSignIn.busy) { call("yt_login_open").catch(() => {}); return null; }
+  googleSignIn.busy = true; gsEmit();
+  try { return await signInToYouTube(); } finally { googleSignIn.busy = false; gsEmit(); }
 }
 
 export const savedCookie = () => storeGet<string>("ytsession", "");

@@ -60,7 +60,11 @@ export function on<T>(event: string, cb: (payload: T) => void): Promise<Unlisten
 }
 
 export function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
-  if (!isTauri) return Promise.reject(new Error("desktop only"));
+  if (!isTauri) {
+    // browser preview only (screenshots): canned answers set by the preview script, e.g. window.__nexaPreview = { cache_info: {...} }
+    const m = (window as any).__nexaPreview?.[cmd];
+    return m !== undefined ? Promise.resolve(m as T) : Promise.reject(new Error("desktop only"));
+  }
   return invoke<T>(cmd, args);
 }
 
@@ -69,6 +73,6 @@ let infoCache: AppInfo | null = null;
 export async function appInfo(): Promise<AppInfo> {
   if (infoCache) return infoCache;
   infoCache = isTauri ? await invoke<AppInfo>("app_info")
-    : { version: "1.0.5", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
+    : { version: "1.0.6", os: "linux", arch: "x86_64", osVersion: "", videosDir: "~/Videos/NexaTube", musicDir: "~/Music/NexaTube", installKind: "dev" };
   return infoCache;
 }

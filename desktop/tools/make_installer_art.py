@@ -23,7 +23,7 @@ D = Path(__file__).resolve().parent.parent
 TAURI = D / "src-tauri"
 ICON = TAURI / "icons" / "icon-1024.png"
 FONT_B = D / "src" / "fonts" / "nexa_bold.ttf"
-FONT_M = D / "src" / "fonts" / "nexa_medium.ttf"
+FONT_M = D / "tools" / "assets" / "nexa_medium.ttf"  # 1.0.6: kept for the artwork only, no longer shipped in the app
 
 BG = (7, 8, 13)          # #07080D
 BG2 = (16, 12, 22)       # bottom of the gradient

@@ -1,6 +1,5 @@
 /* NexaTube desktop — Liquid Glass (same palette as the Android app's Theme.kt). */
-@font-face { font-family: "Nexa"; src: url("./fonts/nexa_regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Nexa"; src: url("./fonts/nexa_medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Nexa"; src: url("./fonts/nexa_regular.ttf") format("truetype"); font-weight: 100 500; /* 1.0.6: medium face dropped, 500 uses regular */ font-display: swap; }
 @font-face { font-family: "Nexa"; src: url("./fonts/nexa_semibold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Nexa"; src: url("./fonts/nexa_bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 
@@ -363,3 +362,61 @@ img { -webkit-user-drag: none; }
 /* 1.0.5 endless feed */
 .feed-foot { display: flex; justify-content: center; align-items: center; min-height: 64px; padding: 16px 0 28px; }
 .feed-note { display: flex; align-items: center; gap: 8px; color: var(--muted, #aaa); font-size: 13px; margin: 0 0 10px 2px; }
+
+/* ---------------------------------------------------------------- 1.0.6: comments (watch page) */
+.comments { margin-top: 22px; padding-bottom: 40px; }
+.c-top { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.c-count { font-size: 20px; font-weight: 700; }
+.c-compose { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 22px; }
+.c-input { width: 100%; resize: none; font: inherit; font-size: 14px; color: var(--on-bg); background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 8px 2px; outline: none; user-select: text; -webkit-user-select: text; }
+.c-input:focus { border-bottom: 2px solid var(--on-bg); }
+.c-compose-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.c-compose-btns .btn { height: 36px; padding: 0 16px; }
+.btn:disabled { opacity: .5; cursor: default; filter: none; }
+.c-signin { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; margin-bottom: 22px; font-size: 14px; color: var(--muted); }
+.c-signin > svg { width: 22px; height: 22px; flex-shrink: 0; }
+.c-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--surface-hi2); }
+.c-av-l { display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }
+.c-item { display: flex; gap: 14px; margin-bottom: 20px; }
+.c-item.reply { margin-bottom: 14px; }
+.c-item.reply .c-av { width: 26px; height: 26px; font-size: 12px; }
+.c-body { flex: 1; min-width: 0; }
+.c-pin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.c-pin svg { width: 13px; height: 13px; }
+.c-head { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 3px; }
+.c-head svg { width: 13px; height: 13px; color: var(--muted); }
+.c-author { font-weight: 600; }
+.c-author.creator { background: var(--surface-hi2); padding: 1px 8px; border-radius: 10px; }
+.c-time { color: var(--muted); font-size: 12px; }
+.c-text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: hidden; }
+.c-text.open { max-height: none; }
+.c-more { font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; margin-top: 2px; }
+.c-tools { display: flex; align-items: center; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.c-like, .c-heart { display: inline-flex; align-items: center; gap: 6px; }
+.c-like svg { width: 15px; height: 15px; }
+.c-heart svg { width: 14px; height: 14px; color: var(--accent); }
+.c-link { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 14px; color: var(--on-bg); }
+.c-link:hover { background: var(--surface-hi); }
+.c-repl-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 12px; border-radius: 18px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.c-repl-btn:hover { background: var(--sel1); }
+.c-repl-btn svg { width: 18px; height: 18px; }
+.c-replies { margin-top: 10px; }
+.c-empty { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; padding: 16px; border-radius: 14px; background: var(--surface-hi); }
+.c-empty svg { width: 22px; height: 22px; flex-shrink: 0; }
+.c-err { font-size: 13px; color: var(--error); }
+.c-loading { display: flex; justify-content: center; padding: 22px; }
+.c-loading .spinner { width: 34px; height: 34px; }
+.spinner.sm { width: 22px; height: 22px; border-width: 3px; margin: 8px 0; }
+
+/* ---------------------------------------------------------------- 1.0.6: Library › YouTube account card */
+.acct { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+.acct-ic { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--sel1); color: var(--accent); flex-shrink: 0; }
+.acct .grow { min-width: 240px; flex: 1; }
+.acct .t { font-weight: 700; font-size: 16px; }
+.acct .s { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.45; }
+.acct-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- 1.0.6: sleep timer chip in the player */
+.sleep-chip { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sleep-chip:hover { background: rgba(255,255,255,.26); }
+.sleep-chip svg { width: 15px; height: 15px; }

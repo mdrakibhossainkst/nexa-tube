@@ -1,11 +1,11 @@
 {
   "name": "nexatube-desktop",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node tools/check_icons.mjs && tsc --noEmit && vite build",
     "tauri": "tauri"
   },
   "dependencies": {

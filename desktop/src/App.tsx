@@ -10,7 +10,7 @@ import { tr } from "./lib/i18n";
 import { library, settings, useStore } from "./lib/store";
 import * as yt from "./lib/innertube";
 import { initDownloads, pingStats } from "./lib/services";
-import mark from "./assets/nexatube_mark.png";
+import mark from "./assets/nexatube_mark.webp";
 
 const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
 

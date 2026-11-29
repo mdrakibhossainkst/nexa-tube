@@ -1,6 +1,6 @@
 [package]
 name = "nexatube-desktop"
-version = "1.0.5"
+version = "1.0.6"
 description = "NexaTube for Windows, Mac and Linux — YouTube and YouTube Music without ads."
 authors = ["Md. Rakib Hossain"]
 edition = "2021"
