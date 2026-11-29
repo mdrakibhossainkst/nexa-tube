@@ -219,7 +219,7 @@ fun CommentsSheet(videoId: String, entry: CommentsEntry, onClose: () -> Unit) {
     LaunchedEffect(videoId, session) { if (!m.loaded || (m.session != session)) loadFirst() }
     LoadMoreOnScroll(listState) { loadMore() }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // keyboard pushes the panel up instead of covering the text box
         (LocalView.current.parent as? DialogWindowProvider)?.window?.let { w ->
             SideEffect { w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE); w.setDimAmount(0.45f) }
@@ -254,14 +254,15 @@ fun CommentsSheet(videoId: String, entry: CommentsEntry, onClose: () -> Unit) {
                                         CommentRow(c, canReply = signedIn && c.replyParams != null, onReply = { replyTo = c; postErr = null })
                                         if (c.replyCount > 0 || (rs?.items?.isNotEmpty() == true)) {
                                             val n = maxOf(c.replyCount, rs?.items?.size ?: 0)
-                                            TextButton(onClick = {
+                                            Row(Modifier.padding(start = 52.dp, bottom = 4.dp).clip(RoundedCornerShape(50)).clickable {
                                                 val o = !isOpen
                                                 m.open[c.id] = o
                                                 if (o && (rs == null || (rs.items.isEmpty() && rs.error == null))) loadReplies(c, c.repliesToken)
-                                            }, modifier = Modifier.padding(start = 58.dp)) {
-                                                Icon(if (isOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(18.dp))
+                                            }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(if (isOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(18.dp), tint = cs.primary)
                                                 Spacer(Modifier.width(4.dp))
-                                                Text(if (isOpen) tr("উত্তর লুকান", "Hide replies") else tr("${num(n)}টি উত্তর", if (n == 1) "1 reply" else "$n replies"))
+                                                Text(if (isOpen) tr("উত্তর লুকান", "Hide replies") else tr("${num(n)}টি উত্তর", if (n == 1) "1 reply" else "$n replies"),
+                                                    style = MaterialTheme.typography.labelLarge, color = cs.primary)
                                             }
                                         }
                                         if (isOpen && rs != null) Column(Modifier.padding(start = 44.dp)) {

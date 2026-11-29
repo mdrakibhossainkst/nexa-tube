@@ -239,6 +239,7 @@ for mode in ("DARK", "LIGHT"):
     for _ in range(8):
         if 'text="Clear cache"' in ui(): break
         sh("shell", "input", "swipe", "540", "1900", "540", "1100", "400"); time.sleep(1)
+    sh("shell", "input", "swipe", "540", "1500", "540", "900", "400"); time.sleep(1.5)
     note(f"{m} settings storage row = %s" % ('text="Clear cache"' in ui())); shot(f"{m}-06c-settings-storage")
     for _ in range(6):
         if re.search(r'text="About"', ui()): break
@@ -273,6 +274,8 @@ for mode in ("DARK", "LIGHT"):
     shot(f"{m}-09f-comments-sheet")
     sh("shell", "input", "swipe", "540", "1900", "540", "900", "300"); time.sleep(4); shot(f"{m}-09g-comments-scrolled")
     back(); time.sleep(1.5)
+    sh("shell", "input", "swipe", "540", "1700", "540", "1100", "300"); time.sleep(2)
+    note(f"{m} comments card after closing sheet = %s" % ('content-desc="Comments"' in ui())); shot(f"{m}-09h-comments-card")
     ms = sh("shell", "dumpsys", "media_session").decode("utf-8", "ignore")
     note(f"{m} media session states: %s" % re.findall(r"state=PlaybackState \{state=(\w+)", ms))
     back(); time.sleep(2); shot(f"{m}-10-miniplayer")
