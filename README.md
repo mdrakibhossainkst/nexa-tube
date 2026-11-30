@@ -23,7 +23,7 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
+  <img src="assets/readme/screens/v109/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
   &nbsp;
   <img src="assets/readme/screens/v107/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
 </p>
@@ -57,7 +57,7 @@
 The same layout on every screen, in dark and light — on your computer and on your phone.
 
 <p align="center">
-  <img src="assets/readme/screens/v107/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
+  <img src="assets/readme/screens/v109/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
   &nbsp;
   <img src="assets/readme/screens/v107/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
 </p>
@@ -99,21 +99,21 @@ The same layout on every screen, in dark and light — on your computer and on y
 <p align="center"><sub>Comments — also on Shorts (new in 1.0.7); on the phone the box stays above the keyboard while you type</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/account-dark-desktop.webp" width="600" alt="Account menu at the top right on a laptop: profile picture, switch account, add account, import subscriptions, sign out">
+  <img src="assets/readme/screens/v109/account-dark-desktop.webp" width="600" alt="Account menu at the top right on a laptop: profile picture, switch account, add account, import subscriptions, sign out">
   &nbsp;
   <img src="assets/readme/screens/v107/account-light-phone.webp" width="197" alt="Library on Android with the YouTube account card">
 </p>
 <p align="center"><sub>Your Google account (optional) &nbsp;·&nbsp; computer: <b>Sign in</b> at the top right, then your profile picture with Switch account, Add account, Import subscriptions and Sign out &nbsp;·&nbsp; phone: Library › YouTube account</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v108/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: Google's own page in NexaTube's sign-in window, inside the app, dark theme">
+  <img src="assets/readme/screens/v109/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: Google's own page in NexaTube's sign-in window, inside the app, dark theme">
   &nbsp;
   <img src="assets/readme/screens/v107/account-dark-phone.webp" width="197" alt="Library on Android with the YouTube account card, dark theme">
 </p>
 <p align="center">
-  <img src="assets/readme/screens/v108/signin-light-desktop.webp" width="600" alt="NexaTube's own sign-in window on a laptop, light theme">
+  <img src="assets/readme/screens/v109/signin-light-desktop.webp" width="600" alt="NexaTube's own sign-in window on a laptop, light theme">
 </p>
-<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8)</sub></p>
+<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8; on Mac fixed in 1.0.9 so the Google page really appears)</sub></p>
 
 
 <p align="center">
@@ -146,7 +146,7 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
         <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
         <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one · every Short has <b>Comments</b> and <b>Share</b> buttons</li>
-        <li>Tap <b>Home</b> or <b>Shorts</b> again while you are on it and the page refreshes (fresh feed, a new set of Shorts) — on the phone and on the computer</li>
+        <li>Tap <b>Home</b> or <b>Shorts</b> again while you are on it and the page refreshes (fresh feed, a new set of Shorts) — on the phone and on the computer (this is how you refresh; the computer app has no separate reload button)</li>
         <li><b>Comments</b> under every video: top or newest, likes, pinned and creator labels, replies — and, signed in with Google, write your own comment or reply (signed out you can read them)</li>
         <li><b>Endless feeds</b>: Home, Subs, search results and YouTube history keep loading more as you scroll — like YouTube, they never run out</li>
       </ul>
@@ -231,7 +231,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <b>Updates itself</b>
       <ul>
         <li>A pop-up every time you open the app while a newer version is out — on the phone and on the computer. The check uses the NexaTube website first (GitHub as backup) and tries again by itself, so busy servers no longer show a false "no internet"</li>
-        <li>On a computer, <b>Update</b> does everything by itself: a progress bar goes to 100 %, the new version installs, and NexaTube closes and opens again on the new version (from 1.0.5 on; signed updates)</li>
+        <li>On a computer, <b>Update</b> does everything by itself: a progress bar goes to 100 %, the new version installs, and NexaTube closes and opens again on the new version (from 1.0.5 on; signed updates) — on Windows with no installer buttons to click (from 1.0.9 on)</li>
         <li>Check and update from Library or Settings · What's New after each update</li>
       </ul>
     </td>
