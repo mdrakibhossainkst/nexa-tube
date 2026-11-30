@@ -23,9 +23,9 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
+  <img src="assets/readme/screens/v107/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
+  <img src="assets/readme/screens/v107/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
 </p>
 <p align="center"><sub>Desktop &nbsp;·&nbsp; Phone</sub></p>
 
@@ -47,7 +47,7 @@
 <table>
   <tr>
     <td width="33%" valign="top"><b>1&nbsp;&nbsp;Install</b><br><sub>Get it from the website — it picks the right file for your phone or computer.</sub></td>
-    <td width="33%" valign="top"><b>2&nbsp;&nbsp;Bring your channels</b><br><sub>In <b>Library › YouTube account</b> sign in once and tap <b>Import subscriptions</b> — or subscribe to channels inside the app.</sub></td>
+    <td width="33%" valign="top"><b>2&nbsp;&nbsp;Bring your channels</b><br><sub>Sign in once with Google — on a computer with <b>Sign in</b> at the top right, on the phone in <b>Library › YouTube account</b> — and tap <b>Import subscriptions</b>. Or subscribe to channels inside the app.</sub></td>
     <td width="33%" valign="top"><b>3&nbsp;&nbsp;Watch and listen</b><br><sub>No ads, no sign-in. Swipe down for the mini player and keep browsing.</sub></td>
   </tr>
 </table>
@@ -57,70 +57,70 @@
 The same layout on every screen, in dark and light — on your computer and on your phone.
 
 <p align="center">
-  <img src="assets/readme/screens/v106/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
+  <img src="assets/readme/screens/v107/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
+  <img src="assets/readme/screens/v107/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
 </p>
 <p align="center"><sub>Light theme</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop: big player with all controls, Up next on the right, dark theme">
+  <img src="assets/readme/screens/v107/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop: big player with all controls, Up next on the right, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/watch-dark-phone.webp" width="197" alt="NexaTube video player on Android, dark theme">
+  <img src="assets/readme/screens/v107/watch-dark-phone.webp" width="197" alt="NexaTube video player on Android, dark theme">
 </p>
 <p align="center"><sub>Watch page &nbsp;·&nbsp; Player</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop, light theme">
+  <img src="assets/readme/screens/v107/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/watch-light-phone.webp" width="197" alt="NexaTube mini player on Android while browsing">
+  <img src="assets/readme/screens/v107/watch-light-phone.webp" width="197" alt="NexaTube mini player on Android while browsing">
 </p>
 <p align="center"><sub>Watch page · light &nbsp;·&nbsp; Mini player</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
+  <img src="assets/readme/screens/v107/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
+  <img src="assets/readme/screens/v107/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
 </p>
 <p align="center"><sub>Settings</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
+  <img src="assets/readme/screens/v107/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
+  <img src="assets/readme/screens/v107/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
 </p>
 <p align="center"><sub>Settings · light</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/comments-dark-desktop.webp" width="600" alt="Comments under the video on a laptop: sort, likes, replies and a box to write your own, dark theme">
+  <img src="assets/readme/screens/v107/comments-dark-desktop.webp" width="600" alt="Comments panel beside a Short on a laptop, with Share and Comments buttons, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v106/comments-dark-phone.webp" width="197" alt="Comments sheet on Android with pinned comment, likes and replies">
+  <img src="assets/readme/screens/v107/comments-dark-phone.webp" width="197" alt="Comments sheet on Android with the write box right above the keyboard">
 </p>
-<p align="center"><sub>Comments (new in 1.0.6)</sub></p>
+<p align="center"><sub>Comments — also on Shorts (new in 1.0.7); on the phone the box stays above the keyboard while you type</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/library-light-desktop.webp" width="600" alt="Library on a laptop with the YouTube account card at the top, light theme">
+  <img src="assets/readme/screens/v107/account-dark-desktop.webp" width="600" alt="Account menu at the top right on a laptop: profile picture, switch account, add account, import subscriptions, sign out">
   &nbsp;
-  <img src="assets/readme/screens/v106/library-light-phone.webp" width="197" alt="Library on Android with the YouTube account card">
+  <img src="assets/readme/screens/v107/account-light-phone.webp" width="197" alt="Library on Android with the YouTube account card">
 </p>
-<p align="center"><sub>Library · YouTube account &nbsp;·&nbsp; sign in, import, sign out — all in one place</sub></p>
+<p align="center"><sub>Your Google account (optional) &nbsp;·&nbsp; computer: <b>Sign in</b> at the top right, then your profile picture with Switch account, Add account, Import subscriptions and Sign out &nbsp;·&nbsp; phone: Library › YouTube account</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v106/storage-dark-desktop.webp" width="600" alt="Settings › Storage on a laptop with the cache size and Clear cache">
+  <img src="assets/readme/screens/v107/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: NexaTube waits while Google opens in your own browser, with Cancel and Try the other way">
   &nbsp;
-  <img src="assets/readme/screens/v106/storage-dark-phone.webp" width="197" alt="Settings › Storage on Android with the cache size and Clear cache">
+  <img src="assets/readme/screens/v107/account-dark-phone.webp" width="197" alt="Library on Android with the YouTube account card, dark theme">
 </p>
-<p align="center"><sub>Settings › Storage</sub></p>
+<p align="center"><sub>Google sign-in on a computer opens in your own browser (new in 1.0.7)</sub></p>
 
 
 <p align="center">
-  <img src="assets/readme/screens/v106/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
+  <img src="assets/readme/screens/v107/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
   &nbsp;
-  <img src="assets/readme/screens/v106/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
+  <img src="assets/readme/screens/v107/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
   &nbsp;
-  <img src="assets/readme/screens/v106/dark-02-shorts.webp" width="197" alt="Shorts tab with the full-screen swipe player">
+  <img src="assets/readme/screens/v107/dark-02-shorts.webp" width="197" alt="Shorts with Like, Comments, Share, Save and More buttons">
   &nbsp;
-  <img src="assets/readme/screens/v106/light-05-library.webp" width="197" alt="Library with the YouTube account card, history, downloads and playlists">
+  <img src="assets/readme/screens/v107/light-05-library.webp" width="197" alt="Library with the YouTube account card, history, downloads and playlists">
 </p>
 <p align="center"><sub>Player &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Shorts &nbsp;·&nbsp; Library</sub></p>
 
@@ -142,7 +142,8 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
         <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
-        <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one</li>
+        <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one · every Short has <b>Comments</b> and <b>Share</b> buttons</li>
+        <li>Tap <b>Home</b> or <b>Shorts</b> again while you are on it and the page refreshes (fresh feed, a new set of Shorts) — on the phone and on the computer</li>
         <li><b>Comments</b> under every video: top or newest, likes, pinned and creator labels, replies — and, signed in with Google, write your own comment or reply (signed out you can read them)</li>
         <li><b>Endless feeds</b>: Home, Subs, search results and YouTube history keep loading more as you scroll — like YouTube, they never run out</li>
       </ul>
@@ -174,8 +175,10 @@ The same layout on every screen, in dark and light — on your computer and on y
       <img src="assets/readme/icons/subs.svg" width="36" alt=""><br>
       <b>Your channels, no account</b>
       <ul>
-        <li><b>Library › YouTube account</b> — sign in once with Gmail / Google, tap <b>Import subscriptions</b>, and your subscribed channels come in</li>
-        <li>Stays signed in on your phone, so new subscriptions come in by themselves · <b>Sign out of Google</b> in the same Library card any time</li>
+        <li>Sign in once with Gmail / Google, tap <b>Import subscriptions</b>, and your subscribed channels come in — on a computer with the <b>Sign in</b> button at the top right, on the phone in <b>Library › YouTube account</b></li>
+        <li>After sign-in your <b>profile picture</b> shows there; tap it for <b>Switch account</b>, <b>Add account</b> and <b>Sign out</b> — several Google accounts can be saved</li>
+        <li>On a computer the sign-in opens in your own Chrome, Edge or Brave (Google allows it there) and the window closes by itself when you are done</li>
+        <li>Stays signed in, so new subscriptions come in by themselves</li>
         <li>New videos from your channels in the Subs tab</li>
         <li>History, liked videos and your own playlists</li>
         <li><b>Optional: use your YouTube account</b> — once you are signed in, Home shows the videos YouTube recommends for you and Library › <b>YouTube history</b> shows what you watched on YouTube. One switch in Settings › YouTube account turns it on or off (off = the normal on-device feed). Watching in NexaTube is not added to your YouTube history</li>
@@ -281,7 +284,7 @@ No iPhone version.
 1. Open <a href="https://nexatube.pages.dev/">nexatube.pages.dev</a> on your phone and tap <b>Download for Android</b>.
 2. Open the downloaded file. If Android asks, allow <b>Install unknown apps</b> for your browser once.
 3. If Play Protect shows a warning, tap <b>More details › Install anyway</b>.
-4. Open NexaTube. To bring your subscriptions, go to <b>Library › YouTube account</b>, sign in with Google and tap <b>Import subscriptions</b> — or just start watching.
+4. Open NexaTube. To bring your subscriptions, go to <b>Library › YouTube account</b>, sign in with Google and tap <b>Import subscriptions</b> — or just start watching. (On a computer: <b>Sign in</b> at the top right.)
 
 **Windows**
 
@@ -312,7 +315,7 @@ Updating later? NexaTube tells you inside the app when a new version is out. Or 
 
 <details>
 <summary><b>Do I need a Google account?</b></summary>
-<br>No. You only sign in if you choose to — in <b>Library › YouTube account</b>, once, with Gmail / Google, on Google’s own page inside the app (NexaTube never sees your password). The sign-in stays only on your device and is used to import your subscriptions, show your YouTube recommendations and history (if that switch is on) and post comments you write; <b>Sign out of Google</b> in the same card removes it. Nothing is sent to us.
+<br>No. You only sign in if you choose to — once, with Gmail / Google, on Google’s own page (NexaTube never sees your password): on the phone in <b>Library › YouTube account</b>, on a computer with <b>Sign in</b> at the top right, which opens Google in your own Chrome, Edge or Brave. The sign-in stays only on your device and is used to import your subscriptions, show your YouTube recommendations and history (if that switch is on) and post comments you write; <b>Sign out</b> in the account menu (tap your profile picture) removes it. Nothing is sent to us.
 </details>
 
 <details>
@@ -347,7 +350,7 @@ NexaTube is free, with no ads — and it always will be. If it helps you, a smal
 ## Privacy
 
 - No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your device.
-- Importing subscriptions runs entirely on your device; the Google sign-in stays only on your device (so new subscriptions sync, and you can comment) until you tap Sign out of Google in Library.
+- Importing subscriptions runs entirely on your device; the Google sign-in stays only on your device (so new subscriptions sync, and you can comment) until you tap Sign out in the account menu.
 - No outside services for dislike counts or alternative titles any more — 1.0.6 removed Return YouTube Dislike and DeArrow, so opening a video no longer contacts those outside servers.
 - The app sends one anonymous daily count (app version, system version — Android, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
