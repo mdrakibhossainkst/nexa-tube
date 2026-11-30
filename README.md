@@ -113,7 +113,7 @@ The same layout on every screen, in dark and light — on your computer and on y
 <p align="center">
   <img src="assets/readme/screens/v109/signin-light-desktop.webp" width="600" alt="NexaTube's own sign-in window on a laptop, light theme">
 </p>
-<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8; on Mac fixed in 1.0.9 so the Google page really appears)</sub></p>
+<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8). On Mac, from 1.0.10, Google's page opens right inside the NexaTube window itself — also with a second monitor connected or in full screen — and closes by itself once you are signed in, showing your profile picture</sub></p>
 
 
 <p align="center">
@@ -180,7 +180,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <ul>
         <li>Sign in once with Gmail / Google, tap <b>Import subscriptions</b>, and your subscribed channels come in — on a computer with the <b>Sign in</b> button at the top right, on the phone in <b>Library › YouTube account</b></li>
         <li>After sign-in your <b>profile picture</b> shows there; tap it for <b>Switch account</b>, <b>Add account</b> and <b>Sign out</b> — several Google accounts can be saved</li>
-        <li>On a computer the sign-in happens inside NexaTube's own sign-in window, like on the phone — no browser opens — and the window closes by itself when you are done</li>
+        <li>On a computer the sign-in happens inside NexaTube, like on the phone — no browser opens — and it closes by itself when you are done, showing your profile picture (on Mac, from 1.0.10, Google's page sits right inside the NexaTube window, on whichever monitor NexaTube is on)</li>
         <li>Stays signed in, so new subscriptions come in by themselves</li>
         <li>New videos from your channels in the Subs tab</li>
         <li>History, liked videos and your own playlists</li>
