@@ -106,11 +106,14 @@ The same layout on every screen, in dark and light — on your computer and on y
 <p align="center"><sub>Your Google account (optional) &nbsp;·&nbsp; computer: <b>Sign in</b> at the top right, then your profile picture with Switch account, Add account, Import subscriptions and Sign out &nbsp;·&nbsp; phone: Library › YouTube account</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: NexaTube waits while Google opens in your own browser, with Cancel and Try the other way">
+  <img src="assets/readme/screens/v108/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: Google's own page in NexaTube's sign-in window, inside the app, dark theme">
   &nbsp;
   <img src="assets/readme/screens/v107/account-dark-phone.webp" width="197" alt="Library on Android with the YouTube account card, dark theme">
 </p>
-<p align="center"><sub>Google sign-in on a computer opens in your own browser (new in 1.0.7)</sub></p>
+<p align="center">
+  <img src="assets/readme/screens/v108/signin-light-desktop.webp" width="600" alt="NexaTube's own sign-in window on a laptop, light theme">
+</p>
+<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8)</sub></p>
 
 
 <p align="center">
@@ -177,7 +180,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <ul>
         <li>Sign in once with Gmail / Google, tap <b>Import subscriptions</b>, and your subscribed channels come in — on a computer with the <b>Sign in</b> button at the top right, on the phone in <b>Library › YouTube account</b></li>
         <li>After sign-in your <b>profile picture</b> shows there; tap it for <b>Switch account</b>, <b>Add account</b> and <b>Sign out</b> — several Google accounts can be saved</li>
-        <li>On a computer the sign-in opens in your own Chrome, Edge or Brave (Google allows it there) and the window closes by itself when you are done</li>
+        <li>On a computer the sign-in happens inside NexaTube's own sign-in window, like on the phone — no browser opens — and the window closes by itself when you are done</li>
         <li>Stays signed in, so new subscriptions come in by themselves</li>
         <li>New videos from your channels in the Subs tab</li>
         <li>History, liked videos and your own playlists</li>
@@ -315,7 +318,7 @@ Updating later? NexaTube tells you inside the app when a new version is out. Or 
 
 <details>
 <summary><b>Do I need a Google account?</b></summary>
-<br>No. You only sign in if you choose to — once, with Gmail / Google, on Google’s own page (NexaTube never sees your password): on the phone in <b>Library › YouTube account</b>, on a computer with <b>Sign in</b> at the top right, which opens Google in your own Chrome, Edge or Brave. The sign-in stays only on your device and is used to import your subscriptions, show your YouTube recommendations and history (if that switch is on) and post comments you write; <b>Sign out</b> in the account menu (tap your profile picture) removes it. Nothing is sent to us.
+<br>No. You only sign in if you choose to — once, with Gmail / Google, on Google’s own page (NexaTube never sees your password): on the phone in <b>Library › YouTube account</b>, on a computer with <b>Sign in</b> at the top right, which opens Google's page in NexaTube's own sign-in window (no browser opens). The sign-in stays only on your device and is used to import your subscriptions, show your YouTube recommendations and history (if that switch is on) and post comments you write; <b>Sign out</b> in the account menu (tap your profile picture) removes it. Nothing is sent to us.
 </details>
 
 <details>
