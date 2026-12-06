@@ -169,7 +169,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <b>Mini player and background play</b>
       <ul>
         <li>Swipe the player down — the video keeps playing in a small floating window in the corner, like the YouTube app</li>
-        <li>× to close, play/pause, thin red progress line; drag it to either corner, tap to open it again</li>
+        <li>× to close, play/pause, thin red progress line; drag it anywhere on the screen — it stays where you leave it (new in 2.0.0) — tap to open it again</li>
         <li>Keeps playing when you leave the app or lock the screen, with a media notification and lock-screen controls (picture, title, play/pause, next, previous)</li>
         <li>Audio-only mode to save data</li>
       </ul>
@@ -261,7 +261,7 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>Fits any screen: the whole window adjusts itself to your display size and resolution — nothing is cut off, from small laptops to 4K monitors</li>
         <li>Mac: the installer window shows the NexaTube design — drag NexaTube onto Applications</li>
         <li>Its own fonts — Roboto (the YouTube typeface) on the computer, Noto Sans Bengali for Bengali — so it looks the same everywhere</li>
-        <li>Sharp NexaTube icon at every size — Dock, Finder, the Mac installer window, taskbar and Start menu — on a computer the app icon now has a rounded black background, like on the phone (new in 1.0.11)</li>
+        <li>Sharp NexaTube icon at every size — Dock, Finder, the Mac installer window, taskbar and Start menu — on a computer the app icon is just the NexaTube logo, with no background behind it (2.0.0)</li>
         <li>Light: the phone app is about 1 MB smaller and every computer installer about 0.65 MB smaller than 1.0.5</li>
       </ul>
     </td>
