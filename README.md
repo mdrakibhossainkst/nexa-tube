@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/github/v/release/mdrakibhossainkst/nexa-tube?style=flat-square&label=Latest&color=FF2D2D&labelColor=09090E" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-FF2D2D?style=flat-square&labelColor=09090E" alt="Android, Windows, macOS and Linux">
+  <img src="https://img.shields.io/badge/Platform-Android%20%C2%B7%20iPhone%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-FF2D2D?style=flat-square&labelColor=09090E" alt="Android, iPhone, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/Ads-None-FF2D2D?style=flat-square&labelColor=09090E" alt="No ads">
   <img src="https://img.shields.io/badge/Login-Not%20needed-FF2D2D?style=flat-square&labelColor=09090E" alt="No login">
   <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF2D2D?style=flat-square&labelColor=09090E" alt="Website"></a>
@@ -31,7 +31,7 @@
 
 <br>
 
-**NexaTube** is a clean, fast YouTube and YouTube Music app for Android, Windows, Mac and Linux. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your device.
+**NexaTube** is a clean, fast YouTube and YouTube Music app for Android, iPhone, Windows, Mac and Linux. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your device.
 
 <table>
   <tr>
@@ -126,6 +126,17 @@ The same layout on every screen, in dark and light — on your computer and on y
   <img src="assets/readme/screens/v107/light-05-library.webp" width="197" alt="Library with the YouTube account card, history, downloads and playlists">
 </p>
 <p align="center"><sub>Player &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Shorts &nbsp;·&nbsp; Library</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/ios-home-dark-phone.webp" width="180" alt="NexaTube on iPhone: Home with the bottom tab bar, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/ios-home-light-phone.webp" width="180" alt="NexaTube on iPhone: Home, light theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/ios-channel-dark-phone.webp" width="180" alt="NexaTube on iPhone: channel page with Videos, Shorts and Playlists tabs">
+  &nbsp;
+  <img src="assets/readme/screens/v111/ios-watch-light-phone.webp" width="180" alt="NexaTube on iPhone: watch page with the player, light theme">
+</p>
+<p align="center"><sub>New in 1.0.11: NexaTube on iPhone &nbsp;·&nbsp; Home (dark and light) &nbsp;·&nbsp; channel tabs &nbsp;·&nbsp; watch page &nbsp;·&nbsp; screenshots from the iOS simulator</sub></p>
 
 ## Features
 
@@ -241,7 +252,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <ul>
         <li>Dark and light themes, five accent colours</li>
         <li>English interface with a Bengali option</li>
-        <li>On Android phones and on Windows, Mac and Linux computers</li>
+        <li>On Android phones, iPhones (new in 1.0.11) and on Windows, Mac and Linux computers</li>
         <li>On a computer it is laid out like the YouTube website: search on top, a slim side menu (☰ opens the full one), a video grid and a watch page with <b>Up next</b> beside the player</li>
         <li><b>Back</b> and <b>Forward</b> buttons at the top left (also the mouse side buttons, Alt+← / Alt+→, or ⌘[ / ⌘] on a Mac)</li>
         <li>Fits any screen: the whole window adjusts itself to your display size and resolution — nothing is cut off, from small laptops to 4K monitors</li>
@@ -266,6 +277,8 @@ The same layout on every screen, in dark and light — on your computer and on y
   <a href="https://nexatube.pages.dev/download/mac-intel"><img src="https://img.shields.io/badge/Mac-Intel-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac with Intel"></a>
   &nbsp;
   <a href="https://nexatube.pages.dev/download/linux-appimage"><img src="https://img.shields.io/badge/Linux-AppImage-FF2D2D?style=for-the-badge&logo=linux&logoColor=white&labelColor=09090E" alt="Download for Linux"></a>
+  &nbsp;
+  <a href="https://nexatube.pages.dev/download/ios"><img src="https://img.shields.io/badge/iPhone-IPA-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for iPhone"></a>
 </p>
 
 <p align="center"><sub>Every link always gives the newest version · also on the <a href="https://nexatube.pages.dev/">website</a> and the <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">latest release</a></sub></p>
@@ -277,8 +290,7 @@ The same layout on every screen, in dark and light — on your computer and on y
 | Mac · Apple Silicon | `mac-arm64.dmg` | Any M-series Mac (M1 and newer) |
 | Mac · Intel | `mac-intel.dmg` | Macs with an Intel processor |
 | Linux | `.AppImage`, `.deb` or `.rpm` | 64-bit Linux |
-
-No iPhone version.
+| iPhone | `-ios.ipa` | iOS 15 or newer · installed with TrollStore or SideStore (not in the App Store) |
 
 ## Get started
 
@@ -307,6 +319,16 @@ No iPhone version.
 - Ubuntu / Debian: <code>sudo apt install ./NexaTube-*.deb</code>
 - Fedora / openSUSE: <code>sudo dnf install ./NexaTube-*.rpm</code>
 
+**iPhone** (new in 1.0.11 — not in the App Store; check your version in <b>Settings › General › About</b>)
+
+1. Download the <code>.ipa</code>: <a href="https://nexatube.pages.dev/download/ios">nexatube.pages.dev/download/ios</a>.
+2. **iOS 15.0 – 16.6.1 or 17.0 → TrollStore (best).** Open the <code>.ipa</code> with TrollStore and tap <b>Install</b>. It stays installed for good — no Apple ID, no computer, no re-signing.
+3. **iOS 16.7 / 17.0.1 or newer → SideStore (free).** Set up SideStore once with a computer (official guide on sidestore.io), turn on <b>LocalDevVPN</b> so it refreshes apps by itself, then tap <b>+</b> in SideStore and pick the NexaTube <code>.ipa</code>.
+4. **Simple fallback → Sideloadly** on a Windows PC or Mac: connect the iPhone, drag in the <code>.ipa</code>, enter your Apple ID, click <b>Start</b>, then trust your Apple ID in <b>Settings › General › VPN &amp; Device Management</b>.
+5. iOS 16 or newer: switch on <b>Settings › Privacy &amp; Security › Developer Mode</b> once.
+
+With a free Apple ID (SideStore, Sideloadly) the app must be re-signed every **7 days** — SideStore does it in the background; with Sideloadly, plug in and click Start again. On iPhone NexaTube can't update itself: it tells you when a new version is out and opens the website, and you install the new <code>.ipa</code> over the old one.
+
 Updating later? NexaTube tells you inside the app when a new version is out. Or install the new file over the old one — your library stays.
 
 ## FAQ
@@ -323,7 +345,7 @@ Updating later? NexaTube tells you inside the app when a new version is out. Or 
 
 <details>
 <summary><b>Where do downloads go?</b></summary>
-<br>On Android, videos go to your Gallery (Movies/NexaTube) and audio to Music/NexaTube as MP3 (or M4A if you pick it). On a computer, videos go to <b>Videos/NexaTube</b> and audio to <b>Music/NexaTube</b>.
+<br>On Android, videos go to your Gallery (Movies/NexaTube) and audio to Music/NexaTube as MP3 (or M4A if you pick it). On a computer, videos go to <b>Videos/NexaTube</b> and audio to <b>Music/NexaTube</b>. On iPhone, both go to the <b>Files</b> app under <b>On My iPhone › NexaTube</b>.
 </details>
 
 <details>
@@ -355,7 +377,7 @@ NexaTube is free, with no ads — and it always will be. If it helps you, a smal
 - No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your device.
 - Importing subscriptions runs entirely on your device; the Google sign-in stays only on your device (so new subscriptions sync, and you can comment) until you tap Sign out in the account menu.
 - No outside services for dislike counts or alternative titles any more — 1.0.6 removed Return YouTube Dislike and DeArrow, so opening a video no longer contacts those outside servers.
-- The app sends one anonymous daily count (app version, system version — Android, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
+- The app sends one anonymous daily count (app version, system version — Android, iOS, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
 
