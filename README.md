@@ -23,9 +23,9 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v109/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: YouTube-style Home with the search bar on top and the slim side menu, dark theme">
+  <img src="assets/readme/screens/v111/home-dark-desktop.webp" width="600" alt="NexaTube on a laptop: Home in the new YouTube-style design, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home under the frosted top bar, dark theme">
+  <img src="assets/readme/screens/v111/home-dark-phone.webp" width="197" alt="NexaTube on Android: Home in the new YouTube-style design, dark theme">
 </p>
 <p align="center"><sub>Desktop &nbsp;·&nbsp; Phone</sub></p>
 
@@ -57,75 +57,72 @@
 The same layout on every screen, in dark and light — on your computer and on your phone.
 
 <p align="center">
-  <img src="assets/readme/screens/v109/home-light-desktop.webp" width="600" alt="NexaTube on a laptop, light theme">
+  <img src="assets/readme/screens/v111/home-light-desktop.webp" width="600" alt="NexaTube on a laptop: Home, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/home-light-phone.webp" width="197" alt="NexaTube on Android: Music tab, light theme">
+  <img src="assets/readme/screens/v111/home-light-phone.webp" width="197" alt="NexaTube on Android: Home, light theme">
 </p>
 <p align="center"><sub>Light theme</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop: big player with all controls, Up next on the right, dark theme">
+  <img src="assets/readme/screens/v111/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop: big player, Up next on the right, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/watch-dark-phone.webp" width="197" alt="NexaTube video player on Android, dark theme">
+  <img src="assets/readme/screens/v111/watch-dark-phone.webp" width="197" alt="NexaTube video player on Android, dark theme">
 </p>
 <p align="center"><sub>Watch page &nbsp;·&nbsp; Player</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop, light theme">
+  <img src="assets/readme/screens/v111/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/watch-light-phone.webp" width="197" alt="NexaTube mini player on Android while browsing">
+  <img src="assets/readme/screens/v111/watch-light-phone.webp" width="197" alt="NexaTube video player on Android, light theme">
 </p>
-<p align="center"><sub>Watch page · light &nbsp;·&nbsp; Mini player</sub></p>
+<p align="center"><sub>Watch page · light</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
+  <img src="assets/readme/screens/v111/hold2x-dark-desktop.webp" width="600" alt="Holding the left mouse button on the video plays it at 2x, with a 2x sign at the top">
+</p>
+<p align="center"><sub>Hold the video for 2x speed — hold and drag left or right to move through it (new in 1.0.11)</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/channel-dark-desktop.webp" width="600" alt="Channel page on a laptop with Videos, Shorts and Playlists tabs, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
+  <img src="assets/readme/screens/v111/channel-dark-phone.webp" width="197" alt="Channel page on Android with Videos, Shorts and Playlists tabs, dark theme">
+</p>
+<p align="center"><sub>Channel pages with Videos, Shorts and Playlists tabs (new in 1.0.11)</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/channel-light-desktop.webp" width="600" alt="Channel page on a laptop, light theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/channel-light-phone.webp" width="197" alt="Channel playlists on Android, light theme">
+</p>
+<p align="center"><sub>Channel · light</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/download-dark-desktop.webp" width="600" alt="Download window on a laptop listing every quality up to 4K with sizes, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/download-dark-phone.webp" width="197" alt="Download sheet on Android listing 2160p 4K, 1440p 2K, 1080p and lower with sizes">
+</p>
+<p align="center"><sub>Download in every quality the video has, up to 2160p (4K) (new in 1.0.11)</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/library-dark-desktop.webp" width="600" alt="Library on a laptop, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/library-dark-phone.webp" width="197" alt="Library on Android, dark theme">
+</p>
+<p align="center"><sub>Library</sub></p>
+
+<p align="center">
+  <img src="assets/readme/screens/v111/settings-dark-desktop.webp" width="600" alt="NexaTube settings on a laptop, dark theme">
+  &nbsp;
+  <img src="assets/readme/screens/v111/settings-dark-phone.webp" width="197" alt="NexaTube settings on Android, dark theme">
 </p>
 <p align="center"><sub>Settings</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v107/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
+  <img src="assets/readme/screens/v111/settings-light-desktop.webp" width="600" alt="NexaTube settings on a laptop, light theme">
   &nbsp;
-  <img src="assets/readme/screens/v107/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
+  <img src="assets/readme/screens/v111/settings-light-phone.webp" width="197" alt="NexaTube settings on Android, light theme">
 </p>
 <p align="center"><sub>Settings · light</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v107/comments-dark-desktop.webp" width="600" alt="Comments panel beside a Short on a laptop, with Share and Comments buttons, dark theme">
-  &nbsp;
-  <img src="assets/readme/screens/v107/comments-dark-phone.webp" width="197" alt="Comments sheet on Android with the write box right above the keyboard">
-</p>
-<p align="center"><sub>Comments — also on Shorts (new in 1.0.7); on the phone the box stays above the keyboard while you type</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v109/account-dark-desktop.webp" width="600" alt="Account menu at the top right on a laptop: profile picture, switch account, add account, import subscriptions, sign out">
-  &nbsp;
-  <img src="assets/readme/screens/v107/account-light-phone.webp" width="197" alt="Library on Android with the YouTube account card">
-</p>
-<p align="center"><sub>Your Google account (optional) &nbsp;·&nbsp; computer: <b>Sign in</b> at the top right, then your profile picture with Switch account, Add account, Import subscriptions and Sign out &nbsp;·&nbsp; phone: Library › YouTube account</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v109/signin-dark-desktop.webp" width="600" alt="Signing in on a laptop: Google's own page in NexaTube's sign-in window, inside the app, dark theme">
-  &nbsp;
-  <img src="assets/readme/screens/v107/account-dark-phone.webp" width="197" alt="Library on Android with the YouTube account card, dark theme">
-</p>
-<p align="center">
-  <img src="assets/readme/screens/v109/signin-light-desktop.webp" width="600" alt="NexaTube's own sign-in window on a laptop, light theme">
-</p>
-<p align="center"><sub>Google sign-in on a computer now happens inside NexaTube's own sign-in window, like on the phone — no browser opens (new in 1.0.8). On Mac, from 1.0.10, Google's page opens right inside the NexaTube window itself — also with a second monitor connected or in full screen — and closes by itself once you are signed in, showing your profile picture</sub></p>
-
-
-<p align="center">
-  <img src="assets/readme/screens/v107/01-playing.webp" width="197" alt="Video player with the glass channel card and round action buttons">
-  &nbsp;
-  <img src="assets/readme/screens/v107/02-swipe-down-mini.webp" width="197" alt="Floating corner mini player, like the YouTube app, while browsing">
-  &nbsp;
-  <img src="assets/readme/screens/v107/dark-02-shorts.webp" width="197" alt="Shorts with Like, Comments, Share, Save and More buttons">
-  &nbsp;
-  <img src="assets/readme/screens/v107/light-05-library.webp" width="197" alt="Library with the YouTube account card, history, downloads and playlists">
-</p>
-<p align="center"><sub>Player &nbsp;·&nbsp; Mini player &nbsp;·&nbsp; Shorts &nbsp;·&nbsp; Library</sub></p>
 
 <p align="center">
   <img src="assets/readme/screens/v111/ios-home-dark-phone.webp" width="180" alt="NexaTube on iPhone: Home with the bottom tab bar, dark theme">
@@ -150,8 +147,13 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>Smooth streaming: plays in small pieces with a big buffer, and <b>Auto</b> quality follows your connection</li>
         <li>Starts at up to 1080p on Wi-Fi and 720p on mobile data — one <b>Quality on mobile data</b> setting (or "Same as Wi-Fi"), and you can pick a fixed quality any time</li>
         <li>Dubbed videos: choose the audio language — always starts in the original</li>
+        <li><b>New in 1.0.11:</b> looks like the original YouTube app and website, in dark and light</li>
+        <li><b>Hold for 2×</b>: press and hold the video (on a computer, hold the left mouse button) and it plays at 2× with a <b>2×</b> sign — let go and it goes back to normal</li>
+        <li><b>Hold and drag</b> left or right to move back or forward — the new time and the change (like +0:25) show while you drag, and it plays on from there when you let go</li>
+        <li>Fullscreen fills the whole screen, edge to edge, with no black border · <b>pinch</b> to zoom to fill, pinch more to zoom further in steps (1.25× – 3×), pinch in to go back to Original</li>
         <li>Speed 0.25×–2×, chapters, subtitles, sleep timer (on the computer too: pick 5–90 minutes or "End of video" in the player menu)</li>
-        <li>Double-tap to skip 10 s · swipe up for fullscreen · swipe down to leave it</li>
+        <li>Double-tap to skip 10 s — taps add up and the sign always goes away · swipe up for fullscreen · swipe down to leave it</li>
+        <li>No volume or brightness swipes — volume comes from the phone's buttons and brightness from the phone's own setting, so nothing changes by accident</li>
         <li>Picture-in-picture</li>
         <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
@@ -178,7 +180,7 @@ The same layout on every screen, in dark and light — on your computer and on y
       <img src="assets/readme/icons/download.svg" width="36" alt=""><br>
       <b>Downloads</b>
       <ul>
-        <li>Videos up to 1080p, saved straight to your Gallery (Movies/NexaTube)</li>
+        <li>Every quality the video has — up to <b>2160p (4K)</b> and <b>1440p</b> — with the size shown, saved straight to your Gallery (Movies/NexaTube); above 1080p the file is WebM (Android 10 or newer)</li>
         <li>Any video as MP3 — or M4A — in Music/NexaTube</li>
         <li>A short pop-up at the top of the screen when a download starts (title, or how many) and when it finishes — then it stays in the notification bar</li>
         <li>Live progress in the notification with the NexaTube logo in the status bar: %, MB, speed, Pause and Cancel</li>
@@ -194,6 +196,7 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li>On a computer the sign-in happens inside NexaTube, like on the phone — no browser opens — and it closes by itself when you are done, showing your profile picture (on Mac, from 1.0.10, Google's page sits right inside the NexaTube window, on whichever monitor NexaTube is on)</li>
         <li>Stays signed in, so new subscriptions come in by themselves</li>
         <li>New videos from your channels in the Subs tab</li>
+        <li><b>Channel pages</b> with <b>Videos</b>, <b>Shorts</b> and <b>Playlists</b> tabs — open a playlist and press <b>Play all</b> (new in 1.0.11, phone and computer)</li>
         <li>History, liked videos and your own playlists</li>
         <li><b>Optional: use your YouTube account</b> — once you are signed in, Home shows the videos YouTube recommends for you and Library › <b>YouTube history</b> shows what you watched on YouTube. One switch in Settings › YouTube account turns it on or off (off = the normal on-device feed). Watching in NexaTube is not added to your YouTube history</li>
       </ul>
@@ -257,8 +260,8 @@ The same layout on every screen, in dark and light — on your computer and on y
         <li><b>Back</b> and <b>Forward</b> buttons at the top left (also the mouse side buttons, Alt+← / Alt+→, or ⌘[ / ⌘] on a Mac)</li>
         <li>Fits any screen: the whole window adjusts itself to your display size and resolution — nothing is cut off, from small laptops to 4K monitors</li>
         <li>Mac: the installer window shows the NexaTube design — drag NexaTube onto Applications</li>
-        <li>Its own fonts — Outfit for English, Noto Sans Bengali for Bengali — so it looks the same everywhere</li>
-        <li>Sharp NexaTube icon at every size — Dock, Finder, the Mac installer window, taskbar and Start menu</li>
+        <li>Its own fonts — Roboto (the YouTube typeface) on the computer, Noto Sans Bengali for Bengali — so it looks the same everywhere</li>
+        <li>Sharp NexaTube icon at every size — Dock, Finder, the Mac installer window, taskbar and Start menu — on a computer the app icon now has a rounded black background, like on the phone (new in 1.0.11)</li>
         <li>Light: the phone app is about 1 MB smaller and every computer installer about 0.65 MB smaller than 1.0.5</li>
       </ul>
     </td>
@@ -311,7 +314,7 @@ The same layout on every screen, in dark and light — on your computer and on y
 
 1. Pick <b>Apple Silicon</b> (M1, M2, M3, M4 and newer) or <b>Intel</b>. Not sure? Apple menu › <b>About This Mac</b>.
 2. Open the <code>.dmg</code> and drag NexaTube into <b>Applications</b>.
-3. First launch: if macOS can’t check the app, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.
+3. First launch: if macOS can’t check the app, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>. From 1.0.11 the Mac app no longer says it “is damaged” — on both Apple Silicon and Intel this one <b>Open Anyway</b> click is all it needs.
 
 **Linux**
 
