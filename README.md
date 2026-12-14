@@ -390,11 +390,10 @@ Found a security issue? Please report it privately — see [SECURITY.md](SECURIT
 
 <table align="center">
   <tr>
-    <td align="center" colspan="2"><a href="https://nexahubapps.pages.dev/"><img src="assets/nexa-hub.png" width="96" alt="Nexa Hub logo"></a><br><b><a href="https://nexahubapps.pages.dev/">Nexa Hub</a></b> — all Nexa apps in one place<br><sub><a href="https://nexahubapps.pages.dev/">nexahubapps.pages.dev</a></sub></td>
+    <td align="center"><a href="https://nexasoftwarehub.pages.dev/"><img src="assets/nexa-hub.png" width="96" alt="Nexa Software Hub logo"></a><br><b><a href="https://nexasoftwarehub.pages.dev/">Nexa Hub</a></b> — all Nexa apps in one place<br><sub><a href="https://nexasoftwarehub.pages.dev/">nexasoftwarehub.pages.dev</a></sub></td>
   </tr>
   <tr>
     <td align="center" width="220"><a href="https://nexatgdrive.pages.dev/"><img src="https://raw.githubusercontent.com/mdrakibhossainkst/nexa-tg-drive/main/assets/readme/nexa-icon.svg" width="64" alt="Nexa TG Drive logo"></a><br><b><a href="https://nexatgdrive.pages.dev/">Nexa TG Drive</a></b><br><sub>Your Telegram account as a private cloud drive</sub></td>
-    <td align="center" width="220"><a href="https://nexabrowser.pages.dev/"><img src="https://raw.githubusercontent.com/mdrakibhossainkst/nexa-browser/main/assets/logo.png" width="64" alt="Nexa Browser logo"></a><br><b><a href="https://nexabrowser.pages.dev/">Nexa Browser</a></b><br><sub>A fast, private Chromium browser</sub></td>
   </tr>
 </table>
 
