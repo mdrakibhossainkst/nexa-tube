@@ -354,10 +354,11 @@ Found a security issue? Please report it privately — see [SECURITY.md](SECURIT
 
 <table align="center">
   <tr>
-    <td align="center"><a href="https://nexasoftwarehub.pages.dev/"><img src="assets/nexa-hub.png" width="96" alt="Nexa Software Hub logo"></a><br><b><a href="https://nexasoftwarehub.pages.dev/">Nexa Hub</a></b> — all Nexa apps in one place<br><sub><a href="https://nexasoftwarehub.pages.dev/">nexasoftwarehub.pages.dev</a></sub></td>
+    <td align="center" colspan="2"><a href="https://nexasoftwarehub.pages.dev/"><img src="assets/nexa-software-hub.png" width="96" alt="Nexa Software Hub logo"></a><br><b><a href="https://nexasoftwarehub.pages.dev/">Nexa Software Hub</a></b> — all Nexa apps in one place<br><sub><a href="https://nexasoftwarehub.pages.dev/">nexasoftwarehub.pages.dev</a></sub></td>
   </tr>
   <tr>
     <td align="center" width="220"><a href="https://nexatgdrive.pages.dev/"><img src="https://raw.githubusercontent.com/mdrakibhossainkst/nexa-tg-drive/main/assets/readme/nexa-icon.svg" width="64" alt="Nexa TG Drive logo"></a><br><b><a href="https://nexatgdrive.pages.dev/">Nexa TG Drive</a></b><br><sub>Your Telegram account as a private cloud drive</sub></td>
+    <td align="center" width="220"><a href="https://nexakeyboard.pages.dev/"><img src="https://raw.githubusercontent.com/mdrakibhossainkst/nexa-keyboard/main/assets/readme/nexa-keyboard-mark.png" width="64" alt="Nexa Keyboard logo"></a><br><b><a href="https://nexakeyboard.pages.dev/">Nexa Keyboard</a></b><br><sub>Type Bangla and English, beautifully</sub></td>
   </tr>
 </table>
 
