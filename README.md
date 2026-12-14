@@ -23,11 +23,11 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v210/expanded-dark-desktop.webp" width="600" alt="NexaTube 2.1.0 on a laptop: Home in the Crystal Clear Liquid Glass design, four videos across, expanded side rail, dark theme">
+  <img src="assets/readme/screens/v210/expanded-dark-desktop.webp" width="600" alt="NexaTube 2.1.1 on a laptop: Home in the Crystal Clear Liquid Glass design, four videos across, expanded side rail, dark theme">
   &nbsp;
   <img src="assets/readme/screens/v210/mini-dark-phone.webp" width="197" alt="NexaTube 2.1.0 on Android: video-only mini popup over Home, dark theme">
 </p>
-<p align="center"><sub>New in 2.1.0 — Crystal Clear (Liquid Glass) design &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Android mini popup</sub></p>
+<p align="center"><sub>New in 2.1.1 — smoother scrolling on a computer &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Android mini popup</sub></p>
 
 <br>
 
@@ -54,7 +54,7 @@
 
 ## Screenshots
 
-New in **2.1.0**: the **Crystal Clear (Liquid Glass)** design on every screen, dark and light — glass bars and cards, four videos across on Home, and a video-only mini popup you can drag by its corner to resize.
+New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the menu button beside the logo is gone — click the **logo** to expand or collapse the side rail. The phone app is unchanged. Before that, **2.1.0** brought the **Crystal Clear (Liquid Glass)** design on every screen, dark and light — glass bars and cards, four videos across on Home, and a video-only mini popup you can drag by its corner to resize.
 
 <p align="center">
   <img src="assets/readme/screens/v210/mini-dark-desktop.webp" width="600" alt="NexaTube on a laptop: icon-only side rail and the video-only mini popup with its corner resize grip, dark theme">
@@ -111,6 +111,7 @@ New in **2.1.0**: the **Crystal Clear (Liquid Glass)** design on every screen, d
         <li><b>New in 2.1.0:</b> the <b>Crystal Clear (Liquid Glass)</b> design — glass bars, cards and menus in dark and light, with <b>ambient mode</b>: a soft glow behind the video (on a computer it stays contained behind the player)</li>
         <li><b>New in 2.1.0:</b> <b>voice search</b> — tap the microphone and speak; the language is detected by itself</li>
         <li><b>New in 2.1.0:</b> Home shows <b>four videos across</b> on every device</li>
+        <li><b>New in 2.1.1:</b> on a computer, scrolling is fixed and tabs move smoothly; the menu button beside the logo is removed — click the logo to expand or collapse the side rail</li>
         <li><b>Hold for 2×</b>: press and hold the video (on a computer, hold the left mouse button) and it plays at 2× with a <b>2×</b> sign — let go and it goes back to normal</li>
         <li><b>Hold and drag</b> left or right to move back or forward — the new time and the change (like +0:25) show while you drag, and it plays on from there when you let go</li>
         <li>Fullscreen fills the whole screen, edge to edge, with no black border · <b>pinch</b> to zoom to fill, pinch more to zoom further in steps (1.25× – 3×), pinch in to go back to Original</li>
@@ -219,7 +220,7 @@ New in **2.1.0**: the **Crystal Clear (Liquid Glass)** design on every screen, d
         <li>Dark and light themes, five accent colours</li>
         <li>English interface with a Bengali option</li>
         <li>On Android phones, iPhones (new in 1.0.11) and on Windows, Mac and Linux computers</li>
-        <li>On a computer: search on top with voice search, an <b>icon-only glass side rail</b> (click the logo or ☰ to expand it and see the names — new in 2.1.0), four videos across, and a watch page with <b>Up next</b> or the playlist queue beside the player</li>
+        <li>On a computer: search on top with voice search, an <b>icon-only glass side rail</b> (click the logo to expand it and see the names, click it again to collapse it — new in 2.1.1), four videos across, and a watch page with <b>Up next</b> or the playlist queue beside the player</li>
         <li><b>Back</b> and <b>Forward</b> buttons at the top left (also the mouse side buttons, Alt+← / Alt+→, or ⌘[ / ⌘] on a Mac)</li>
         <li>Fits any screen: the whole window adjusts itself to your display size and resolution — nothing is cut off, from small laptops to 4K monitors</li>
         <li>Mac: the installer window shows the NexaTube design — drag NexaTube onto Applications</li>
