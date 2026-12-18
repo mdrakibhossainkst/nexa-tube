@@ -130,6 +130,7 @@ jobs:
 
       - name: Verify the DMG (mount it, check background + .DS_Store layout)
         if: runner.os == 'macOS'
+        timeout-minutes: 5
         run: |
           set -e
           DMG=desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/NexaTube.dmg
@@ -141,7 +142,6 @@ jobs:
           { ls -a "$MNT" | grep -Eqi '^\.background\.(tiff|png)$' || ls "$MNT/.background" 2>/dev/null | grep -Eqi 'tif|png'; } || { echo "::error::DMG has no background picture"; exit 1; }
           test -L "$MNT/Applications" || { echo "::error::DMG has no Applications link"; exit 1; }
           test -d "$MNT/NexaTube.app" || { echo "::error::DMG has no NexaTube.app"; exit 1; }
-          python3 -m pip install --break-system-packages --quiet ds_store 2>/dev/null || python3 -m pip install --quiet ds_store
           python3 - "$MNT/.DS_Store" <<'PY' | tee -a $GITHUB_STEP_SUMMARY
           import sys
           from ds_store import DSStore
