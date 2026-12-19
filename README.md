@@ -23,11 +23,11 @@
 <br>
 
 <p align="center">
-  <img src="assets/readme/screens/v210/expanded-dark-desktop.webp" width="600" alt="NexaTube 2.1.1 on a laptop: Home in the Crystal Clear Liquid Glass design, four videos across, expanded side rail, dark theme">
+  <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v210/mini-dark-phone.webp" width="197" alt="NexaTube 2.1.0 on Android: video-only mini popup over Home, dark theme">
+  <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.1.1 — smoother scrolling on a computer &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Android mini popup</sub></p>
+<p align="center"><sub>New in 2.1.6 — iPhone playback fixed, portrait fullscreen, subtitle translation, Watch Later &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -42,6 +42,19 @@
   </tr>
 </table>
 
+## What's new in 2.1.6
+
+A big update since 2.1.1:
+
+- **iPhone playback fixed** — videos play directly over HTTPS (HLS / combined stream), with background play, lock-screen controls and notification resume
+- **Portrait fullscreen** — drag a video title up on Android or iPhone for vertical fullscreen with the whole picture, no zoom crop
+- **Subtitle translation** from any language to any language — pick the language in Settings
+- **Watch Later and history**, a **sleep timer**, **picture-in-picture** and **Kids mode**
+- **Dark and light themes with colour accents**, and English as the default language (Bengali stays available in Settings)
+- A prominent **Report a problem** button in the app — describe what went wrong and add a screenshot if you like
+- **Faster and smoother** — videos start sooner, scrolling runs at a higher frame rate with far fewer blur layers, icons are bigger and clearer, the bottom bar no longer overlaps content, and every screen width fits properly
+- **MP3 download crash fixed**
+
 ## How it works
 
 <table>
@@ -54,47 +67,28 @@
 
 ## Screenshots
 
-New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the menu button beside the logo is gone — click the **logo** to expand or collapse the side rail. The phone app is unchanged. Before that, **2.1.0** brought the **Crystal Clear (Liquid Glass)** design on every screen, dark and light — glass bars and cards, four videos across on Home, and a video-only mini popup you can drag by its corner to resize.
+NexaTube **2.1.6** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
 
 <p align="center">
-  <img src="assets/readme/screens/v210/mini-dark-desktop.webp" width="600" alt="NexaTube on a laptop: icon-only side rail and the video-only mini popup with its corner resize grip, dark theme">
+  <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
   &nbsp;
-  <img src="assets/readme/screens/v210/mini-dark-phone.webp" width="197" alt="NexaTube on Android: video-only mini popup over Home with corner resize grip, dark theme">
+  <img src="assets/readme/screens/v216/phone-home-dark.webp" width="197" alt="NexaTube 2.1.6 on a phone: Home with the bottom bar clear of the content, dark theme">
 </p>
-<p align="center"><sub>Mini popup — video only, no title; drag it anywhere, drag its corner to resize (new in 2.1.0)</sub></p>
+<p align="center"><sub>Home — desktop and phone</sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v210/home-light-desktop.webp" width="600" alt="NexaTube on a laptop: Home, four videos across, light theme">
+  <img src="assets/readme/screens/v216/phone-watch-dark.webp" width="197" alt="NexaTube 2.1.6 watch page on a phone: Like, Download, Save, Watch Later and Share under the video">
   &nbsp;
-  <img src="assets/readme/screens/v210/home-light-phone.webp" width="197" alt="NexaTube on Android: Home, light theme">
-</p>
-<p align="center"><sub>Light theme</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v210/watch-dark-desktop.webp" width="600" alt="NexaTube watch page on a laptop with a playlist queue beside the player, dark theme">
+  <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: theme, language, colour accents and subtitle translation language">
   &nbsp;
-  <img src="assets/readme/screens/v210/watch-dark-phone.webp" width="197" alt="NexaTube on Android: comments with a Translate to Bengali option, dark theme">
+  <img src="assets/readme/screens/v216/phone-report-dark.webp" width="197" alt="NexaTube 2.1.6 Report a problem on a phone: describe the problem and add a screenshot">
 </p>
-<p align="center"><sub>Watch page with playlist queue — play a whole playlist through (new in 2.1.0) &nbsp;·&nbsp; comments with <b>Translate to Bengali</b> (new in 2.1.0)</sub></p>
+<p align="center"><sub>Watch page with <b>Watch Later</b> &nbsp;·&nbsp; Settings — themes, colour accents, subtitle translation &nbsp;·&nbsp; <b>Report a problem</b></sub></p>
 
 <p align="center">
-  <img src="assets/readme/screens/v210/watch-light-desktop.webp" width="600" alt="NexaTube watch page on a laptop with playlist queue, light theme">
+  <img src="assets/readme/screens/v216/desk-report-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: the Report a problem dialog over Home, dark theme">
 </p>
-<p align="center"><sub>Watch page · light</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v210/landscape-dark.webp" width="600" alt="NexaTube on a phone in landscape: four videos across">
-</p>
-<p align="center"><sub>Landscape — four videos across</sub></p>
-
-<p align="center">
-  <img src="assets/readme/screens/v210/settings-dark-phone.webp" width="197" alt="NexaTube Settings on Android, dark theme, showing version 2.1.0">
-  &nbsp;
-  <img src="assets/readme/screens/v210/settings-light-phone.webp" width="197" alt="NexaTube Settings on Android, light theme, showing version 2.1.0">
-  &nbsp;
-  <img src="assets/readme/screens/v210/about-dark-phone.webp" width="197" alt="NexaTube About screen on Android, dark theme, showing version 2.1.0">
-</p>
-<p align="center"><sub>Settings and About — version 2.1.0</sub></p>
+<p align="center"><sub>Report a problem — on a computer too</sub></p>
 
 ## Features
 
@@ -115,10 +109,11 @@ New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the 
         <li><b>Hold for 2×</b>: press and hold the video (on a computer, hold the left mouse button) and it plays at 2× with a <b>2×</b> sign — let go and it goes back to normal</li>
         <li><b>Hold and drag</b> left or right to move back or forward — the new time and the change (like +0:25) show while you drag, and it plays on from there when you let go</li>
         <li>Fullscreen fills the whole screen, edge to edge, with no black border · <b>pinch</b> to zoom to fill, pinch more to zoom further in steps (1.25× – 3×), pinch in to go back to Original</li>
-        <li>Speed 0.25×–2×, chapters, subtitles and a <b>sleep timer</b> (new in 2.1.0 on the phone; on the computer pick 5–90 minutes or "End of video" in the player menu)</li>
+        <li>Speed 0.25×–2×, chapters, subtitles with <b>translation from any language to any language</b> (pick the language in Settings) and a <b>sleep timer</b></li>
         <li>Double-tap to skip 10 s — taps add up and the sign always goes away · swipe up for fullscreen · swipe down to leave it</li>
         <li>No volume or brightness swipes — volume comes from the phone's buttons and brightness from the phone's own setting, so nothing changes by accident</li>
-        <li>Picture-in-picture</li>
+        <li><b>Picture-in-picture</b> · drag a video title up for <b>vertical portrait fullscreen</b> on Android and iPhone — the whole picture, no zoom crop</li>
+        <li>On iPhone, videos play directly over HTTPS, keep playing in the background, and resume from the lock screen and notifications</li>
         <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
         <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
@@ -161,7 +156,7 @@ New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the 
         <li>Stays signed in, so new subscriptions come in by themselves</li>
         <li>New videos from your channels in the Subs tab</li>
         <li><b>Channel pages</b> with <b>Videos</b>, <b>Shorts</b> and <b>Playlists</b> tabs — open a playlist and press <b>Play all</b> to play the whole playlist through, one video after another, with the queue beside the player (playlist playback new in 2.1.0)</li>
-        <li>History, liked videos and your own playlists</li>
+        <li><b>Watch Later</b>, history, liked videos and your own playlists</li>
         <li><b>Optional: use your YouTube account</b> — once you are signed in, Home shows the videos YouTube recommends for you and Library › <b>YouTube history</b> shows what you watched on YouTube. One switch in Settings › YouTube account turns it on or off (off = the normal on-device feed). Watching in NexaTube is not added to your YouTube history</li>
       </ul>
     </td>
@@ -217,9 +212,10 @@ New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the 
       <img src="assets/readme/icons/theme.svg" width="36" alt=""><br>
       <b>Made for you</b>
       <ul>
-        <li>Dark and light themes, five accent colours</li>
-        <li>English interface with a Bengali option</li>
-        <li>On Android phones, iPhones (new in 1.0.11) and on Windows, Mac and Linux computers</li>
+        <li>Dark, light and system themes with colour accents</li>
+        <li>English by default, with a Bengali option in Settings</li>
+        <li>On Android phones, iPhones and on Windows, Mac and Linux computers</li>
+        <li>A prominent <b>Report a problem</b> button in the app — describe the problem and add a screenshot if you like</li>
         <li>On a computer: search on top with voice search, an <b>icon-only glass side rail</b> (click the logo to expand it and see the names, click it again to collapse it — new in 2.1.1), four videos across, and a watch page with <b>Up next</b> or the playlist queue beside the player</li>
         <li><b>Back</b> and <b>Forward</b> buttons at the top left (also the mouse side buttons, Alt+← / Alt+→, or ⌘[ / ⌘] on a Mac)</li>
         <li>Fits any screen: the whole window adjusts itself to your display size and resolution — nothing is cut off, from small laptops to 4K monitors</li>
@@ -290,19 +286,19 @@ New in **2.1.1** (computer): scrolling is fixed and tabs move smoothly, and the 
 
 1. Download the <code>.ipa</code>: <a href="https://nexatube.pages.dev/download/ios">nexatube.pages.dev/download/ios</a>.
 2. **iOS 15.0 – 16.6.1 or 17.0 → TrollStore (best).** Open the <code>.ipa</code> with TrollStore and tap <b>Install</b>. It stays installed for good — no Apple ID, no computer, no re-signing.
-3. **iOS 16.7 / 17.0.1 or newer → SideStore (free).** Set up SideStore once with a computer (official guide on sidestore.io), turn on <b>LocalDevVPN</b> so it refreshes apps by itself, then tap <b>+</b> in SideStore and pick the NexaTube <code>.ipa</code>.
+3. **iOS 16.7 / 17.0.1 or newer → SideStore.** Set up SideStore once with a computer (official guide on sidestore.io), turn on <b>LocalDevVPN</b> so it refreshes apps by itself, then tap <b>+</b> in SideStore and pick the NexaTube <code>.ipa</code>.
 4. **Simple fallback → Sideloadly** on a Windows PC or Mac: connect the iPhone, drag in the <code>.ipa</code>, enter your Apple ID, click <b>Start</b>, then trust your Apple ID in <b>Settings › General › VPN &amp; Device Management</b>.
 5. iOS 16 or newer: switch on <b>Settings › Privacy &amp; Security › Developer Mode</b> once.
 
-With a free Apple ID (SideStore, Sideloadly) the app must be re-signed every **7 days** — SideStore does it in the background; with Sideloadly, plug in and click Start again. On iPhone NexaTube can't update itself: it tells you when a new version is out and opens the website, and you install the new <code>.ipa</code> over the old one.
+With a personal Apple ID (SideStore, Sideloadly) the app must be re-signed every **7 days** — SideStore does it in the background; with Sideloadly, plug in and click Start again. On iPhone NexaTube can't update itself: it tells you when a new version is out and opens the website, and you install the new <code>.ipa</code> over the old one.
 
 Updating later? NexaTube tells you inside the app when a new version is out. Or install the new file over the old one — your library stays.
 
 ## FAQ
 
 <details>
-<summary><b>Is it really free?</b></summary>
-<br>Yes. No ads, no paywall, no premium tier.
+<summary><b>Does it show ads?</b></summary>
+<br>No. NexaTube plays YouTube and YouTube Music without ads, and no account is needed.
 </details>
 
 <details>
@@ -317,17 +313,17 @@ Updating later? NexaTube tells you inside the app when a new version is out. Or 
 
 <details>
 <summary><b>Why isn't it on the Play Store?</b></summary>
-<br>Ad-free YouTube apps are not allowed there. Install it from the website or the releases page — every Android release is signed with the same key.
+<br>YouTube apps without ads are not allowed there. Install it from the website or the releases page — every Android release is signed with the same key.
 </details>
 
 <details>
 <summary><b>A video won't play.</b></summary>
-<br>Tap <b>Retry</b>. If it keeps happening, switch between Wi-Fi and mobile data, update to the latest version, and tell us through <b>About › Report an issue</b>.
+<br>Tap <b>Retry</b>. If it keeps happening, switch between Wi-Fi and mobile data, update to the latest version, and tap the <b>Report a problem</b> button in the app and tell us what happened.
 </details>
 
 ## Support the developer
 
-NexaTube is free, with no ads — and it always will be. If it helps you, a small gift keeps it growing.
+NexaTube has no ads. If it helps you, a small gift keeps it growing.
 
 <table align="center">
   <tr>
