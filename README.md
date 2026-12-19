@@ -355,7 +355,7 @@ Found a security issue? Please report it privately — see [SECURITY.md](SECURIT
 <p align="center">
   <a href="https://nexasoftwarehub.pages.dev/"><img src="assets/nexa-software-hub.png" width="96" alt="Nexa Software Hub logo"></a><br>
   <b><a href="https://nexasoftwarehub.pages.dev/">Nexa Software Hub</a></b><br>
-  <sub>Making everyday work easier.</sub><br>
+  Making everyday work easier.<br>
   <sub><a href="https://nexasoftwarehub.pages.dev/">nexasoftwarehub.pages.dev</a></sub>
 </p>
 
@@ -363,7 +363,6 @@ Found a security issue? Please report it privately — see [SECURITY.md](SECURIT
 
 <table align="center">
   <tr>
-    <td align="center" width="220"><img src="assets/readme/nexatube-mark.png" width="88" alt="NexaTube logo"><br><b>NexaTube</b></td>
     <td align="center" width="220"><img src="assets/developer.png" width="80" alt="Md. Rakib Hossain"><br><sub>Developed by</sub><br><b>Md. Rakib Hossain</b></td>
   </tr>
 </table>
