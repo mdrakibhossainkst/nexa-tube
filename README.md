@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.1.6 — iPhone playback fixed, portrait fullscreen, subtitle translation, Watch Later &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.1.7 — splash screen, background update notifications, in-app update download progress &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,14 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.1.7
+
+- **New splash screen** — the NexaTube logo with the Nexa Software Hub logo: *A product of Nexa Software Hub*
+- **New developer photo** in About, shown round on every device
+- **Update notifications on Android** — NexaTube checks for a new version in the background, even when the app is closed, and tells you with a notification carrying the NexaTube logo; tap it and the update popup opens
+- **Clearer updating** — tap Update and the download progress bar shows inside the app and in the notification shade; when it finishes, Android's install screen opens by itself. On iPhone the popup opens the website's iPhone page, where the new version is installed
+- **The NexaTube logo on every notification** — the small icon in the status bar and the colour logo inside the notification
 
 ## What's new in 2.1.6
 
@@ -67,7 +75,7 @@ A big update since 2.1.1:
 
 ## Screenshots
 
-NexaTube **2.1.6** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
+NexaTube **2.1.7** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
 
 <p align="center">
   <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
