@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.1.8 — new splash screen, dark/light follows your device automatically &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.1.9 — air mouse and TV remote navigation fixed on Android &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,10 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.1.9
+
+- **Air mouse / TV remote navigation fixed on Android** — press the direction keys on the main page and a clear red ring shows where you are; OK opens the video. Works on TV boxes too, and NexaTube now appears in the TV launcher
 
 ## What's new in 2.1.8
 
@@ -80,7 +84,7 @@ A big update since 2.1.1:
 
 ## Screenshots
 
-NexaTube **2.1.8** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
+NexaTube **2.1.9** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
 
 <p align="center">
   <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
