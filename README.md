@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.0 — smart TV remote scrolling and picture-in-picture fixed &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.2.1 — smart TV small floating player stays on the TV home screen; one Mac download for Apple Silicon and Intel &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,11 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.2.1
+
+- **Smart TV small window fixed** — the floating player now stays when you return to the TV home screen; it is smaller, draggable, and Settings has a small-window permission option for TVs
+- **One Mac download** — a single universal Mac build works on both Apple Silicon and Intel, and both get updates
 
 ## What's new in 2.2.0
 
@@ -89,7 +94,7 @@ A big update since 2.1.1:
 
 ## Screenshots
 
-NexaTube **2.2.0** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
+NexaTube **2.2.1** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
 
 <p align="center">
   <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
@@ -257,9 +262,7 @@ NexaTube **2.2.0** — the Crystal Clear (Liquid Glass) design, now smoother on 
   &nbsp;
   <a href="https://nexatube.pages.dev/download/windows"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-FF2D2D?style=for-the-badge&logo=windows&logoColor=white&labelColor=09090E" alt="Download for Windows"></a>
   &nbsp;
-  <a href="https://nexatube.pages.dev/download/mac-arm64"><img src="https://img.shields.io/badge/Mac-Apple%20Silicon-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac with Apple Silicon"></a>
-  &nbsp;
-  <a href="https://nexatube.pages.dev/download/mac-intel"><img src="https://img.shields.io/badge/Mac-Intel-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac with Intel"></a>
+  <a href="https://nexatube.pages.dev/download/mac-universal"><img src="https://img.shields.io/badge/Mac-Apple%20Silicon%20%2B%20Intel-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac, Apple Silicon and Intel"></a>
   &nbsp;
   <a href="https://nexatube.pages.dev/download/linux-appimage"><img src="https://img.shields.io/badge/Linux-AppImage-FF2D2D?style=for-the-badge&logo=linux&logoColor=white&labelColor=09090E" alt="Download for Linux"></a>
   &nbsp;
@@ -272,8 +275,7 @@ NexaTube **2.2.0** — the Crystal Clear (Liquid Glass) design, now smoother on 
 |---|---|---|
 | Android | `.apk` | Android 8.0 or newer, phones and tablets |
 | Windows | `-setup.exe` (or `.msi`) | Windows 10 or 11, 64-bit |
-| Mac · Apple Silicon | `mac-arm64.dmg` | Any M-series Mac (M1 and newer) |
-| Mac · Intel | `mac-intel.dmg` | Macs with an Intel processor |
+| Mac | `mac-universal.dmg` | Apple Silicon (M1 and newer) and Intel Macs — one download for both |
 | Linux | `.AppImage`, `.deb` or `.rpm` | 64-bit Linux |
 | iPhone | `-ios.ipa` | iOS 15 or newer · installed with TrollStore or SideStore (not in the App Store) |
 
@@ -294,7 +296,7 @@ NexaTube **2.2.0** — the Crystal Clear (Liquid Glass) design, now smoother on 
 
 **Mac**
 
-1. Pick <b>Apple Silicon</b> (M1, M2, M3, M4 and newer) or <b>Intel</b>. Not sure? Apple menu › <b>About This Mac</b>.
+1. Download the one Mac file — it works on both <b>Apple Silicon</b> (M1, M2, M3, M4 and newer) and <b>Intel</b> Macs.
 2. Open the <code>.dmg</code> and drag NexaTube into <b>Applications</b>.
 3. First launch: if macOS can’t check the app, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>. From 1.0.11 the Mac app no longer says it “is damaged” — on both Apple Silicon and Intel this one <b>Open Anyway</b> click is all it needs.
 
