@@ -42,11 +42,8 @@ jobs:
             target: x86_64-pc-windows-msvc
             label: windows-x64
           - platform: macos-latest
-            target: aarch64-apple-darwin
-            label: mac-arm64
-          - platform: macos-latest
-            target: x86_64-apple-darwin
-            label: mac-intel
+            target: universal-apple-darwin
+            label: mac-universal
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             label: linux-x86_64
@@ -72,7 +69,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.label == 'mac-universal' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
@@ -177,7 +174,7 @@ jobs:
             windows-x64)
               cp "$(ls $B/nsis/*.exe | head -1)" "out/NexaTube-$VER-windows-x64-setup.exe"
               cp "$(ls $B/msi/*.msi | head -1)" "out/NexaTube-$VER-windows-x64.msi" ;;
-            mac-arm64|mac-intel)
+            mac-universal)
               cp "$(ls $B/dmg/*.dmg | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.dmg" ;;
             linux-x86_64)
               cp "$(ls $B/appimage/*.AppImage | head -1)" "out/NexaTube-$VER-linux-x86_64.AppImage"
@@ -189,7 +186,7 @@ jobs:
           case "${{ matrix.label }}" in
             windows-x64)
               cp "$(ls $B/nsis/*.exe.sig | head -1)" "upd/NexaTube-$VER-windows-x64-setup.exe.sig" ;;
-            mac-arm64|mac-intel)
+            mac-universal)
               cp "$(ls $B/macos/*.app.tar.gz | head -1)" "out/NexaTube-$VER-${{ matrix.label }}.app.tar.gz"
               cp "$(ls $B/macos/*.app.tar.gz.sig | head -1)" "upd/NexaTube-$VER-${{ matrix.label }}.app.tar.gz.sig" ;;
             linux-x86_64)
@@ -252,8 +249,8 @@ jobs:
           base = f"https://github.com/{repo}/releases/download/{tag}/"
           plat = {
               "windows-x86_64": f"NexaTube-{ver}-windows-x64-setup.exe",
-              "darwin-aarch64": f"NexaTube-{ver}-mac-arm64.app.tar.gz",
-              "darwin-x86_64": f"NexaTube-{ver}-mac-intel.app.tar.gz",
+              "darwin-aarch64": f"NexaTube-{ver}-mac-universal.app.tar.gz",
+              "darwin-x86_64": f"NexaTube-{ver}-mac-universal.app.tar.gz",
               "linux-x86_64": f"NexaTube-{ver}-linux-x86_64.AppImage",
           }
           out = {"version": ver, "notes": f"NexaTube {ver}", "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "platforms": {}}
