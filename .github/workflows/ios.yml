@@ -1,0 +1,109 @@
+# PRIVATE-SOURCE EDITION: runs in the PUBLIC repo mdrakibhossainkst/nexa-tube
+# and checks out code from PRIVATE mdrakibhossainkst/nexa-tube-source
+# (read-only deploy key secret NEXATUBE_SOURCE_KEY), same as desktop.yml/android.yml.
+# Builds the UNSIGNED iPhone IPA (TrollStore/SideStore/Sideloadly sign on user's side)
+# via desktop/ios/ci_ios.sh — same script previous releases used.
+# Run by hand with release_tag (e.g. v2.2.1) to attach the .ipa to that release;
+# created as DRAFT if missing, and refuses to touch an already-published release.
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Branch, tag or commit of nexa-tube-source to build"
+        type: string
+        default: "main"
+      release_tag:
+        description: "Attach IPA to this DRAFT release tag (e.g. v2.2.1); empty = build only"
+        type: string
+        default: "v2.2.1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the code (private repo nexa-tube-source)
+        uses: actions/checkout@v4
+        with:
+          repository: mdrakibhossainkst/nexa-tube-source
+          ref: ${{ inputs.source_ref || 'main' }}
+          ssh-key: ${{ secrets.NEXATUBE_SOURCE_KEY }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+          key: aarch64-apple-ios
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      # ci_ios.sh: ios init, icon, Info.plist overrides, unsigned device build,
+      # hand-pack Payload/*.app -> out/NexaTube-<ver>-ios.ipa, simulator smoke shots.
+      # It reads the version from desktop/src-tauri/tauri.conf.json (2.2.1),
+      # so the IPA name matches the draft's other assets automatically.
+      - name: Build unsigned IPA + simulator smoke
+        env:
+          NEXA_IOS_OUT: ${{ github.workspace }}/out
+          NEXA_IOS_SHOTS: ${{ github.workspace }}/dmgcheck/ios
+        run: |
+          bash desktop/ios/ci_ios.sh
+          ls -la out dmgcheck/ios
+          shasum -a 256 out/*.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexaTube-ios
+          path: out/*.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-smoke
+          path: dmgcheck/ios/
+          if-no-files-found: ignore
+
+      - name: Attach IPA to DRAFT release (never publish here)
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -e
+          IPA="$(ls out/NexaTube-*-ios.ipa | head -1)"
+          test -n "$IPA" || { echo "::error::no IPA in out/"; exit 1; }
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = "true" \
+              || { echo "::error::Release $TAG is already public - not touching it"; exit 1; }
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft \
+              --title "NexaTube ${TAG#v}" --notes "NexaTube ${TAG#v}" --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" "$IPA" -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq '{draft: .isDraft, assets: [.assets[] | "\(.name) \(.size)"]}'
