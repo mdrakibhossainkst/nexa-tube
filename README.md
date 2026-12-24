@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.1 — smart TV small floating player stays on the TV home screen; one Mac download for Apple Silicon and Intel &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.2.2 — TV popup player controls and corner-drag resize indicator &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,10 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.2.2
+
+- **TV popup player controls** — play, pause, stop, previous and next buttons on the small floating player on the TV home screen, with a corner-drag resize indicator
 
 ## What's new in 2.2.1
 
@@ -94,7 +98,7 @@ A big update since 2.1.1:
 
 ## Screenshots
 
-NexaTube **2.2.1** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
+NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on every device, with bigger icons, a bottom bar that never overlaps content, and a layout that fits every screen width.
 
 <p align="center">
   <img src="assets/readme/screens/v216/desk-home-dark.webp" width="600" alt="NexaTube 2.1.6 on a laptop: Home, four videos across, side rail with History, Watch Later and Report a problem, dark theme">
