@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.2 — TV popup player controls and corner-drag resize indicator &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.2.3 — floating music bubble player on the TV home screen, white controls and centre fullscreen button &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,11 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.2.3
+
+- **Floating music bubble player** — when music is playing and you leave the app, a small floating player now stays on the TV home screen, so you do not need a notification panel to reach it
+- **White controls** — previous, play/pause, stop and next buttons are white, with a white fullscreen button in the centre of the small window and a corner-drag resize indicator
 
 ## What's new in 2.2.2
 
