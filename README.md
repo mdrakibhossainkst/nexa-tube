@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.3 — floating music bubble player on the TV home screen, white controls and centre fullscreen button &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.2.4 — popup controls hide while playing, seek bar and queue button, TV comments bar fix &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,14 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.2.4
+
+Special thanks to the user who reported these TV player issues and helped us improve NexaTube.
+
+- **Popup controls hide while playing** — they reappear for a few seconds when the popup player is tapped
+- **Seek bar and queue button** — added to the popup player
+- **Big TV screen fix** — the comments bar no longer covers the Queue and Up next buttons
 
 ## What's new in 2.2.3
 
