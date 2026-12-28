@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.5 — TV landscape start, queue side panel, smooth vertical scrolling, popup queue list &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 2.2.6 — faster fixed search, voice search in any language, animated splash, TV player fixes &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,18 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 2.2.6
+
+Special thanks to the user who reported these TV issues and helped us improve NexaTube.
+
+- **Search fixed and much faster** — no more "Couldn't load" errors, and results come quickly
+- **Voice search in any language** — just tap the microphone and speak; Bangla and English are understood by themselves, with no language to select
+- **Long search text** — a long search stays visible and can be scrolled in the search box
+- **New animated splash screen**
+- **Notifications** — Nexa Software Hub can now send notifications to the app
+- **TV fixes** — mini player buttons hide while playing, the queue side panel scrolls with an air mouse, popup video no longer goes black when changing videos, and items below the comments bar scroll on TV without closing the app
+- **Phone bottom bar** — now sits at the bottom edge
 
 ## What's new in 2.2.5
 
