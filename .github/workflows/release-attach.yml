@@ -1,5 +1,19 @@
 name: Release attach temporary
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        required: true
+        default: '501353151'
+      tag:
+        required: true
+        default: 'v3.0.0'
+      version:
+        required: true
+        default: '3.0.0'
+      artifact_id:
+        required: true
+        default: '18079135921'
 permissions:
   contents: write
   actions: read
@@ -9,14 +23,22 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.version }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
         run: |
           set -eux
-          gh api repos/${{ github.repository }}/actions/artifacts/18058665026/zip > a.zip
+          gh api "repos/${{ github.repository }}/releases/$RELEASE_ID" > release.json
+          python3 -c "import json,os; r=json.load(open('release.json')); assert r['draft'] is True, r; assert r['tag_name']==os.environ['TAG'], r; print(r['id'], r['tag_name'], 'draft=', r['draft'])"
+          gh api "repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID/zip" > a.zip
           unzip -o a.zip -d a
           find a -type f -ls
           apk=$(find a -name '*.apk' | head -1)
-          cp "$apk" NexaTube-2.2.7.apk
-          sha256sum NexaTube-2.2.7.apk | tee apk.sha256
-          gh release view v2.2.7 --repo ${{ github.repository }} || gh release create v2.2.7 --repo ${{ github.repository }} --draft --title "NexaTube 2.2.7" --notes "NexaTube 2.2.7"
-          gh release upload v2.2.7 NexaTube-2.2.7.apk --repo ${{ github.repository }} --clobber
-          gh release view v2.2.7 --repo ${{ github.repository }}
+          test -n "$apk"
+          cp "$apk" "NexaTube-$VERSION.apk"
+          sha256sum "NexaTube-$VERSION.apk" | tee apk.sha256
+          { echo '## Security verification'; echo; echo "Android APK (NexaTube-$VERSION.apk)"; echo; echo 'SHA-256:'; echo; cat apk.sha256; } >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" "NexaTube-$VERSION.apk" --repo "${{ github.repository }}" --clobber
+          gh api "repos/${{ github.repository }}/releases/$RELEASE_ID" > release-after.json
+          python3 -c "import json,os; r=json.load(open('release-after.json')); names=[a['name'] for a in r['assets']]; print('draft=',r['draft']); print(names); assert r['draft'] is True; assert 'NexaTube-'+os.environ['VERSION']+'.apk' in names"
