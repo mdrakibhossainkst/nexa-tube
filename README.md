@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.0 — brand-new video splash screen, home screen no longer gets stuck empty &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.1 — Home fixed properly, videos load on open &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,11 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.1
+
+- **Home fixed properly** — videos now load when you open NexaTube; the "Couldn't load" screen that appeared most of the time is gone. NexaTube now asks YouTube more gently and tries another way automatically if the first one is refused, and your last videos stay on screen while new ones load
+- **NexaTube news fixed** — a notification sent from NexaTube now arrives as soon as you open the app
 
 ## What's new in 3.0.0
 
