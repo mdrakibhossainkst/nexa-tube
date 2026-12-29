@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 2.2.7 — animated splash starts straight away, no big logo before it &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.0 — brand-new video splash screen, home screen no longer gets stuck empty &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,11 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.0
+
+- A brand-new video splash screen on every device, replacing the old splash completely.
+- The home screen no longer gets stuck on an empty “No video yet” — if the feed comes back empty, NexaTube retries by itself until videos load.
 
 ## What's new in 2.2.7
 
