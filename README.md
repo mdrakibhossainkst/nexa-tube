@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.1 — Home fixed properly, videos load on open &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.2 — Home really fixed, videos load on open &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,10 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.2
+
+- **Home really fixed** — videos load when you open NexaTube and the "Couldn't load" screen is gone for good. YouTube had started refusing requests without a visitor identity, so NexaTube now keeps an anonymous visitor identity like a browser (never your account), renews it by itself if refused, and falls back to the normal YouTube pages if needed. Home loads while the splash plays, so videos are ready when it ends
 
 ## What's new in 3.0.1
 
