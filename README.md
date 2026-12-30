@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest"><img src="https://img.shields.io/github/v/release/mdrakibhossainkst/nexa-tube?style=flat-square&label=Latest&color=FF2D2D&labelColor=09090E" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Platform-Android%20%C2%B7%20iPhone%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-FF2D2D?style=flat-square&labelColor=09090E" alt="Android, iPhone, Windows, macOS and Linux">
+  <img src="https://img.shields.io/badge/Platform-Android%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-FF2D2D?style=flat-square&labelColor=09090E" alt="Android, Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/Ads-None-FF2D2D?style=flat-square&labelColor=09090E" alt="No ads">
   <img src="https://img.shields.io/badge/Login-Not%20needed-FF2D2D?style=flat-square&labelColor=09090E" alt="No login">
   <a href="https://nexatube.pages.dev/"><img src="https://img.shields.io/badge/Website-nexatube.pages.dev-FF2D2D?style=flat-square&labelColor=09090E" alt="Website"></a>
@@ -27,11 +27,11 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.2 — Home really fixed, videos load on open &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.3 — YouTube links open in NexaTube, tappable description links &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
-**NexaTube** is a clean, fast YouTube and YouTube Music app for Android, iPhone, Windows, Mac and Linux. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your device.
+**NexaTube** is a clean, fast YouTube and YouTube Music app for Android, Windows, Mac and Linux. Watch, listen and download — with no ads, no Google account and nothing sent anywhere. Your history, playlists and subscriptions stay on your device.
 
 <table>
   <tr>
@@ -41,6 +41,14 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.3
+
+- YouTube links now open in NexaTube: tap a shared YouTube link and the video opens here. NexaTube asks once for your phone's permission and takes you straight to the right setting — you can also turn it on any time in Settings.
+- Opening a video from a link now waits for the splash screen to finish, then the video appears.
+- Links in video descriptions are now highlighted and tappable — YouTube links open inside NexaTube, other links open in your browser.
+- Hashtags, mentions and timestamps in descriptions are highlighted and tappable too.
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.2
 
@@ -58,7 +66,7 @@
 
 ## What's new in 2.2.7
 
-- **Splash fix** — the animated splash screen now starts straight away on Android, TV, iPhone, Windows, Mac and Linux, with no big logo shown before it
+- **Splash fix** — the animated splash screen now starts straight away on Android, TV, Windows, Mac and Linux, with no big logo shown before it
 
 ## What's new in 2.2.6
 
@@ -122,15 +130,14 @@ Special thanks to the user who reported these TV player issues and helped us imp
 - **New splash screen** — the NexaTube logo with the Nexa Software Hub logo: *A product of Nexa Software Hub*
 - **New developer photo** in About, shown round on every device
 - **Update notifications on Android** — NexaTube checks for a new version in the background, even when the app is closed, and tells you with a notification carrying the NexaTube logo; tap it and the update popup opens
-- **Clearer updating** — tap Update and the download progress bar shows inside the app and in the notification shade; when it finishes, Android's install screen opens by itself. On iPhone the popup opens the website's iPhone page, where the new version is installed
+- **Clearer updating** — tap Update and the download progress bar shows inside the app and in the notification shade; when it finishes, Android's install screen opens by itself
 - **The NexaTube logo on every notification** — the small icon in the status bar and the colour logo inside the notification
 
 ## What's new in 2.1.6
 
 A big update since 2.1.1:
 
-- **iPhone playback fixed** — videos play directly over HTTPS (HLS / combined stream), with background play, lock-screen controls and notification resume
-- **Portrait fullscreen** — drag a video title up on Android or iPhone for vertical fullscreen with the whole picture, no zoom crop
+- **Portrait fullscreen** — drag a video title up on Android for vertical fullscreen with the whole picture, no zoom crop
 - **Subtitle translation** from any language to any language — pick the language in Settings
 - **Watch Later and history**, a **sleep timer**, **picture-in-picture** and **Kids mode**
 - **Dark and light themes with colour accents**, and English as the default language (Bengali stays available in Settings)
@@ -195,9 +202,8 @@ NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on 
         <li>Speed 0.25×–2×, chapters, subtitles with <b>translation from any language to any language</b> (pick the language in Settings) and a <b>sleep timer</b></li>
         <li>Double-tap to skip 10 s — taps add up and the sign always goes away · swipe up for fullscreen · swipe down to leave it</li>
         <li>No volume or brightness swipes — volume comes from the phone's buttons and brightness from the phone's own setting, so nothing changes by accident</li>
-        <li><b>Picture-in-picture</b> · drag a video title up for <b>vertical portrait fullscreen</b> on Android and iPhone — the whole picture, no zoom crop</li>
-        <li>On iPhone, videos play directly over HTTPS, keep playing in the background, and resume from the lock screen and notifications</li>
-        <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
+        <li><b>Picture-in-picture</b> · drag a video title up for <b>vertical portrait fullscreen</b> on Android — the whole picture, no zoom crop</li>
+                <li>If the picture ever freezes or goes black while the sound plays, NexaTube notices and brings it back by itself, at the same spot</li>
         <li>The screen stays on while a video or a Short plays (with audio only or music, your normal screen timeout applies)</li>
         <li>On a computer: a video starts as soon as you click it; move the mouse over it for every control — quality, speed, audio language, audio only, repeat, autoplay, download, mini player, theater mode and full screen — plus YouTube's keyboard shortcuts (K, J, L, F, T, M…). The quality you pick is the quality you get (real 1080p), and the computer doesn't go to sleep while a video plays</li>
         <li><b>Shorts</b> tab: full-screen Shorts, swipe up for the next one · every Short has <b>Comments</b> and <b>Share</b> buttons</li>
@@ -297,7 +303,7 @@ NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on 
       <ul>
         <li>Dark, light and system themes with colour accents</li>
         <li>English by default, with a Bengali option in Settings</li>
-        <li>On Android phones, iPhones and on Windows, Mac and Linux computers</li>
+        <li>On Android phones and on Windows, Mac and Linux computers</li>
         <li>A prominent <b>Report a problem</b> button in the app — describe the problem and add a screenshot if you like</li>
         <li>On a computer: search on top with voice search, an <b>icon-only glass side rail</b> (click the logo to expand it and see the names, click it again to collapse it — new in 2.1.1), four videos across, and a watch page with <b>Up next</b> or the playlist queue beside the player</li>
         <li><b>Back</b> and <b>Forward</b> buttons at the top left (also the mouse side buttons, Alt+← / Alt+→, or ⌘[ / ⌘] on a Mac)</li>
@@ -321,8 +327,6 @@ NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on 
   <a href="https://nexatube.pages.dev/download/mac-universal"><img src="https://img.shields.io/badge/Mac-Apple%20Silicon%20%2B%20Intel-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for Mac, Apple Silicon and Intel"></a>
   &nbsp;
   <a href="https://nexatube.pages.dev/download/linux-appimage"><img src="https://img.shields.io/badge/Linux-AppImage-FF2D2D?style=for-the-badge&logo=linux&logoColor=white&labelColor=09090E" alt="Download for Linux"></a>
-  &nbsp;
-  <a href="https://nexatube.pages.dev/download/ios"><img src="https://img.shields.io/badge/iPhone-IPA-FF2D2D?style=for-the-badge&logo=apple&logoColor=white&labelColor=09090E" alt="Download for iPhone"></a>
 </p>
 
 <p align="center"><sub>Every link always gives the newest version · also on the <a href="https://nexatube.pages.dev/">website</a> and the <a href="https://github.com/mdrakibhossainkst/nexa-tube/releases/latest">latest release</a></sub></p>
@@ -333,7 +337,6 @@ NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on 
 | Windows | `-setup.exe` (or `.msi`) | Windows 10 or 11, 64-bit |
 | Mac | `mac-universal.dmg` | Apple Silicon (M1 and newer) and Intel Macs — one download for both |
 | Linux | `.AppImage`, `.deb` or `.rpm` | 64-bit Linux |
-| iPhone | `-ios.ipa` | iOS 15 or newer · installed with TrollStore or SideStore (not in the App Store) |
 
 ## Get started
 
@@ -362,16 +365,6 @@ NexaTube **2.2.2** — the Crystal Clear (Liquid Glass) design, now smoother on 
 - Ubuntu / Debian: <code>sudo apt install ./NexaTube-*.deb</code>
 - Fedora / openSUSE: <code>sudo dnf install ./NexaTube-*.rpm</code>
 
-**iPhone** (new in 1.0.11 — not in the App Store; check your version in <b>Settings › General › About</b>)
-
-1. Download the <code>.ipa</code>: <a href="https://nexatube.pages.dev/download/ios">nexatube.pages.dev/download/ios</a>.
-2. **iOS 15.0 – 16.6.1 or 17.0 → TrollStore (best).** Open the <code>.ipa</code> with TrollStore and tap <b>Install</b>. It stays installed for good — no Apple ID, no computer, no re-signing.
-3. **iOS 16.7 / 17.0.1 or newer → SideStore.** Set up SideStore once with a computer (official guide on sidestore.io), turn on <b>LocalDevVPN</b> so it refreshes apps by itself, then tap <b>+</b> in SideStore and pick the NexaTube <code>.ipa</code>.
-4. **Simple fallback → Sideloadly** on a Windows PC or Mac: connect the iPhone, drag in the <code>.ipa</code>, enter your Apple ID, click <b>Start</b>, then trust your Apple ID in <b>Settings › General › VPN &amp; Device Management</b>.
-5. iOS 16 or newer: switch on <b>Settings › Privacy &amp; Security › Developer Mode</b> once.
-
-With a personal Apple ID (SideStore, Sideloadly) the app must be re-signed every **7 days** — SideStore does it in the background; with Sideloadly, plug in and click Start again. On iPhone NexaTube can't update itself: it tells you when a new version is out and opens the website, and you install the new <code>.ipa</code> over the old one.
-
 Updating later? NexaTube tells you inside the app when a new version is out. Or install the new file over the old one — your library stays.
 
 ## FAQ
@@ -388,7 +381,7 @@ Updating later? NexaTube tells you inside the app when a new version is out. Or 
 
 <details>
 <summary><b>Where do downloads go?</b></summary>
-<br>On Android, videos go to your Gallery (Movies/NexaTube) and audio to Music/NexaTube as MP3 (or M4A if you pick it). On a computer, videos go to <b>Videos/NexaTube</b> and audio to <b>Music/NexaTube</b>. On iPhone, both go to the <b>Files</b> app under <b>On My iPhone › NexaTube</b>.
+<br>On Android, videos go to your Gallery (Movies/NexaTube) and audio to Music/NexaTube as MP3 (or M4A if you pick it). On a computer, videos go to <b>Videos/NexaTube</b> and audio to <b>Music/NexaTube</b>.
 </details>
 
 <details>
@@ -420,7 +413,7 @@ NexaTube has no ads. If it helps you, a small gift keeps it growing.
 - No account, no ads, no trackers. Your history, favourites, playlists and subscriptions are stored only on your device.
 - Importing subscriptions runs entirely on your device; the Google sign-in stays only on your device (so new subscriptions sync, and you can comment) until you tap Sign out in the account menu.
 - No outside services for dislike counts or alternative titles any more — 1.0.6 removed Return YouTube Dislike and DeArrow, so opening a video no longer contacts those outside servers.
-- The app sends one anonymous daily count (app version, system version — Android, iOS, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
+- The app sends one anonymous daily count (app version, system version — Android, Windows, macOS or Linux — language; the country is read from the connection) so the developer knows how many people use it. You can turn this off in Settings › Privacy.
 
 NexaTube is an independent app. It is not made, endorsed or affiliated with Google or YouTube.
 
