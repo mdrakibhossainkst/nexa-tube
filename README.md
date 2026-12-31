@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.5 — email sign-in, smarter mini player, clearer search &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.6 — smoother scrolling, desktop picture-in-picture, share links &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,18 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.6
+
+- **Next video tap fixed** — tapping the next video no longer closes the app; while one video loads, tapping another safely replaces it and plays.
+- **Scrolling fixed everywhere** — Search, Home, Library, comments and every list now swipe and drag smoothly, including with a mouse or air mouse. Shorts move to the next one with a drag too.
+- **Topic chips fixed** — Tech, Cooking and the other chips on top now load videos instead of showing an empty page.
+- **Mini player handle** — pull the small player's handle up to make it bigger, all the way to full screen.
+- **Search like YouTube** — All now shows mostly full/long videos with a Shorts shelf now and then, on phone, computer and web.
+- **Picture-in-picture on desktop** — the PiP button shrinks NexaTube into a small always-on-top window that keeps playing, just like on the web. The desktop matches the web version, keeping only its Back and Forward buttons; the mobile design follows the web too.
+- **Share links everywhere** — sharing from any device copies a web-nexatube.pages.dev link that plays on the web, or in the app when NexaTube is installed.
+- **Volume remembered** — your volume level stays for next time, mute included.
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.5
 
