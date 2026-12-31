@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.3 — YouTube links open in NexaTube, tappable description links &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.4 — search filters, Continue watching, your own playlists, audio only &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,24 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.4
+
+- **Accounts, like YouTube** — your account continues automatically every time NexaTube opens, with no sign-in press. On the phone, tap Sign in (or your profile picture) and NexaTube shows the Google accounts already on your phone: pick one and continue with it, no e-mail to type. Tap your profile picture any time to switch to another account, add another account, or sign an account out.
+- **Search filters** — filter chips in Search, like YouTube: All, Today, This week, This month, Long videos, Shorts and Live. Tap a chip and the same search runs again with that filter.
+- **Search results like YouTube** — long videos show with big thumbnails and the channel name, and Shorts appear the way YouTube shows them, on phone and computer.
+- **Continue watching** — Home now has a "Continue watching" row with the videos you left unfinished and a red progress line showing how far you got. Tap one and it resumes exactly where you stopped; tap the small X to remove it from the row.
+- **Channel pages** — Videos, Shorts and Playlists tabs now load reliably, even when YouTube refuses the first request.
+- **Comment replies** — tap "View replies" under any comment to open its replies, with more loading as you go.
+- **Playlists you arrange yourself** — create your own playlists, save videos to them from any video's menu, remove videos, rename playlists, and arrange the order with drag or the up / down buttons. The order is saved on your device.
+- **Audio only** — turn on Audio only in Settings or in the player and NexaTube plays just the sound, with no video data downloaded, until you turn it off. On mobile data, Settings › Quality on mobile data also has an "Audio only (saves data)" choice.
+- **Chapters** — when a video has chapters, the current chapter's name shows right under the player; tap it for the chapter list and tap any chapter to jump straight to that part. The chapter playing now is highlighted in the list.
+- **News shows only once** — a notification sent from NexaTube now appears one time and never repeats.
+- **NexaTube on the web has a new address** — [web-nexatube.pages.dev](https://web-nexatube.pages.dev/): open it in any browser, no install needed.
+- **Easier sign-in, no code to match** — on the web, Google's page now opens with everything ready: pick your account and tap Allow, no code to type or match. In the apps, your account continues by itself and switching takes one tap.
+- **Fullscreen zoom fixed on the web** — pinch in landscape fullscreen and the video really zooms, step by step.
+- **Video links like YouTube** — playing a video on the web puts its own link in the address bar (web-nexatube.pages.dev/watch?v=…), and Share copies that NexaTube link everywhere. With the NexaTube app installed the link opens in the app; without it, it opens on the web.
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.3
 
