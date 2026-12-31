@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.4 — search filters, Continue watching, your own playlists, audio only &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.5 — email sign-in, smarter mini player, clearer search &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,16 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.5
+
+- **Sign in with your email and password everywhere** — on the phone app, the desktop software and the web. It stays signed in until you sign out, and you can add multiple accounts and switch between them. Your account picture shows in the profile.
+- **Mini player, like YouTube** — shrink a video, tap another video and it opens big; tap the small video itself and it grows back and keeps playing.
+- **No splash on return** — returning from the small player or from the background no longer shows the splash screen, and a video never plays over the splash.
+- **Desktop like the web** — the desktop software now looks and works like the web version, with back and forward buttons.
+- **Light transparency everywhere** — no fully clear glass, so all text stays easy to read on phone, desktop and web.
+- **Search, mixed in All** — big thumbnails with channel name and title, long videos and Shorts mixed in All, newest and most-viewed first, and more results as you scroll.
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.4
 
