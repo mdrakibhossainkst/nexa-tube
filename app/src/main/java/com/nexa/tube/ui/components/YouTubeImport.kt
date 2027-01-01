@@ -404,6 +404,7 @@ object YouTubeImport {
         val cs = MaterialTheme.colorScheme
         val accounts = YouTubeAccount.accounts.value
         val active = YouTubeAccount.active
+        LaunchedEffect(Unit) { refreshProfiles() }
         AlertDialog(
             onDismissRequest = { switchOpen.value = false },
             title = { Text(tr("অ্যাকাউন্ট বদলান", "Switch account")) },
@@ -418,7 +419,8 @@ object YouTubeImport {
                             Avatar(a.photo, a.label, 40.dp)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(a.label, style = MaterialTheme.typography.bodyLarge, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                (a.email ?: a.handle)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                a.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                a.handle?.takeIf { it != a.email }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
                             if (isActive) Icon(Icons.Rounded.CheckCircle, tr("চালু", "Active"), tint = cs.primary)
                         }

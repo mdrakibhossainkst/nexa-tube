@@ -129,6 +129,7 @@ fun YouTubeAccountCard(channels: Int) {
                     if (active != null) {
                         Text(active.label, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = cs.onSurface,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        active.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Text(listOfNotNull(active.handle, tr("${num(channels)}টি চ্যানেল", "$channels channels")).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(tr("YouTube অ্যাকাউন্ট · ছবিতে চাপ দিন: বদলান / যোগ করুন / সাইন আউট", "YouTube account · tap the picture: switch / add / sign out"),
