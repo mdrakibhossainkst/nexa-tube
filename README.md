@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.6 — smoother scrolling, desktop picture-in-picture, share links &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.7 — comments, picture-in-picture and your profile, fixed &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,15 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.7
+
+- **Comments fixed** — when you are signed in, comments load under the video instead of saying your sign-in has expired, and the HTTP 400 comment error is gone.
+- **Picture-in-picture fixed** — pause in the small player and the seconds and progress bar stop too; the X button closes the small player instead of making it big again.
+- **Chapters on the web** — when a video has chapters, the chapter list shows under the player; tap a chapter to jump straight to that part.
+- **Desktop matches the web** — the Mac and Windows software use the same design as the web version, keeping only their Back and Forward buttons.
+- **Your profile everywhere** — on phone, desktop and web, your profile shows your YouTube channel name, username and picture, with your email — not just "Google".
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.6
 
