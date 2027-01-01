@@ -21,6 +21,7 @@ import com.nexa.tube.util.tr
 object ReleaseNotes {
     val bundled: Map<String, List<String>> = mapOf(
         "3.0.7" to listOf(
+            "Your account name and picture now show in the profile everywhere — phone, computer and web — instead of just Google.",
             "Desktop design now truly matches the web version — same home, same side menu under the hamburger, same watch page and same search — with only the Back and Forward buttons kept in the software.",
             "Comments fixed: when you are signed in, comments load under the video instead of showing a sign-in expired message or an error.",
             "Picture-in-picture fixed: pausing in the small window really pauses — the seconds and progress bar stop — and the X button closes it for good instead of opening the big player again.",
