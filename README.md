@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.7 — comments, picture-in-picture and your profile, fixed &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.11 — sign-in channels, search and the bottom bar, fixed &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -41,6 +41,15 @@
     <td width="25%" valign="top"><img src="assets/readme/icons/download.svg" width="40" alt=""><br><b>Saves to Gallery</b><br><sub>Any video in HD — or just the audio as MP3.</sub></td>
   </tr>
 </table>
+
+## What's new in 3.0.11
+
+- Sign-in fixed on the phone, like desktop: after signing in, the YouTube channels under your Google account are listed with their name, username and picture. Pick your own channel and it synchronises — suggestions, history and subscriptions follow that channel, and your profile shows the channel name, username, picture and email, not just "Google".
+- No more getting stuck on "Getting your channels…" — the real cause was fixed, and if it ever fails there is now a Retry button instead of waiting forever.
+- If your Google account has no channel, your Gmail name and picture are used instead.
+- Search fixed: long videos come first and make up most of the results, with Shorts only occasionally — never Shorts only.
+- The mobile bottom bar stays at the bottom, as before.
+- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.7
 
