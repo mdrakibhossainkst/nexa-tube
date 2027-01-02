@@ -27,7 +27,7 @@
   &nbsp;
   <img src="assets/readme/screens/v216/phone-settings-dark.webp" width="197" alt="NexaTube 2.1.6 Settings on a phone: dark, light and system theme, colour accents and subtitle translation language">
 </p>
-<p align="center"><sub>New in 3.0.11 — sign-in channels, search and the bottom bar, fixed &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
+<p align="center"><sub>New in 3.0.6 — next-video fix, smooth scrolling, YouTube-like search, desktop picture-in-picture &nbsp;·&nbsp; Desktop &nbsp;·&nbsp; Phone Settings</sub></p>
 
 <br>
 
@@ -42,43 +42,24 @@
   </tr>
 </table>
 
-## What's new in 3.0.11
-
-- Sign-in fixed on the phone, like desktop: after signing in, the YouTube channels under your Google account are listed with their name, username and picture. Pick your own channel and it synchronises — suggestions, history and subscriptions follow that channel, and your profile shows the channel name, username, picture and email, not just "Google".
-- No more getting stuck on "Getting your channels…" — the real cause was fixed, and if it ever fails there is now a Retry button instead of waiting forever.
-- If your Google account has no channel, your Gmail name and picture are used instead.
-- Search fixed: long videos come first and make up most of the results, with Shorts only occasionally — never Shorts only.
-- The mobile bottom bar stays at the bottom, as before.
-- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
-
-## What's new in 3.0.7
-
-- **Comments fixed** — when you are signed in, comments load under the video instead of saying your sign-in has expired, and the HTTP 400 comment error is gone.
-- **Picture-in-picture fixed** — pause in the small player and the seconds and progress bar stop too; the X button closes the small player instead of making it big again.
-- **Chapters on the web** — when a video has chapters, the chapter list shows under the player; tap a chapter to jump straight to that part.
-- **Desktop matches the web** — the Mac and Windows software use the same design as the web version, keeping only their Back and Forward buttons.
-- **Your profile everywhere** — on phone, desktop and web, your profile shows your YouTube channel name, username and picture, with your email — not just "Google".
-- Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
-
 ## What's new in 3.0.6
 
-- **Next video tap fixed** — tapping the next video no longer closes the app; while one video loads, tapping another safely replaces it and plays.
-- **Scrolling fixed everywhere** — Search, Home, Library, comments and every list now swipe and drag smoothly, including with a mouse or air mouse. Shorts move to the next one with a drag too.
-- **Topic chips fixed** — Tech, Cooking and the other chips on top now load videos instead of showing an empty page.
-- **Mini player handle** — pull the small player's handle up to make it bigger, all the way to full screen.
-- **Search like YouTube** — All now shows mostly full/long videos with a Shorts shelf now and then, on phone, computer and web.
-- **Picture-in-picture on desktop** — the PiP button shrinks NexaTube into a small always-on-top window that keeps playing, just like on the web. The desktop matches the web version, keeping only its Back and Forward buttons; the mobile design follows the web too.
-- **Share links everywhere** — sharing from any device copies a web-nexatube.pages.dev link that plays on the web, or in the app when NexaTube is installed.
-- **Volume remembered** — your volume level stays for next time, mute included.
+- Tapping the next video no longer closes the app: while one video loads, tapping another now safely replaces it and plays.
+- Scrolling fixed everywhere: Search, Home, Library, comments and every list now swipe and drag smoothly, including with a mouse or air mouse. Shorts move to the next one with a drag too.
+- Topic chips fixed: Tech, Cooking and the other chips on top now load videos instead of showing an empty page.
+- Mini player handle: pull the small player's handle up to make it bigger — pull far enough and it opens full screen. The corner grip works the same way.
+- Search like YouTube: All now shows mostly full/long videos with a Shorts shelf now and then, instead of a page full of Shorts — on phone and computer.
+- Picture-in-picture on desktop: the PiP button now shrinks NexaTube into a small always-on-top window that keeps playing while you work.
+- Share copies a normal YouTube link (youtube.com/watch?v=... or youtube.com/shorts/...) from any device — with NexaTube installed it can open in the app.
+- Volume remembered: leave the volume where you like it and NexaTube keeps that level next time you open it or play anything — change it and the new level is remembered, mute included.
 - Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.5
 
-- **Sign in with your email and password everywhere** — on the phone app, the desktop software and the web. It stays signed in until you sign out, and you can add multiple accounts and switch between them. Your account picture shows in the profile.
+- **Sign in with your email and password** — on the phone app and the desktop software. It stays signed in until you sign out, and you can add multiple accounts and switch between them. Your account picture shows in the profile.
 - **Mini player, like YouTube** — shrink a video, tap another video and it opens big; tap the small video itself and it grows back and keeps playing.
 - **No splash on return** — returning from the small player or from the background no longer shows the splash screen, and a video never plays over the splash.
-- **Desktop like the web** — the desktop software now looks and works like the web version, with back and forward buttons.
-- **Light transparency everywhere** — no fully clear glass, so all text stays easy to read on phone, desktop and web.
+- **Light transparency everywhere** — no fully clear glass, so all text stays easy to read on phone and desktop.
 - **Search, mixed in All** — big thumbnails with channel name and title, long videos and Shorts mixed in All, newest and most-viewed first, and more results as you scroll.
 - Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
@@ -94,10 +75,9 @@
 - **Audio only** — turn on Audio only in Settings or in the player and NexaTube plays just the sound, with no video data downloaded, until you turn it off. On mobile data, Settings › Quality on mobile data also has an "Audio only (saves data)" choice.
 - **Chapters** — when a video has chapters, the current chapter's name shows right under the player; tap it for the chapter list and tap any chapter to jump straight to that part. The chapter playing now is highlighted in the list.
 - **News shows only once** — a notification sent from NexaTube now appears one time and never repeats.
-- **NexaTube on the web has a new address** — [web-nexatube.pages.dev](https://web-nexatube.pages.dev/): open it in any browser, no install needed.
-- **Easier sign-in, no code to match** — on the web, Google's page now opens with everything ready: pick your account and tap Allow, no code to type or match. In the apps, your account continues by itself and switching takes one tap.
-- **Fullscreen zoom fixed on the web** — pinch in landscape fullscreen and the video really zooms, step by step.
-- **Video links like YouTube** — playing a video on the web puts its own link in the address bar (web-nexatube.pages.dev/watch?v=…), and Share copies that NexaTube link everywhere. With the NexaTube app installed the link opens in the app; without it, it opens on the web.
+- **Easier sign-in, no code to match** — in the apps, your account continues by itself and switching takes one tap.
+- **Fullscreen zoom** — pinch in landscape fullscreen and the video really zooms, step by step.
+- **Video links like YouTube** — Share copies a normal YouTube link everywhere. With the NexaTube app installed the link can open in the app.
 - Special thanks to everyone who uses NexaTube, reports issues, and shares it with friends. Thank you for your support!
 
 ## What's new in 3.0.3
